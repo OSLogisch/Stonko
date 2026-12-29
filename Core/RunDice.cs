@@ -85,9 +85,11 @@ public sealed partial class Run
         if (State != Phase.Play || rules.Die != 6 || DieUpgrade != 2 || Math.Abs(Position - target) != 1
             || rules.Map[Position] <= 0 || levels[Position] != 0 || target <= 0 || target >= levels.Length
             || rules.Map[target] <= 0 || levels[target] != 0 || boardState is not { DieActionUsed: false } board
-            || !Pay(Price(target))) return false;
+             ) return false;
+        int price = Price(target);
+        if (!Pay(price)) return false;
         board.DieActionUsed = true;
-        AcquireStreet(target);
+        AcquireStreet(target, price);
         return true;
     }
 

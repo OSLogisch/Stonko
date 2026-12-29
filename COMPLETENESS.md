@@ -3,8 +3,8 @@
 | Anforderung | Stand | Offene Arbeit |
 | --- | --- | --- |
 | Originalkatalog als `CONTENT.md` | Katalog liegt auf `work` vor | Einträge einzeln zuordnen |
-| 100 Lizenzen | 54 Kataloglizenzen im Shop, fünf Slots, gemeinsame Mietberechnung | Restliche Lizenzen, Zustände, Synergien und Veredelung |
-| 40 Consumables | 13 Katalogartikel im Shop, drei Slots, eigene Straßen als Ziele | Restliche Artikel, Phasen, Ziele und Synergien |
+| 100 Lizenzen | 57 Kataloglizenzen im Shop, fünf Slots, gemeinsame Mietberechnung | Restliche Lizenzen, Zustände, Synergien und Veredelung |
+| 40 Consumables | 36 Katalogartikel im Shop, drei Slots, eigene Straßen als Ziele | Restliche Artikel, Phasen, Ziele und Synergien |
 | 48 Straßen und 12 Bezirke | 48 Originalstraßen, zwölf Bezirke und ihre Bordkosten. Straßeneffekte, Rundenzähler, Mietfaktoren, Echos, Rabatte und Campus-Neuwurf im Run | Gewerbefracht, Wohnviertel-Bonus für Geldboni und Shopangebote von Kreativbezirk und Markt mit den restlichen Systemen verknüpfen |
 | 12 Figuren mit Perks | Zwölf Figuren mit Auswahl, Perks, Katalog und Freischaltungen | Perks mit ausstehenden Lizenz- und Artikeleffekten kombinieren |
 | Acht Würfel und 16 Upgradevarianten | Acht Würfeltypen, Wahl aus zwei dauerhaften Varianten nach Boss 2 und Freischaltungen | Katalogkombinationen und Balancing für alle Würfel |

@@ -52,9 +52,10 @@ public sealed partial class Run
             || (save.BoardState is null) != (rules.Streets is null)
             || (save.BoardState is { } board && (board.Flat?.Length != rules.Map.Length
                 || board.ArticlePercent?.Length != rules.Map.Length || board.ArticleTransit?.Length != rules.Map.Length
-                || board.FacesOverride is { } faces && (faces.Length != rules.Faces.Length || faces.Any(face => face < 1 || face > 6))
+                || board.FacesOverride is { } faces && (faces.Length < 1 || faces.Length > rules.Faces.Length || faces.Any(face => face < 1 || face > 6))
                 || board.DieUpgrade is < 0 or > 2 || board.RefinedCodes is null
-                || board.Amplifiers is < 0 or > 3
+                || board.Amplifiers is < 0 or > 4 || board.PaidStages?.Length != 60
+                || board.FestivalDistricts?.Length != 12
                 || board.Offers is null
                 || (rules.CatalogShop && (board.Offers.Length is not (0 or 8 or 9)
                     || (save.State == Phase.Shop && board.Offers.Length < 8)

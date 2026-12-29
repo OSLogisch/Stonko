@@ -74,15 +74,16 @@ public sealed partial class Run
         if (item.Rarity is not ("G" or "U") || !FlatLicense(item.Code) || Refined(item)
             || !Enumerable.Range(0, Math.Min(4, OfferCount)).Any(Available)) return -1;
         if (rules.Figure == 9 && !board.FreeRefinementUsed) return 0;
-        return 70;
+        return Has("L43") && !board.QualityUsed ? 30 : 70;
     }
 
-    public bool Refine(int slot)
+    public bool Refine(int slot, int discount = 0)
     {
         int price = RefinementPrice(slot);
-        if (price < 0 || !Pay(price)) return false;
+        if (price < 0 || !Pay(Math.Max(0, price - discount))) return false;
         var board = boardState!;
         board.RefinedThisShop = true;
+        if (price == 30 && Has("L43")) board.QualityUsed = true;
         if (rules.Figure == 9 && price == 0) board.FreeRefinementUsed = true;
         board.RefinedCodes = [..board.RefinedCodes, licenses[slot].Code!];
         sold[Enumerable.Range(0, Math.Min(4, OfferCount)).First(Available)] = true;

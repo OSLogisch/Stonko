@@ -1,5 +1,365 @@
 [
   {
+    "Code": "C01",
+    "Name": "Würfelkorrektur",
+    "HintText": "Noch einmal würfeln. Das neue Ergebnis gilt.",
+    "Partner": "Gegengewicht",
+    "Consumable": true,
+    "Cost": 12,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C02",
+    "Name": "Plus eins",
+    "HintText": "Einen Schritt weiter gehen. Die Augenzahl bleibt gleich.",
+    "Partner": "Doppeltakt",
+    "Consumable": true,
+    "Cost": 10,
+    "Effect": "Move",
+    "Value": 1
+  },
+  {
+    "Code": "C03",
+    "Name": "Minus eins",
+    "HintText": "Einen Schritt früher stoppen. Mindestens einen Schritt gehen.",
+    "Partner": "Präzisionspass",
+    "Consumable": true,
+    "Cost": 10,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C04",
+    "Name": "Umkehrschein",
+    "HintText": "Den Wurf rückwärts laufen. Nur erlaubt, wenn der Weg vor Feld 0 endet. Überfahrten zählen normal.",
+    "Partner": "Renovierungsrecht",
+    "Consumable": true,
+    "Cost": 25,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C05",
+    "Name": "Magnet",
+    "HintText": "Stoppe auf der ersten eigenen Straße deines Wegs.",
+    "Partner": "Wagniskapital",
+    "Consumable": true,
+    "Cost": 28,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C06",
+    "Name": "Würfelsiegel",
+    "HintText": "Wähle eine vorhandene Seite als Wurf.",
+    "Partner": "Auftragswürfel",
+    "Consumable": true,
+    "Cost": 32,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C07",
+    "Name": "Sprint",
+    "HintText": "Vor dem nächsten Wurf genau 2 Schritte mit eigener Landung gehen. Kein neuer Augenwert.",
+    "Partner": "Gleisanschluss",
+    "Consumable": true,
+    "Cost": 18,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C08",
+    "Name": "Ausweichroute",
+    "HintText": "Überspringe das geplante Ziel und lande ein Feld weiter. Am alten Ziel entfallen sämtliche Effekte.",
+    "Partner": "Falsche Ausfahrt",
+    "Consumable": true,
+    "Cost": 15,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C09",
+    "Name": "Baugutschein",
+    "HintText": "Spare 55 beim nächsten Bau dieser Phase.",
+    "Partner": "Architektenkammer",
+    "Consumable": true,
+    "Cost": 20,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C10",
+    "Name": "Expressumbau",
+    "HintText": "Kaufe eine Stufe auf einer beliebigen eigenen Straße zum normalen Preis.",
+    "Partner": "Hochbaugenehmigung",
+    "Consumable": true,
+    "Cost": 30,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C11",
+    "Name": "Mietspiegel",
+    "HintText": "Eine gewählte eigene Straße gibt bei der nächsten Landung +60 Miete.",
+    "Partner": "Präzisionspass",
+    "Consumable": true,
+    "Cost": 20,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C12",
+    "Name": "Werbeplakat",
+    "HintText": "Eine eigene Straße bekommt bis Rundenende +80 % Miete.",
+    "Partner": "Wegerecht",
+    "Consumable": true,
+    "Cost": 22,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C13",
+    "Name": "Bezirksfest",
+    "HintText": "Ein Bezirk zahlt diese Runde ×1,6 Miete.",
+    "Partner": "Spezialist",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C14",
+    "Name": "Durchfahrtschein",
+    "HintText": "Eine eigene Straße zahlt diese Runde zusätzlich 75 % bei Überfahrt.",
+    "Partner": "Tote Winkel",
+    "Consumable": true,
+    "Cost": 22,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C15",
+    "Name": "Funkschalter",
+    "HintText": "Kassiere sofort 65 % der Miete einer eigenen Straße aus der Ferne.",
+    "Partner": "Wagniskapital",
+    "Consumable": true,
+    "Cost": 38,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C16",
+    "Name": "Expressfracht",
+    "HintText": "Verdopple die direkten Boni einer eigenen Anlage für diesen Zug.",
+    "Partner": "Nachtbetrieb",
+    "Consumable": true,
+    "Cost": 25,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C17",
+    "Name": "Umbauauftrag",
+    "HintText": "Tausche eine eigene Anlage dauerhaft gegen einen anderen Typ. Zahle nur einen positiven Preisunterschied.",
+    "Partner": "Logistikzentrum",
+    "Consumable": true,
+    "Cost": 30,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C19",
+    "Name": "Rabattmarke",
+    "HintText": "Das nächste Lizenzangebot kostet beim Kauf 45 weniger.",
+    "Partner": "Händlerin",
+    "Consumable": true,
+    "Cost": 15,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C21",
+    "Name": "Rückruf",
+    "HintText": "Veredle eine zulässige Lizenz für 45 weniger.",
+    "Partner": "Tüftler",
+    "Consumable": true,
+    "Cost": 20,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C22",
+    "Name": "Notreserve",
+    "HintText": "Bei weniger als 50 Guthaben sofort 40 Kasse.",
+    "Partner": "Reservestrategie",
+    "Consumable": true,
+    "Cost": 12,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C23",
+    "Name": "Versicherung",
+    "HintText": "Die nächste Gebühr bis Rundenende sinkt um bis zu 60.",
+    "Partner": "Überziehung",
+    "Consumable": true,
+    "Cost": 10,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C24",
+    "Name": "Aufschub",
+    "HintText": "Verschiebe eine Gebühr bis zum Rundenende. Der Betrag bleibt geschuldet.",
+    "Partner": "Sparbrief",
+    "Consumable": true,
+    "Cost": 8,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C25",
+    "Name": "Verstärker",
+    "HintText": "Die nächste Landemiete erhält ×2.",
+    "Partner": "Zwillingsbetrieb",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C26",
+    "Name": "Zwischenspeicher",
+    "HintText": "Speichere 35 % der nächsten Landemiete. Beim Start des nächsten Bosses als Kasse auszahlen. Nur ein Speicher aktiv.",
+    "Partner": "Stadtarchiv",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C27",
+    "Name": "Genehmigung",
+    "HintText": "Kaufe auf Wunsch eine direkt benachbarte freie Straße zum Listenpreis.",
+    "Partner": "Nachbarschaftsvertrag",
+    "Consumable": true,
+    "Cost": 18,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C28",
+    "Name": "Auftragskarte",
+    "HintText": "Lande in drei verschiedenen Bezirken. Beim dritten Treffer +75 Kasse.",
+    "Partner": "Routenbuch",
+    "Consumable": true,
+    "Cost": 12,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C29",
+    "Name": "Kurzfahrt",
+    "HintText": "Setzt den Wurf auf 1, auch ohne passende Seite.",
+    "Partner": "Bummelbahn",
+    "Consumable": true,
+    "Cost": 15,
+    "Effect": "Fixed",
+    "Value": 1
+  },
+  {
+    "Code": "C30",
+    "Name": "Prämie",
+    "HintText": "Sofort 50 Kasse. Auch im Boss einsetzbar.",
+    "Partner": "Erfolgsprämie",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "Cash",
+    "Value": 50
+  },
+  {
+    "Code": "C31",
+    "Name": "Fernkauf",
+    "HintText": "Kaufe eine beliebige freie Straße zum Listenpreis.",
+    "Partner": "Tote Winkel",
+    "Consumable": true,
+    "Cost": 28,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C32",
+    "Name": "Schnellbau",
+    "HintText": "Auf der aktuellen Straße kosten alle weiteren Bauten dieser Phase 25 % weniger.",
+    "Partner": "Architektin",
+    "Consumable": true,
+    "Cost": 25,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C33",
+    "Name": "Stimmgabel",
+    "HintText": "Übernimm den letzten Augenwert dieser Runde als neuen Wurf.",
+    "Partner": "Gleichlauf",
+    "Consumable": true,
+    "Cost": 25,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C34",
+    "Name": "Radiergummi",
+    "HintText": "Entferne einen Augenwert bis Rundenende aus dem Würfelpool. Mindestens eine Seite muss übrig bleiben.",
+    "Partner": "Kontrast",
+    "Consumable": true,
+    "Cost": 15,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C35",
+    "Name": "Pausentaste",
+    "HintText": "Wiederhole 75 % der aktuellen Landemiete als Echo.",
+    "Partner": "Schallwand",
+    "Consumable": true,
+    "Cost": 30,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C38",
+    "Name": "Leerstand",
+    "HintText": "Entferne eine Gebäudestufe auf einer eigenen Straße. Erhalte 60 % der tatsächlich bezahlten Stufenkosten zurück.",
+    "Partner": "Denkmalschutz",
+    "Consumable": true,
+    "Cost": 30,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C39",
+    "Name": "Nachtbus",
+    "HintText": "Alle eigenen Anlagen des nächsten Wegs zählen als überquert, auch auf dem Zielfeld. Dort entfällt die Anlagenlandung.",
+    "Partner": "Mautrecht",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C40",
+    "Name": "Doppelboden",
+    "HintText": "Der nächste manuell eingesetzte Artikel dieser Runde bleibt einmal erhalten. Ausgenommen Doppelboden und Shopartikel.",
+    "Partner": "Verstärker",
+    "Consumable": true,
+    "Cost": 40,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
     "Code": "L01",
     "Name": "Schlüsselbund",
     "HintText": "Viele kleine Schlüssel. +2 Miete pro eigener Straße.",
@@ -220,6 +580,16 @@
     "Value": 0
   },
   {
+    "Code": "L31",
+    "Name": "Rücklage",
+    "HintText": "Halbiert den ersten Gebührenabzug pro Runde und zahlt den gesparten Betrag als Kasse.",
+    "Partner": "Überziehung",
+    "Rarity": "G",
+    "Cost": 65,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
     "Code": "L32",
     "Name": "Expansionsförderung",
     "HintText": "Die erste Straße jeder Runde kostet 24 weniger.",
@@ -286,6 +656,16 @@
     "Partner": "Patentlücke",
     "Rarity": "U",
     "Cost": 125,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L43",
+    "Name": "Qualitätskontrolle",
+    "HintText": "Erste Lizenzveredelung je Ante kostet 40 weniger.",
+    "Partner": "Tüftler",
+    "Rarity": "G",
+    "Cost": 70,
     "Effect": "None",
     "Value": 0
   },
@@ -490,6 +870,16 @@
     "Value": 0
   },
   {
+    "Code": "L78",
+    "Name": "Überziehung",
+    "HintText": "Vor der ersten eigenen Landung je Runde optional 30 Gebühr für ×2,5 auf diese Landemiete. Nur bei Deckung.",
+    "Partner": "Rücklage",
+    "Rarity": "S",
+    "Cost": 145,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
     "Code": "L81",
     "Name": "Dachgarten",
     "HintText": "Jeder eigene Bezirk mit Hotel gibt allen eigenen Häusern +18 Miete.",
@@ -536,136 +926,6 @@
     "Partner": "Express",
     "Rarity": "L",
     "Cost": 235,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C01",
-    "Name": "Würfelkorrektur",
-    "HintText": "Noch einmal würfeln. Das neue Ergebnis gilt.",
-    "Partner": "Gegengewicht",
-    "Consumable": true,
-    "Cost": 12,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C02",
-    "Name": "Plus eins",
-    "HintText": "Einen Schritt weiter gehen. Die Augenzahl bleibt gleich.",
-    "Partner": "Doppeltakt",
-    "Consumable": true,
-    "Cost": 10,
-    "Effect": "Move",
-    "Value": 1
-  },
-  {
-    "Code": "C03",
-    "Name": "Minus eins",
-    "HintText": "Einen Schritt früher stoppen. Mindestens einen Schritt gehen.",
-    "Partner": "Präzisionspass",
-    "Consumable": true,
-    "Cost": 10,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C11",
-    "Name": "Mietspiegel",
-    "HintText": "Eine gewählte eigene Straße gibt bei der nächsten Landung +60 Miete.",
-    "Partner": "Präzisionspass",
-    "Consumable": true,
-    "Cost": 20,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C12",
-    "Name": "Werbeplakat",
-    "HintText": "Eine eigene Straße bekommt bis Rundenende +80 % Miete.",
-    "Partner": "Wegerecht",
-    "Consumable": true,
-    "Cost": 22,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C14",
-    "Name": "Durchfahrtschein",
-    "HintText": "Eine eigene Straße zahlt diese Runde zusätzlich 75 % bei Überfahrt.",
-    "Partner": "Tote Winkel",
-    "Consumable": true,
-    "Cost": 22,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C15",
-    "Name": "Funkschalter",
-    "HintText": "Kassiere sofort 65 % der Miete einer eigenen Straße aus der Ferne.",
-    "Partner": "Wagniskapital",
-    "Consumable": true,
-    "Cost": 38,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C22",
-    "Name": "Notreserve",
-    "HintText": "Bei weniger als 50 Guthaben sofort 40 Kasse.",
-    "Partner": "Reservestrategie",
-    "Consumable": true,
-    "Cost": 12,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C25",
-    "Name": "Verstärker",
-    "HintText": "Die nächste Landemiete erhält ×2.",
-    "Partner": "Zwillingsbetrieb",
-    "Consumable": true,
-    "Cost": 35,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C29",
-    "Name": "Kurzfahrt",
-    "HintText": "Setzt den Wurf auf 1, auch ohne passende Seite.",
-    "Partner": "Bummelbahn",
-    "Consumable": true,
-    "Cost": 15,
-    "Effect": "Fixed",
-    "Value": 1
-  },
-  {
-    "Code": "C30",
-    "Name": "Prämie",
-    "HintText": "Sofort 50 Kasse. Auch im Boss einsetzbar.",
-    "Partner": "Erfolgsprämie",
-    "Consumable": true,
-    "Cost": 35,
-    "Effect": "Cash",
-    "Value": 50
-  },
-  {
-    "Code": "C33",
-    "Name": "Stimmgabel",
-    "HintText": "Übernimm den letzten Augenwert dieser Runde als neuen Wurf.",
-    "Partner": "Gleichlauf",
-    "Consumable": true,
-    "Cost": 25,
-    "Effect": "None",
-    "Value": 0
-  },
-  {
-    "Code": "C35",
-    "Name": "Pausentaste",
-    "HintText": "Wiederhole 75 % der aktuellen Landemiete als Echo.",
-    "Partner": "Schallwand",
-    "Consumable": true,
-    "Cost": 30,
     "Effect": "None",
     "Value": 0
   }

@@ -8,6 +8,26 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public int[] PaidStages { get; set; } = new int[60];
+        public int[] FestivalDistricts { get; set; } = new int[12];
+        public int BuildVoucher { get; set; }
+        public int FastBuildTile { get; set; }
+        public int LicenseCoupon { get; set; }
+        public int MoveArticle { get; set; }
+        public int ContractDistricts { get; set; }
+        public int ExpressSite { get; set; }
+        public int LastDirection { get; set; }
+        public int CacheRent { get; set; }
+        public int FeeDebt { get; set; }
+        public bool CacheActive { get; set; }
+        public bool NightBus { get; set; }
+        public bool DoubleBottom { get; set; }
+        public bool PaidFee { get; set; }
+        public bool Overdraft { get; set; }
+        public bool OverdraftPaid { get; set; }
+        public bool QualityUsed { get; set; }
+        public bool Insured { get; set; }
+        public bool DeferFee { get; set; }
         public bool TripleTarget { get; set; }
         public Guid? VictoryTicket { get; set; }
         public string[] RefinedCodes { get; set; } = [];
@@ -120,6 +140,7 @@ public sealed partial class Run
             if (!board.BoughtArticle && Has("L39")) price -= 20;
             if (!board.BoughtArticle && rules.Figure == 4) price -= 10;
         }
+        if (!item.Single && boardState is { } coupon) price -= coupon.LicenseCoupon;
         return Math.Max(0, price);
     }
 
@@ -182,6 +203,9 @@ public sealed partial class Run
         if (level == 3 && Complete(8)) factors[count++] = 140;
         if (district == 11 && Complete(11)) percent += 30;
         if (level == 1 && rules.Board == 4 && Ante >= 3) factors[count++] = 80;
+
+        for (int festival = 0; festival < board.FestivalDistricts[district - 1]; festival++)
+            factors[count++] = 160;
 
         switch (id)
         {
@@ -283,7 +307,7 @@ public sealed partial class Run
     {
         for (int n = 1; n < levels.Length; n++)
         {
-            int tile = (start + Direction * n + levels.Length) % levels.Length;
+            int tile = (start + boardState!.LastDirection * n + levels.Length) % levels.Length;
             if (!OwnsStreet(tile) || (house ? levels[tile] != 2 : rules.Map[tile] != 7)) continue;
             Earn(RentPayment(tile, share));
             break;
@@ -341,6 +365,7 @@ public sealed partial class Run
     {
         if (boardState is not { } board) return;
         if (Complete(9)) Echo(board.LastRent, 25);
+        if (board.FeeDebt > 0) Money = Math.Max(0, Money - board.FeeDebt);
         if (board.LastStreet == 36) Earn(60);
         for (int tile = 1; tile < levels.Length; tile++)
             if (levels[tile] == 1 && StreetId(tile) == 41) board.Flat[tile] += 2;
@@ -360,5 +385,6 @@ public sealed partial class Run
         ResetDieRound();
         ResetFigureRound();
         StartLicenses();
+        BeginArticleRound();
     }
 }

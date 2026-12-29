@@ -34,6 +34,7 @@ public sealed partial class Run
         percent += board.ArticlePercent[tile];
         if (landing)
         {
+            if (board.OverdraftPaid) factors[count++] = 250;
             if (board.MirrorTile == tile) rent += board.MirrorFlat;
             for (int i = 0; i < board.Amplifiers; i++) factors[count++] = 200;
         }
@@ -98,6 +99,8 @@ public sealed partial class Run
         if (levels[tile] == 0 && rules.Figure == 1 && !board.FounderUsed) return 0;
         if (levels[tile] == 0 && !board.BoughtStreet && Has("L32")) price -= 24;
         if (levels[tile] > 0 && !board.Built && Has("L06")) price -= 30;
+        if (levels[tile] > 0) price -= board.BuildVoucher;
+        if (levels[tile] > 0 && board.FastBuildTile == tile) price = price * 75 / 100;
         if (levels[tile] > 0 && rules.Figure == 2 && !board.FirstAnteBuild) price /= 2;
         return Math.Max(0, price);
     }
@@ -148,6 +151,13 @@ public sealed partial class Run
         board.VisitedDistricts |= district;
     }
 
+    public bool ToggleOverdraft()
+    {
+        if (State != Phase.Play || boardState is not { Landed: 0 } board || !Has("L78")) return false;
+        board.Overdraft = !board.Overdraft;
+        return true;
+    }
+
     void LicenseLanded(int tile, int rent)
     {
         var board = boardState!;
@@ -158,6 +168,8 @@ public sealed partial class Run
             Earn(10 * DistrictCount());
         }
         if (rent <= 0) return;
+        if (board.CacheActive && board.CacheRent == 0 && Round < 3)
+            board.CacheRent = (int)(rent * 35L / 100);
         board.Amplifiers = 0;
         if (board.MirrorTile == tile) board.MirrorFlat = 0;
     }
@@ -203,7 +215,7 @@ public sealed partial class Run
         if (Has("L30")) Earn(28);
     }
 
-    bool UseCatalogItem(string code, int target)
+    bool UseCatalogItem(string code, int target, int parameter)
     {
         var board = boardState!;
         switch (code)
@@ -251,7 +263,7 @@ public sealed partial class Run
                 Echo(board.LastLandingRent, 75);
                 return true;
             default:
-                return false;
+                return UseAdvancedArticle(code, target, parameter);
         }
     }
 }

@@ -15,7 +15,7 @@ sealed class City : Game
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
-    int catalogSection, catalogPage, siteChoice, streetChoice;
+    int catalogSection, catalogPage, siteChoice, streetChoice, articleChoice = -1;
     bool showingCatalog;
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
@@ -90,7 +90,8 @@ sealed class City : Game
                 else if (!choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
                 {
                     profileDirty |= progress.RecordAchievements(run);
-                    StoreProfile();
+                    if (run.State == Phase.Won) RecordVictory();
+                    else StoreProfile();
                 }
                 break;
             }
@@ -170,6 +171,7 @@ sealed class City : Game
                     choosingCity = choosingBoard = false;
                     setupPage = 0;
                     streetChoice = 0;
+                    articleChoice = -1;
                     moldSide = -1;
                     notice = "Spielstand geladen";
                     RecordVictory();
@@ -233,6 +235,13 @@ sealed class City : Game
         if (setupPage != 0) return ChooseLoadout(key);
         if (key == Keys.F6) return SaveOrLoad(true);
         int n = (int)key - (int)Keys.D1;
+        if (articleChoice >= 0)
+        {
+            int slot = articleChoice;
+            articleChoice = -1;
+            if (key == Keys.Back) return true;
+            return n is >= 0 and < 6 && run.Use(slot, ArticleTarget, n + 1);
+        }
         if (run.State is Phase.Won or Phase.Lost)
         {
             if (run.State == Phase.Won && (uint)n < 3 && progress.CanClaim((RewardCategory)n))
@@ -290,6 +299,7 @@ sealed class City : Game
             if (key == Keys.R) return run.Refresh();
             if (key >= Keys.F1 && key <= Keys.F5)
                 return IsShift ? run.Refine(key - Keys.F1) : run.Drop(key - Keys.F1);
+            if (key is Keys.Z or Keys.X or Keys.C) return UseArticle(key == Keys.Z ? 0 : key == Keys.X ? 1 : 2);
             if (IsShift && (uint)n < 9) return run.SwapFigureOffer(n);
             return run.Buy(n);
         }
@@ -306,6 +316,7 @@ sealed class City : Game
         if (key == Keys.Tab)
             return run.PendingFace == 0 ? run.PreviewDie() : run.RerollCampus();
         if (key == Keys.D) return run.UseDiePerk();
+        if (key == Keys.U) return run.ToggleOverdraft();
         if (key == Keys.Q) return run.BuyViaSideDoor(run.Position - 1);
         if (key == Keys.E) return run.BuyViaSideDoor(run.Position + 1);
         if (key == Keys.T && rules.Figure == 3) return run.ToggleCourier(streetChoice);
@@ -333,18 +344,25 @@ sealed class City : Game
         if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets)
         {
             int direction = key == Keys.OemOpenBrackets ? -1 : 1;
-            for (int distance = 1; distance < rules.Map.Length; distance++)
-            {
-                int tile = (streetChoice + direction * distance + rules.Map.Length) % rules.Map.Length;
-                if (rules.Map[tile] <= 0 || run.Level(tile) == 0) continue;
-                streetChoice = tile;
-                return true;
-            }
-            return false;
+            int tile = (ArticleTarget + direction + rules.Map.Length) % rules.Map.Length;
+            streetChoice = tile == 0 ? (direction > 0 ? 1 : rules.Map.Length - 1) : tile;
+            return true;
         }
         if (key >= Keys.F1 && key <= Keys.F3)
-            return run.Use(key - Keys.F1, streetChoice == 0 ? run.Position : streetChoice);
+            return UseArticle(key - Keys.F1);
         return rules.Map[run.Position] < 0 && run.Build(n);
+    }
+
+    int ArticleTarget => streetChoice == 0 ? run.Position : streetChoice;
+
+    bool UseArticle(int slot)
+    {
+        if (run.ArticleTargetKind(slot) is not null)
+        {
+            articleChoice = slot;
+            return true;
+        }
+        return run.Use(slot, ArticleTarget);
     }
 
     bool IsShift => Keyboard.GetState().IsKeyDown(Keys.LeftShift) || Keyboard.GetState().IsKeyDown(Keys.RightShift);
@@ -587,9 +605,11 @@ sealed class City : Game
         Label(160, 270, "[LEER] Wuerfeln", white, 3);
         if (rules.CatalogShop)
         {
-            int selected = streetChoice == 0 ? run.Position : streetChoice;
-            string name = run.StreetAt(selected)?.Name ?? "";
-            Label(160, 468, $"[  ] Ziel fuer Artikel {name}", gray);
+            int selected = ArticleTarget;
+            string name = run.StreetAt(selected)?.Name ?? (run.SiteType(selected) > 0 ? rules.Sites[run.SiteType(selected) - 1].Name : "");
+            Label(160, 468, $"[  ] Ziel {selected:00} {name}", gray);
+            if (articleChoice >= 0) Label(160, 492, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
+            else if (run.Licenses.Any(item => item.Code == "L78")) Label(160, 492, "[U] Ueberziehung schalten", gold);
         }
         int pos = run.Position, field = rules.Map[pos], lv = run.Level(pos);
         if (field < 0 && lv == 0)
@@ -630,9 +650,10 @@ sealed class City : Game
             Label(675, y + 6, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
             Label(34, y + 27, item.Hint, color, 1);
         }
-        Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln $70", gray);
+        Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln   [Z/X/C] Artikel", gray);
         if (rules.Figure == 4) Label(24, 635, "[SHIFT+1-9] Angebot tauschen", mint, 1);
         if (rules.Figure == 9) Label(24, 635, $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp", mint, 1);
+        if (articleChoice >= 0) Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
         int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
         if (type > 0 || run.SiteType(5) > 0 || run.SiteType(10) > 0 || run.SiteType(15) > 0)
             Label(24, 650, type == 0 ? "[F7] Anlage waehlen" : run.SiteUpgraded(tile)
@@ -659,7 +680,7 @@ sealed class City : Game
         for (int i = 0; i < run.Bag.Count; i++)
         {
             var item = run.Bag[i];
-            Label(856, 518 + i * 34, $"{(run.State == Phase.Shop ? "  " : "F" + (i + 1))} {item.Name}", white);
+            Label(856, 518 + i * 34, $"{(run.State == Phase.Shop ? "ZXC"[i].ToString() : "F" + (i + 1))} {item.Name}", white);
             if (item.Code is { } code) Label(1120, 522 + i * 34, code, gray, 1);
         }
     }
