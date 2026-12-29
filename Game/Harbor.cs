@@ -6,7 +6,7 @@ using Stonko;
 sealed partial class City
 {
     Texture2D harbor = null!;
-    readonly Color ruby = new(193, 53, 76), blue = new(47, 87, 126);
+    readonly Color ruby = new(202, 48, 64), blue = new(39, 99, 136);
     int distance, gain, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
@@ -25,20 +25,21 @@ sealed partial class City
         }
     }
 
-    int pointerX = -1, pointerY = -1, transition;
+    int pulse, pointerX = -1, pointerY = -1, transition;
     bool Over(int x, int y, int w, int h) =>
         pointerX >= x && pointerX < x+w && pointerY >= y && pointerY < y+h;
 
     void Frame(int x, int y, int w, int h, Color fill, Color edge)
     {
-        if (edge == white && fill != white) edge = new Color(83, 133, 161);
-        Box(x + 4, y + 6, w - 8, h - 3, new Color(9, 13, 35));
-        Box(x + 5, y, w - 10, h, edge);
-        Box(x, y + 5, w, h - 10, edge);
-        Box(x + 6, y + 2, w - 12, h - 4, fill);
-        Box(x + 2, y + 6, w - 4, h - 12, fill);
-        Box(x + 6, y + 2, w - 12, 2, Color.Lerp(fill, white, .14f));
-        Box(x + 6, y + h - 6, w - 12, 4, Color.Lerp(fill, ink, .42f));
+        Color rim = edge == white ? blue : edge;
+        Box(x+5,y+5,w-10,h,Color.Black * .65f);
+        Box(x+6,y,w-12,h,rim);
+        Box(x,y+6,w,h-12,rim);
+        Box(x+3,y+3,w-6,h-6,rim);
+        Box(x+7,y+3,w-14,h-7,fill);
+        Box(x+3,y+7,w-6,h-14,fill);
+        Box(x+8,y+3,w-16,3,Color.Lerp(fill,white,.22f));
+        Box(x+7,y+h-9,w-14,6,Color.Lerp(fill,ink,.5f));
     }
 
     void Sprite(int u, int v, int w, int h, int x, int y, int zoom) =>
@@ -63,6 +64,7 @@ sealed partial class City
     {
         if (item.Code is not { } code) return;
         int id = int.Parse(code.AsSpan(1)) - 1 + (item.Single ? 0 : 40);
+        if (animate) y += transition * transition * (1 + id % 3) / 8;
         Sprite(id % 32 * 32, 928 + id / 32 * 32, 32, 32, x, y, size);
     }
 
@@ -76,23 +78,24 @@ sealed partial class City
         }
         if (section == 0)
         {
-            if (index == 0) Scene(x,y,32,32,0);
+            if (index == 0) Scene(x,y,64,64,0);
             else Sprite(0,
-                index == 1 ? 780 : 812,32,32,x,y,1);
+                index == 1 ? 780 : 812,32,32,x,y,2);
         }
         if (section is 1 or 2)
-            Card(ShopCatalog.Items.First(i => entry.Name.StartsWith(i.Code + " ")), x, y, 1);
+            Card(ShopCatalog.Items.First(i => entry.Name.StartsWith(i.Code + " ")), x, y, 2);
         if (section is 3 or 4 or 5)
         {
             int id = section == 3 ? 49 + index : section == 4 ? 4 * index : index;
-            Sprite(800 + id % 7 * 32, 1088 + id / 7 * 32, 32, 32, x, y, 1);
+            Sprite(800 + id % 7 * 32, 1088 + id / 7 * 32, 32, 32, x, y, 2);
         }
-        if (section == 6) Scene(x, y, 32, 32, index);
-        if (section is 7 or 8) Sprite(entry.Index * 32, section == 7 ? 780 : 812, 32, 32, x, y, 1);
+        if (section == 6) Scene(x, y, 64, 64, index);
+        if (section is 7 or 8) Sprite(entry.Index * 32, section == 7 ? 780 : 812, 32, 32, x, y, 2);
     }
 
     void TickAnimation()
     {
+        if (pulse > 0) { pulse--; dirty = true; }
         if (screen != Screen.Game || !Playing) return;
         if (payout > 0) { payout--; dirty = true; }
         if (motion > 0) { motion--; dirty = true; }
@@ -101,6 +104,8 @@ sealed partial class City
     int LoadoutRows => setupPage == 1 ? 6 : 4;
     int LoadoutHeight => 276 / LoadoutRows;
     int LoadoutIndex(int x, int y) => (x-24)/565*LoadoutRows + (y-198)/LoadoutHeight;
+
+    static int OfferSlot(int x, int y) => (x-24)/264 + 3*((y-145)/135);
 
     void UpdateHud(ref KeyboardState keys)
     {
@@ -119,6 +124,7 @@ sealed partial class City
         // Track hit regions, never invalidate an idle screen for movement inside one.
         int Region(int px, int py)
         {
+            if (showingCatalog && px >= 24 && px < 1184 && py >= 226 && py < 628) return 10+(px-24)/580+2*((py-226)/134);
             if (showingCatalog) return py >= 164 && py < 200 && px >= 24 && px < 1158 ? (px-24)/126 : -1;
             if (screen is Screen.Home or Screen.Pause)
                 return px >= 62 && px < 446 && py >= 208 && py < 628 && (py-208)%60 < 50 ? (py-208)/60 : -1;
@@ -126,10 +132,10 @@ sealed partial class City
             if (choosingCity) return px >= 0 && px < 760 && py >= 198 && py < 348 ? (py-198)/50 : -1;
             if (choosingBoard) return py >= 202 && py < 562 ? (py-202)/72 : -1;
             if (setupPage != 0) return px >= 24 && px < 1154 && py >= 198 && py < 474 ? LoadoutIndex(px,py) : -1;
-            if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return (py-145)/45;
+            if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return OfferSlot(px,py);
             return -1;
         }
-        if (Region(x,y) != Region(pointerX,pointerY)) dirty = true;
+        if (Region(x,y) != Region(pointerX,pointerY)) { dirty = true; pulse = animate ? 8 : 0; }
         pointerX = x;
         pointerY = y;
         if (click && showingCatalog)
@@ -173,7 +179,7 @@ sealed partial class City
             {
                 if (x >= 420 && x < 592 && y >= 90 && y < 132) keys = new(Keys.Enter);
                 if (x >= 24 && x < 814 && y >= 145 && y < 550)
-                    keys = new((Keys)((int)Keys.D1 + (y-145)/45));
+                    keys = new((Keys)((int)Keys.D1 + OfferSlot(x,y)));
             }
         }
         if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
@@ -295,6 +301,13 @@ sealed partial class City
         if (payout > 0)
         {
             string amount = $"+${gain}";
+            for (int k = 0; k < 20; k++)
+            {
+                int age = 32 - payout;
+                int px = 618 + age * (k%11 - 5);
+                int py = 190 - (k%5+4)*age + age*age/5;
+                Box(px,py,3+k%4,6,(k%2 == 0 ? gold : mint) * Math.Min(1f,payout/8f));
+            }
             int y = 146 + payout * 2;
             Frame(572, y, 22 + amount.Length * 18, 40, ink, mint);
             Label(584, y + 10, amount, mint, 3);

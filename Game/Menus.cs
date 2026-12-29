@@ -84,7 +84,8 @@ sealed partial class City
             Sprite(32 * Math.Max(0, rules.Die-1), 812, 32, 32, 1084, 596, 2);
         }
         Frame(34, 36, 442, 640, ink, gold);
-        Logo(70, 72);
+        Label(76, 64, "STONKO", ruby, 9);
+        Label(72, 58, "STONKO", gold, 9);
         string title = screen switch {
             Screen.Home => "Hauptmenü", Screen.Pause => "Pause", Screen.Stats => "Statistik",
             Screen.Options => "Optionen", Screen.Awards => "Erfolge", _ => $"Boss / Ante {run.Ante}" };
@@ -96,10 +97,10 @@ sealed partial class City
             {
                 int y = 208 + i * 60;
                 bool focus = Over(62, y, 384, 50);
-                int x = focus ? 70 : 62;
+                int x = focus ? 72 - pulse*pulse/7 : 62;
                 Frame(x, y, 384, 50, focus ? blue : i == 0 ? ruby : panel, focus || i == 0 ? gold : blue);
                 Sprite(128 + i*32, 844, 32, 32, x+8, y+8, 1);
-                Label(x+48, y + 18, $"[{i+1}]  {rows[i]}", white);
+                Label(x+48, y + 13, $"{i+1} {rows[i]}", white, rows[i].Length <= 16 ? 3 : 2);
             }
         }
         else

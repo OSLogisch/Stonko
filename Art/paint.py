@@ -3,7 +3,7 @@ from PIL import Image, ImageDraw
 from math import sin,pi
 import json
 sheet=Image.new('RGBA',(1024,2388))
-ink='#171938'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffbd43'; red='#ed4654'; rose='#a82d52'; sea='#328dec'; navy='#29437c'; mint='#49c896'; plum='#9951c5'
+ink='#151627'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffc047'; red='#ff494e'; rose='#a82d52'; sea='#308cf5'; navy='#25425a'; mint='#32dfac'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
  global a,d
@@ -30,18 +30,38 @@ for n in range(5):
  ('#79cbd4','#b9e8e1','#fff0ae','#60bbad','#22657a','#417575','#9dbe78'),
  ('#4d427f','#9964a4','#ffac91','#7959a2','#24284e','#312d60','#75558e'),
  ('#bd4971','#fd897b','#ffda88','#ce6072','#483566','#5e325d','#c16974')][n]
- # Grade the water from the painted reflection into the local harbour colour.
- bay=Image.open('Art/Bays.png').convert('RGBA').crop((0,n*80+1,400,n*80+79))
- a.paste(bay,(0,0))
- for y in range(78,260):
-  base=Image.new('RGBA',(400,1),water if y<150 else deep)
-  row=bay.crop((0,76-y%5,400,77-y%5))
-  a.paste(Image.blend(row,base,min(.94,(y-76)/49)),(0,y))
- for i in range(145):r((i*67)%400,81+i*19%174,2+i%11,1,[mid,deep,water][i%3])
+ # Screen-printed sunset, stepped silhouettes and blocks of reflected light.
+ for y,c in enumerate([shadow,sky,mid,haze,water,deep]):
+  r(0,[0,10,24,42,74,145][y],400,120,c)
+ cx=[282,126,312,90,230][n]
+ ball(cx,39,28,sun);ball(cx,38,24,haze)
+ for k in range(16):
+  x=(71*k+n*21)%400;y=4+k*13%35
+  r(x,y,14+4*(k%5),3,mid if k%2 else haze)
+  r(x+6,y-3,9,3,mid if k%2 else haze)
+ for k in range(20):
+  x=k*20;y=31+(k*13+n*7)%33
+  r(x,y,18,74-y,lit)
+  r(x+4,y-5,10,6,lit)
+ for k in range(16):
+  x=k*25;y=48+(k*17+n*5)%17
+  r(x,y,25,75-y,shadow)
+  if n==0:p(shadow,x,y,x+12,y-15,x+24,y)
+  if n==1:r(x+4,y-10,15,12,shadow);r(x+9,y-20,3,14,shadow)
+  if n==2:ball(x+10,y,10,shadow)
+  if n==3:
+   for t in range(3):r(x+3*t,y-7*t,24-6*t,8,shadow)
+  if n==4:p(shadow,x-4,y,x+12,y-9,x+29,y);r(x+9,y-16,6,12,shadow)
+  for u in range(3):r(x+4+6*u,y+4,3,5,haze if (k+u)%3 else lit)
+ for i in range(58):r(i*67%400,77+i*19%170,7+i%24,3,[mid,deep,water][i%3])
+ for i in range(9):r(cx-23+i*17%29,75+6*i,38-3*i,3,haze)
  preview=a.copy()
  def layer(j):
   # Stack city, trees and pier beside the sky. Ignore only fully transparent rows.
   x,offset,top,bottom=[(0,0,0,260),(400,180,200,260),(400,0,0,120),(400,120,60,120)][j]
+  if j:
+   # Match the chunky distant silhouettes on all moving planes.
+   a.paste(a.resize((200,a.height//2),0).resize(a.size,0))
   bounds=a.getbbox()
   assert bounds and top<=bounds[1] and bounds[3]<=bottom
   sheet.paste(a.crop((0,top,400,bottom)),(x,1088+n*260+offset))
@@ -397,13 +417,19 @@ for i,item in enumerate(json.load(open('Core/shop.json'))):
  slot=int(code[1:])-1+(40 if code.startswith('L') else 0)
  icon=a
  start()
- if code.startswith('L'):
-  p(ink,1,4,4,1,27,1,30,4,30,27,27,30,4,30,1,27)
-  r(3,4,26,24,'#31305a');r(5,2,22,2,c);r(5,28,22,2,c)
-  for x in (3,27):r(x,4,2,2,sun);r(x,26,2,2,cream)
- else:
-  ball(15,15,15,ink);ball(15,15,14,c);ball(15,15,12,navy)
- a.alpha_composite(icon)
+ # Foil borders, halftone field and offset print shadow.
+ license=code.startswith('L')
+ d.rounded_rectangle((1,0,30,31),radius=4,fill=ink)
+ d.rounded_rectangle((2,1,29,29),radius=3,fill=cream if license else sun)
+ r(4,3,24,25,c)
+ for y in range(4,27):
+  for x in range(4,28):
+   if ((x+y*(1+slot%3)+slot)%11<3 if license else (x//4+y//4)%2):
+    r(x,y,1,1,navy)
+ icon=icon.resize((27,27),0)
+ a.paste(ink,(3,4,30,31),icon.getchannel('A'))
+ a.alpha_composite(icon,(2,2))
+ r(2,2,6,1,snow);r(3,1,2,5,snow)
  save(slot%32*32,928+slot//32*32)
 # Horizontal promenade. The clear inlay picks up the runtime district colour.
 start(68,132)
@@ -412,6 +438,8 @@ for row in range(4):
  for x in range(-8*(row%2),68,17):
   r(x,21+row*5,16,5,'#cf826c')
   r(x,21+row*5,16,4,'#ffcc94')
+r(0,23,68,16,navy)
+for x in range(0,68,17):r(x,30,10,2,cream)
 r(0,42,68,2,cream)
 r(1,45,66,10,(0,0,0,0))
 r(1,56,66,20,cream)
@@ -429,10 +457,33 @@ icons=Image.open('Art/icons.png').convert('RGBA')
 for i,j in enumerate([7,2,5,8,*range(10)]):
  start()
  mask=icons.crop((24*j,0,24*j+24,24)).getchannel('A')
- a.paste(rose,(4,6,28,30),mask)
- a.paste(sun if j!=9 else cream,(4,4,28,28),mask)
+ a.paste(ink,(4,7,28,31),mask)
+ a.paste(red,(4,6,28,30),mask)
+ a.paste([sun,cream,mint][j%3],(4,4,28,28),mask)
  save(i%12*32,844 if i<12 else 876)
-sheet.paste(Image.open('Art/Market.png').convert('RGBA'),(800,260))
+# The market stall uses the same awning and foil stock as the offers.
+start(160,82)
+r(6,12,148,68,ink);r(10,16,140,58,navy)
+for k in range(10):
+ c=cream if k%2 else red
+ r(k*16,0,16,14,c);ball(k*16+8,14,8,c)
+for k in range(4):a.alpha_composite(sheet.crop((32*k,992,32*k+32,1024)),(8+k*37,33))
+r(0,67,160,9,rose);r(0,67,160,3,sun)
+save(800,260)
+
+# Restrict hand-painted sprites to the same print inks. Keep binary alpha.
+palette=Image.new('P',(1,1))
+from PIL import ImageColor
+inks=[ink,cream,snow,sun,red,rose,sea,navy,mint,plum,*colors,
+ '#472841','#684456','#ac6562','#ff9673','#ffcf93','#9cdfff',
+ '#157478','#1e323f','#635a96','#b6bab7','#dccaac','#6741ac','#ffd74b']
+palette.putpalette([v for c in inks for v in ImageColor.getrgb(c)])
+for rect in [(400,520,976,904),(0,780,384,844),(800,1088,1024,1344),(800,0,896,252)]:
+ art=sheet.crop(rect)
+ printart=art.convert('RGB').quantize(palette=palette,dither=0).convert('RGBA')
+ printart.putalpha(art.getchannel('A'))
+ sheet.paste(printart,rect)
+for row in range(3,720,4):sheet.putpixel((980,row),(0,0,0,16))
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):
