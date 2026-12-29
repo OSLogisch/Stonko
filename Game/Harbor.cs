@@ -7,7 +7,7 @@ sealed partial class City
 {
     Texture2D harbor = null!;
     readonly Color ruby = new(199, 49, 78), blue = new(39, 86, 154);
-    int motion, travel, overlay, hover = -1;
+    int distance, gain, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
     bool Decision => run.State is Phase.Won or Phase.Lost || run.AwaitingVerdict ||
@@ -77,7 +77,8 @@ sealed partial class City
 
     void UpdateHud(ref KeyboardState keys)
     {
-        if (motion > 0) { motion--; dirty = true; }
+        if (screen == Screen.Game && !showingCatalog && payout > 0) { payout--; dirty = true; }
+        if (screen == Screen.Game && !showingCatalog && motion > 0) { motion--; dirty = true; }
         var mouse = Mouse.GetState();
         bool down = mouse.LeftButton == ButtonState.Pressed;
         bool click = down && !pressed && IsActive;
@@ -87,9 +88,15 @@ sealed partial class City
             closing = keys.IsKeyDown(Keys.Escape);
             if (closing) keys = default;
         }
-        if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
         float scale = Math.Min(GraphicsDevice.Viewport.Width / 1200f, GraphicsDevice.Viewport.Height / 720f);
         int x = (int)(mouse.X / scale), y = (int)(mouse.Y / scale);
+        if (screen != Screen.Game && !showingCatalog)
+        {
+            if (click && screen is Screen.Home or Screen.Pause && x >= 62 && x < 446 && y >= 208 && y < 628 && (y-208)%60 < 50)
+                keys = new((Keys)((int)Keys.D1 + (y-208)/60));
+            return;
+        }
+        if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
         int slot = y >= 570 && y < 686 && x >= 450 && x < 1020 ? (x - 450) / 114 :
             x >= 1040 && y >= 368 && y < 668 ? 5 + (y - 368) / 100 : -1;
         if (slot != hover) { hover = slot; dirty = true; }
@@ -107,8 +114,7 @@ sealed partial class City
         {
             if (y < 522) overlay = 1;
             else if (y < 610) { if (x < 115) overlay = 2; else keys = new(Keys.K); }
-            else if (x < 115) overlay = 3;
-            else overlay = 4;
+            else { parent = Screen.Pause; screen = x < 115 ? Screen.Options : Screen.Pause; }
         }
         else if (slot >= 5 && slot - 5 < run.Bag.Count) keys = new((Keys)((int)Keys.F1 + slot - 5));
         else if (slot >= 0 && slot < run.Licenses.Count) overlay = 10 + slot;
@@ -129,10 +135,20 @@ sealed partial class City
     {
         // Unwrap only the visible stretch. Scrolling does not advance the simulation.
         int n = Math.Max(0, rules.Board - 1);
-        Sprite(n % 2 * 400, n / 2 * 260, 400, 260, 230, 0, 2);
-        Sprite(800, 0, 96, 100, 230, 0, 2);
+
         double t = motion / 18.0;
         double offset = travel * t * t * (3 - 2 * t);
+        void Strip(int layer, int speed)
+        {
+            int cut = ((int)Math.Round((distance - offset) * speed) % 400 + 400) % 400;
+            int u = layer % 2 * 400, v = 1088 + n * 380 + (layer >= 2 ? 260 : 0);
+            int height = layer >= 2 ? 120 : 260;
+            Sprite(u + cut, v, 400 - cut, height, 230, 0, 2);
+            if (cut > 0) Sprite(u, v, cut, height, 1030 - cut * 2, 0, 2);
+        }
+        Strip(0, 2);
+        Strip(2, 7);
+        Strip(3, 15);
         int center = (int)Math.Round(offset);
         for (int j = -4; j <= 4; j++)
         {
@@ -158,6 +174,7 @@ sealed partial class City
             if (x >= 230 && x + 136 <= 1030 && Math.Abs(j + offset - center) > .47)
                 Label(x + 38, y + 40, i == 0 ? "START" : run.DistrictAt(i) < 0 ? "INFRA" : level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", ink);
         }
+        Strip(1, 82);
         int lift = (int)(26 * Math.Abs(Math.Sin(offset * Math.PI)));
         Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 571, 272 - lift, 3);
     }
@@ -180,6 +197,13 @@ sealed partial class City
     void HarborBoard()
     {
         Waterfront();
+        if (payout > 0)
+        {
+            string amount = $"+${gain}";
+            int y = 146 + payout * 2;
+            Frame(572, y, 22 + amount.Length * 18, 40, ink, mint);
+            Label(584, y + 10, amount, mint, 3);
+        }
         Logo(24, 36);
         Frame(8, 110, 214, 112, panel, white);
         Label(28, 124, $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
@@ -297,12 +321,6 @@ sealed partial class City
                 Label(594, row, $"{i:00} {title}", i == pos ? mint : white);
                 Label(926, row, value, gold);
             }
-        }
-        else if (overlay is 3 or 4)
-        {
-            Frame(360, 208, 540, 125, panel, white);
-            Label(378, 231, overlay == 3 ? $"Animation {(animate ? "an" : "aus")} / Klick umschalten" : "[F6] Speichern   [F9] Laden", white);
-            Label(378, 280, overlay == 3 ? "[Esc] Zurueck" : "[K] Katalog   [Esc] Zurueck", gray);
         }
         else
         {

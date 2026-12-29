@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 from math import sin,pi
 import json
-sheet=Image.new('RGBA',(1024,1088))
+sheet=Image.new('RGBA',(1024,2988))
 ink='#171938'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffbd43'; red='#ed4654'; rose='#a82d52'; sea='#328dec'; navy='#29437c'; mint='#49c896'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
@@ -21,34 +21,77 @@ def tree(x,y,t,sakura=False):
   ball(u,v,t*2//3,dark,ink)
   ball(u-1,v-2,t//2,mid)
   r(u-t//3,v-t//2,t//2,3,light);r(u+1,v-t//2+3,3,2,light)
+# Four independently tiled strips per district. Keep the lower water in the sky strip.
 for n in range(5):
  start(400,260)
- for y,c in [(0,['#569af2','#478fde','#74bedf','#986cab','#e97885'][n]),(24,'#85c7ff'),(47,'#bce7ff'),(69,'#ffe2bf'),(87,'#367ec4'),(98,'#47abd7'),(150,'#255593'),(211,'#163568')]:r(0,y,400,260-y,c)
- for x,y in [(8,28),(120,15),(197,39),(326,23)]:
+ sky,mid,haze,water,deep,shadow,lit=[
+ ('#508ee5','#85c7ff','#ffe2bf','#47abd7','#255593','#516299','#959ccb'),
+ ('#348cb9','#65d3da','#fff1bf','#168ba5','#164067','#245477','#71afbd'),
+ ('#79cbd4','#b9e8e1','#fff0ae','#60bbad','#22657a','#417575','#9dbe78'),
+ ('#4d427f','#9964a4','#ffac91','#7959a2','#24284e','#312d60','#75558e'),
+ ('#bd4971','#fd897b','#ffda88','#ce6072','#483566','#5e325d','#c16974')][n]
+ for y,c in [(0,sky),(24,mid),(50,haze),(87,water),(150,deep),(211,ink)]:r(0,y,400,260-y,c)
+ ball(248,44,20,cream);ball(248,44,17,snow)
+ for x,y in [(16,28),(120,15),(197,49),(326,23)]:
   for i,t in enumerate([4,8,13,9,5,3]):ball(x+i*10,y-t//2,t,snow)
-  r(x-12,y+2,84,6,'#bce7ff')
- for i in range(95):r((i*67)%400,89+i*19%170,4+i%15,1,['#77dbfb','#377cbc','#508ec6'][i%3])
- for x in range(0,400,17):
-  if 145<x<305:continue
-  h=16+(x*23+n*17)%(26 if n==2 else 68)
-  r(x,87-h,16,h,'#516299');r(x,87-h,11,h,'#959ccb');r(x,87-h,16,2,cream)
+  r(x-12,y+2,84,4,haze)
+ for i in range(95):r((i*67)%400,89+i*19%170,4+i%15,1,[mid,deep,water][i%3])
+ preview=a.copy()
+ def layer(j):
+  save(400*(j%2),1088+n*380+(260 if j>=2 else 0))
+  preview.alpha_composite(a)
+ layer(0)
+ start(400,120)
+ if n==2:
+  for x,y,t in [(45,102,67),(149,110,57),(322,103,74),(228,105,43)]:ball(x,y,t,lit)
+ for x,h in [(0,32),(17,41),(34,22),(51,64),(68,55),(85,26),(102,42),(119,45),(136,24),(302,28),(319,47),(336,34),(353,59),(370,43),(387,24)]:
+  if n==2:h=h//3
+  if n==3:h+=14
+  r(x,87-h,16,h,shadow);r(x,87-h,11,h,lit);r(x,87-h,16,2,cream)
   for y in range(91-h,84,6):
-   for j in range(3):r(x+1+j*4,y,2,3,navy)
- for i in range(133):
-  y=int(70-38*sin(i*pi/132))
-  r(153+i,y,1,4,navy)
-  if i%6==0:r(153+i,y,2,74-y,navy)
- r(121,73,195,4,navy)
- for x in [148,284]:
-  r(x,57,10,31,navy);r(x+1,58,6,28,'#d99680');r(x+1,58,6,3,cream)
- for x in [300,313,326]:
-  p(cream,x,82,x-10,59,x+4,64,x+18,82,b=navy)
-  p(snow,x,81,x-8,62,x+4,70)
- for x in range(0,400,19):
-  if x<134 or x>340:tree(x,104,10+x%8)
- for x,y in [(189,95),(332,108),(104,238)]:
+   for j in range(3):r(x+1+j*4,y,2,3,sun if n>=3 and (x+y+j)%5==0 else shadow)
+  if n==2:p(rose,x-2,87-h,x+8,78-h,x+17,87-h)
+  if n==3:line(cream,x+8,87-h,x+8,80-h);ball(x+8,80-h,1,red)
+ if n==0:
+  for x in [148,284]:
+   r(x,40,12,48,shadow);r(x+1,41,7,44,'#d99680')
+   p(navy,x-3,41,x+6,21,x+15,41);ball(x+5,49,4,cream,navy)
+  for i in range(126):
+   y=int(40+22*sin(i*pi/125))
+   r(159+i,y,1,3,shadow)
+   if i%6==0:r(159+i,y,1,74-y,shadow)
+  r(121,73,195,4,shadow)
+ if n==1:
+  for x,y in [(155,21),(213,38)]:
+   r(x,y,6,67-y,shadow);r(x-11,y,63,4,sun,shadow)
+   line(shadow,x-9,y,x+2,y-12,x+49,y,x+2,y+8)
+   line(shadow,x+42,y,x+42,y+25);r(x+34,y+25,17,9,red,shadow)
+  p(navy,127,74,276,74,261,87,141,87)
+  for j in range(6):r(147+j*17,64,17,10,colors[j],shadow)
+ if n==2:
+  r(201,47,18,40,cream,shadow);p(rose,199,48,210,21,221,48);ball(210,56,5,snow,shadow)
+  for x in [156,180,238,266]:
+   r(x,71,23,16,cream,shadow);p(red,x-2,71,x+11,60,x+24,71)
+ if n==3:
+  r(218,14,6,73,shadow);line(snow,221,4,221,23)
+  for y in [24,30,36]:r(206,y,30,5,shadow);r(208,y+1,26,1,sun)
+ if n==4:
+  for x in [160,189,254,283]:r(x,59,6,28,shadow)
+  r(128,58,183,5,shadow)
+  for x in [154,185,216,247]:
+   r(x,46,31,12,cream,shadow);r(x+2,48,27,5,shadow);r(x+1,55,29,2,red)
+ layer(2)
+ start(400,120)
+ for x in [12,29,46,61,80,96,119,348,365,387]:tree(x,104,10+x%8,n==4)
+ for x,y in [(189,95),(332,108)]:
   p(snow,x,y,x+8,y-15,x+8,y);p(red,x-2,y+1,x+15,y+1,x+12,y+4,x+2,y+4)
- save(n%2*400,n//2*260)
+ layer(3)
+ start(400,260)
+ for x in [19,53,319,354]:
+  r(x,204,8,56,ink);r(x+1,205,3,53,'#b86259');r(x-1,203,10,3,cream)
+  line(ink,x+4,208,x+21,216,x+38,208,w=2)
+ layer(1)
+ sheet.paste(preview,(n%2*400,n//2*260))
 start(96,100)
 for x,y,t in [(31,85,30),(58,74,26),(12,66,30),(40,49,27)]:tree(x,y,t,True)
 save(800,0)

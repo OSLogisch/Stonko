@@ -1,0 +1,136 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Stonko;
+
+sealed partial class City
+{
+    enum Screen { Game, Home, Pause, Stats, Awards, Options, Boss }
+    Screen screen = Screen.Home, parent;
+    static readonly string[] HomeRows = ["Neuer Run", "Spielstand laden", "Katalog", "Erfolge", "Statistik", "Optionen", "Beenden"];
+    static readonly string[] PauseRows = ["Weiter", "Speichern", "Katalog", "Erfolge", "Statistik", "Optionen", "Speichern und beenden"];
+    static readonly (RewardCategory Type, int Id, string Task)[] Awards =
+    [
+        (RewardCategory.Board, 4, "Volles Netz ab Ante 4"),
+        (RewardCategory.Figure, 9, "1000 Dollar besitzen"),
+        (RewardCategory.Figure, 10, "Dreifaches Ziel erreichen"),
+        (RewardCategory.Figure, 11, "Hotel im kompletten Viertel"),
+        (RewardCategory.Die, 6, "Eine Anlage ausbauen"),
+        (RewardCategory.Die, 7, "Endless bis Ante 10")
+    ];
+
+    bool Navigate(Keys key)
+    {
+        if (showingCatalog) return Act(key);
+        if (screen == Screen.Game)
+        {
+            if (key != Keys.Escape) return Act(key);
+            if (choosingBoard || setupPage != 0 || choosingReward) return Act(Keys.Back);
+            screen = choosingCity ? Screen.Home : Screen.Pause;
+            return true;
+        }
+        if (screen == Screen.Boss)
+        {
+            if (key is Keys.Enter or Keys.Escape) screen = Screen.Game;
+            return true;
+        }
+        if (screen is Screen.Stats or Screen.Options or Screen.Awards)
+        {
+            if (key is Keys.Escape or Keys.Back) screen = parent;
+            else if (screen == Screen.Options && key is Keys.Enter or Keys.Space)
+            {
+                animate = !animate;
+                motion = payout = 0;
+            }
+            return true;
+        }
+        bool home = screen == Screen.Home;
+        if (key == Keys.K || key == Keys.D3) return Act(Keys.K);
+        if (key == Keys.F9 || home && key == Keys.D2)
+        {
+            if (SaveOrLoad(false)) screen = Screen.Game;
+            return true;
+        }
+        if (!home && key is Keys.F6 or Keys.D2) { SaveOrLoad(true); return true; }
+        if (key is Keys.D1 or Keys.Enter || !home && key == Keys.Escape) screen = Screen.Game;
+        else if (key is Keys.D4 or Keys.D5 or Keys.D6)
+        {
+            parent = screen;
+            screen = key == Keys.D4 ? Screen.Awards : key == Keys.D5 ? Screen.Stats : Screen.Options;
+        }
+        else if (key == Keys.D7 || home && key == Keys.Escape)
+        {
+            if (home || SaveOrLoad(true)) Exit();
+        }
+        return true;
+    }
+
+    void DrawMenu()
+    {
+        int n = Math.Max(0, rules.Board - 1);
+        Frame(14, 14, 1172, 692, panel, white);
+        Sprite(n % 2 * 400, n / 2 * 260, 400, 260, 364, 36, 2);
+        for (int i = 0; i < 4; i++) Building(n * 8 + i, 526 + 142 * i, 306 - 27 * i, 3);
+        Frame(34, 36, 442, 640, ink, gold);
+        Logo(70, 72);
+        string title = screen switch {
+            Screen.Home => "Hauptmenue", Screen.Pause => "Pause", Screen.Stats => "Statistik",
+            Screen.Options => "Optionen", Screen.Awards => "Erfolge", _ => $"Boss / Ante {run.Ante}" };
+        Label(72, 146, title, mint, 3);
+        if (screen is Screen.Home or Screen.Pause)
+        {
+            var rows = screen == Screen.Home ? HomeRows : PauseRows;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                int y = 208 + i * 60;
+                Frame(62, y, 384, 50, i == 0 ? ruby : panel, i == 0 ? white : blue);
+                Label(80, y + 18, $"[{i+1}]  {rows[i]}", white);
+            }
+        }
+        else
+        {
+            Frame(62, 194, 1072, 410, ink, gold);
+            if (screen == Screen.Awards)
+            {
+                for (int i = 0; i < Awards.Length; i++)
+                {
+                    var (type, id, task) = Awards[i];
+                    bool open = progress.Unlocked(type, id);
+                    int y = 220 + 62 * i;
+                    if (type == RewardCategory.Board) Scene(92, y, 48, 40, id);
+                    else Sprite(id*32, type == RewardCategory.Die ? 812 : 780, 32, 32, 100, y, 1);
+                    string name = type == RewardCategory.Board ? boards.Boards[id].Name :
+                        type == RewardCategory.Die ? loadouts.Dice[id].Name : loadouts.Figures[id].Name;
+                    Label(166, y+10, task, white);
+                    Label(646, y+10, name, gold);
+                    Label(964, y+10, open ? "Frei" : "Gesperrt", open ? mint : gray);
+                }
+            }
+            if (screen == Screen.Stats)
+            {
+                Label(104, 245, $"Staedte  {progress.Cleared}/3     Offene Praemien  {progress.Pending}", white, 3);
+                int[] totals = [boards.Boards.Length, loadouts.Figures.Length, loadouts.Dice.Length];
+                string[] labels = ["Bretter", "Figuren", "Wuerfel"];
+                for (int i = 0; i < totals.Length; i++)
+                {
+                    int count = Enumerable.Range(0, totals[i]).Count(j => progress.Unlocked((RewardCategory)i,j));
+                    Label(104, 321+i*62, $"{labels[i]}  {count}/{totals[i]}", gold);
+                    Box(384,321+i*62,660,14,panel);
+                    Box(384,321+i*62,660*count/totals[i],14,mint);
+                }
+                if (parent == Screen.Pause) Label(104,528,$"Ante {run.Ante}    Kapital {run.Money}    Gewinn {run.Profit}    Seed {seed}",white);
+            }
+            if (screen == Screen.Options)
+            {
+                Label(104, 270, $"Animationen   {(animate ? "An" : "Aus")}", mint, 3);
+                Label(104, 344, "[Enter] Kamerafahrten und Ertragsanimationen umschalten", white);
+            }
+            if (screen == Screen.Boss)
+            {
+                Label(104, 270, $"Gewinnziel  ${run.Target}", gold, 4);
+                Hint(104, 368, run.BossRestriction, white, 150);
+            }
+            Label(72, 638, screen == Screen.Boss ? "[Enter] Start" : "[Esc] Zurueck", gray);
+        }
+        Hint(510, 608, notice, gold, 102);
+    }
+}

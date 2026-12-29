@@ -86,7 +86,7 @@ sealed partial class City : Game
     protected override void Update(GameTime time)
     {
         var keys = Keyboard.GetState();
-        int from = run.Position;
+        int from = run.Position, previousRound = run.Round, previousMoney = run.Money;
         var oldRun = run;
         UpdateHud(ref keys);
         if (IsActive && keys != previous)
@@ -96,9 +96,8 @@ sealed partial class City : Game
                 if (previous.IsKeyDown(key)) continue;
                 dirty = true;
                 notice = "";
-                if (key == Keys.Escape && !showingCatalog) Exit();
-                else if (!Act(key)) notice = "Aktion nicht moeglich";
-                else if (!choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
+                if (!Navigate(key)) notice = "Aktion nicht moeglich";
+                else if (screen == Screen.Game && !choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
                 {
                     profileDirty |= progress.RecordAchievements(run);
                     if (run.State == Phase.Won) RecordVictory();
@@ -107,11 +106,19 @@ sealed partial class City : Game
                 break;
             }
         }
-        if (oldRun != run) { motion = 0; overlay = 0; }
+        if (oldRun == run && previousRound != 3 && run.Round == 3 && run.State == Phase.Play)
+            screen = Screen.Boss;
+        if (oldRun == run && animate && Playing && run.Money > previousMoney)
+        {
+            gain = run.Money - previousMoney;
+            payout = 32;
+        }
+        if (oldRun != run) { motion = payout = 0; overlay = 0; distance = run.Position; }
         else if (run.Position != from)
         {
             travel = (run.Position - from + 20) % 20;
             if (travel > 10) travel -= 20;
+            distance = (distance + travel + 400) % 400;
             motion = animate ? 18 : 0;
         }
         previous = keys;
@@ -206,6 +213,7 @@ sealed partial class City : Game
         catch (Exception error) when (StorageError(error))
         {
             notice = save ? "Speichern fehlgeschlagen" : "Kein lesbarer Spielstand";
+            return false;
         }
         return true;
     }
@@ -232,7 +240,7 @@ sealed partial class City : Game
             return true;
         }
         if (showingCatalog) return BrowseCatalog(key);
-        if (key == Keys.F9) return SaveOrLoad(false);
+        if (key == Keys.F9) { SaveOrLoad(false); return true; }
         if (choosingCity)
         {
             if (choosingReward && key == Keys.Back) { choosingReward = false; return true; }
@@ -268,7 +276,7 @@ sealed partial class City : Game
             return true;
         }
         if (setupPage != 0) return ChooseLoadout(key);
-        if (key == Keys.F6) return SaveOrLoad(true);
+        if (key == Keys.F6) { SaveOrLoad(true); return true; }
         int n = (int)key - (int)Keys.D1;
         if (run.AwaitingTrade)
             return key == Keys.Back ? run.ResolveTrade(-1) : n is >= 0 and < 3 && run.ResolveTrade(n);
@@ -527,6 +535,7 @@ sealed partial class City : Game
         var view = GraphicsDevice.Viewport;
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
         batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateScale(scale, scale, 1));
+        if (!showingCatalog && screen != Screen.Game) { DrawMenu(); batch.End(); return; }
         if (!Playing)
         {
             Frame(6, 6, 1188, 708, ink, white);
@@ -554,7 +563,7 @@ sealed partial class City : Game
                     progress.Available(i) ? mint : gray, 3);
             }
             Scene(772, 126, 400, 260, 0);
-            Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Ende", gray);
+            Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Menue", gray);
             if (choosingReward) Label(24, 464, $"{RewardChoices()}   [BACKSPACE] Zurueck", gold);
             else if (progress.Pending > 0) Label(24, 464, "[P] Gewinnpraemie waehlen", gold);
             Label(24, 660, notice, gold);
@@ -590,7 +599,7 @@ sealed partial class City : Game
         Label(852, 26, $"${run.Money}", mint, 4);
         Shop();
         Sidebar();
-        Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    K KATALOG    ESC ENDE", gray);
+        Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    K KATALOG    ESC PAUSE", gray);
         Label(850, 680, notice, gold, 1);
         batch.End();
     }

@@ -48,11 +48,18 @@ jobs:
             window="$(head -n 1 "$XDG_DATA_HOME/window")"
             timeout 10 xdotool windowactivate --sync "$window"
             press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
-            sleep .4; timeout 8 import -window "$window" "cities.png"
+            capture() { sleep .4; timeout 8 import -window "$window" "$1.png"; }
+            capture home
+            press 4; capture awards; press Escape
+            press 5; capture stats; press Escape
+            press 6; capture options; press Escape
+            press 1; capture cities
             press 1
             sleep .4; timeout 8 import -window "$window" "boards.png"
             press 1
+            capture figures
             press Return
+            capture dice
             press Return
             sleep .6; timeout 8 import -window "$window" board.png
             xdotool mousemove --window "$window" 80 431
@@ -75,6 +82,8 @@ jobs:
             press Return
             press Escape
             press Escape
+            capture pause
+            press 7
             timeout 8 tail --pid="$pid" -f /dev/null
             wait "$pid"
           ' || { cat "$XDG_DATA_HOME/openbox.log" "$XDG_DATA_HOME/game.log"; exit 1; }
