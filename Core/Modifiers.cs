@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Stonko;
 
 public sealed record Modifier(
@@ -35,13 +37,15 @@ internal sealed class Modifiers
     public long Multiply(Effect effect, EffectContext context, long amount)
     {
         // Each percentage describes a separate multiplier. Round once after applying all of them.
-        decimal scaled = amount;
+        BigInteger numerator = amount;
+        BigInteger denominator = BigInteger.One;
         foreach (var modifier in active)
         {
             if (modifier.Effect != effect || !Matches(modifier, context)) continue;
-            scaled *= modifier.Value / 100m;
+            numerator *= modifier.Value;
+            denominator *= 100;
         }
-        return (long)Math.Clamp(decimal.Floor(scaled), 0, int.MaxValue);
+        return (long)BigInteger.Min(int.MaxValue, BigInteger.Max(BigInteger.Zero, numerator / denominator));
     }
 
     static bool Matches(Modifier modifier, EffectContext context) =>

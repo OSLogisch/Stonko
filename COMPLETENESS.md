@@ -10,7 +10,7 @@
 | Acht Würfel und 16 Upgradevarianten | Ein W6, veränderbar durch Consumables | Würfelkatalog, Varianten und Progression |
 | Fünf Bretter | Ein Spielbrett | Kataloglayouts, Auswahl und Progression |
 | Drei Infrastrukturtypen | Drei vorläufige Bauoptionen | Abgleich von Typen und Perks mit dem Katalog |
-| Gemeinsame Effektauswertung | Einfache additive Effektwerte | Bedingte Auslöser, Synergien, Multiplikatoren und Sonderregeln |
+| Gemeinsame Effektauswertung | Additive Modifikatoren und kombinierbare Mietfaktoren mit Bezirks-, Baustufen-, Runden- und Endless-Bedingungen | Katalogauslöser, weitere Synergien und Sonderregeln |
 | Regulärer Ante-Ablauf und Endless | Sieben reguläre Antes, danach optionaler Endless-Übergang | Katalogspezifische Boss- und Skalierungsregeln abgleichen |
 | Shop und Spieloberfläche | Tastaturbedienbarer Prototyp | Vollständige Angebote, Auswahl, Effekte und Katalogoberfläche |
 | Langzeitprogression | Offen | Reguläre Siegesprämien, Stadtschwierigkeiten, Achievements und Katalog |
