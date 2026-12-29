@@ -30,12 +30,14 @@ for n in range(5):
  ('#79cbd4','#b9e8e1','#fff0ae','#60bbad','#22657a','#417575','#9dbe78'),
  ('#4d427f','#9964a4','#ffac91','#7959a2','#24284e','#312d60','#75558e'),
  ('#bd4971','#fd897b','#ffda88','#ce6072','#483566','#5e325d','#c16974')][n]
- for y,c in [(0,sky),(24,mid),(50,haze),(87,water),(150,deep),(211,ink)]:r(0,y,400,260-y,c)
- ball(248,44,20,cream);ball(248,44,17,snow)
- for x,y in [(16,28),(120,15),(197,49),(326,23)]:
-  for i,t in enumerate([4,8,13,9,5,3]):ball(x+i*10,y-t//2,t,snow)
-  r(x-12,y+2,84,4,haze)
- for i in range(95):r((i*67)%400,89+i*19%170,4+i%15,1,[mid,deep,water][i%3])
+ # Grade the water from the painted reflection into the local harbour colour.
+ bay=Image.open('Art/Bays.png').convert('RGBA').crop((0,n*80+1,400,n*80+79))
+ a.paste(bay,(0,0))
+ for y in range(78,260):
+  base=Image.new('RGBA',(400,1),water if y<150 else deep)
+  row=bay.crop((0,76-y%5,400,77-y%5))
+  a.paste(Image.blend(row,base,min(.94,(y-76)/49)),(0,y))
+ for i in range(145):r((i*67)%400,81+i*19%174,2+i%11,1,[mid,deep,water][i%3])
  preview=a.copy()
  def layer(j):
   # Stack city, trees and pier beside the sky. Ignore only fully transparent rows.
@@ -46,44 +48,15 @@ for n in range(5):
   preview.alpha_composite(a)
  layer(0)
  start(400,120)
- if n==2:
-  for x,y,t in [(45,102,67),(149,110,57),(322,103,74),(228,105,43)]:ball(x,y,t,lit)
- for x,h in [(0,32),(17,41),(34,22),(51,64),(68,55),(85,26),(102,42),(119,45),(136,24),(302,28),(319,47),(336,34),(353,59),(370,43),(387,24)]:
-  if n==2:h=h//3
-  if n==3:h+=14
-  r(x,87-h,16,h,shadow);r(x,87-h,11,h,lit);r(x,87-h,16,2,cream)
-  for y in range(91-h,84,6):
-   for j in range(3):r(x+1+j*4,y,2,3,sun if n>=3 and (x+y+j)%5==0 else shadow)
-  if n==2:p(rose,x-2,87-h,x+8,78-h,x+17,87-h)
-  if n==3:line(cream,x+8,87-h,x+8,80-h);ball(x+8,80-h,1,red)
- if n==0:
-  for x in [148,284]:
-   r(x,40,12,48,shadow);r(x+1,41,7,44,'#d99680')
-   p(navy,x-3,41,x+6,21,x+15,41);ball(x+5,49,4,cream,navy)
-  for i in range(126):
-   y=int(40+22*sin(i*pi/125))
-   r(159+i,y,1,3,shadow)
-   if i%6==0:r(159+i,y,1,74-y,shadow)
-  r(121,73,195,4,shadow)
- if n==1:
-  for x,y in [(155,21),(213,38)]:
-   r(x,y,6,67-y,shadow);r(x-11,y,63,4,sun,shadow)
-   line(shadow,x-9,y,x+2,y-12,x+49,y,x+2,y+8)
-   line(shadow,x+42,y,x+42,y+25);r(x+34,y+25,17,9,red,shadow)
-  p(navy,127,74,276,74,261,87,141,87)
-  for j in range(6):r(147+j*17,64,17,10,colors[j],shadow)
- if n==2:
-  r(201,47,18,40,cream,shadow);p(rose,199,48,210,21,221,48);ball(210,56,5,snow,shadow)
-  for x in [156,180,238,266]:
-   r(x,71,23,16,cream,shadow);p(red,x-2,71,x+11,60,x+24,71)
- if n==3:
-  r(218,14,6,73,shadow);line(snow,221,4,221,23)
-  for y in [24,30,36]:r(206,y,30,5,shadow);r(208,y+1,26,1,sun)
- if n==4:
-  for x in [160,189,254,283]:r(x,59,6,28,shadow)
-  r(128,58,183,5,shadow)
-  for x in [154,185,216,247]:
-   r(x,46,31,12,cream,shadow);r(x+2,48,27,5,shadow);r(x+1,55,29,2,red)
+ # Twin deck ferries with wheelhouse, vents and reflected lights.
+ for x,y in [(42,80),(238,87),(345,74)]:
+  p(shadow,x,y,x+58,y,x+50,y+6,x+6,y+6)
+  r(x+6,y-7,42,7,cream);r(x+11,y-12,26,5,lit)
+  r(x+10,y-13,29,2,cream);r(x+17,y-17,5,4,red)
+  for u in range(9,46,5):r(x+u,y-5,3,3,shadow)
+  for u in range(13,34,5):r(x+u,y-10,3,2,shadow)
+  r(x+2,y,52,2,red);r(x-6,y+6,52,1,cream)
+  for k in range(5):r(x+7+k*8,y+8+k%3,6,1,lit)
  layer(2)
  start(400,120)
  for x in [12,29,46,61,80,96,119,348,365,387]:tree(x,104,10+x%8,n==4)
@@ -196,6 +169,11 @@ for i in range(52):
    p(mint,12,y,34,y-14,57,y,b=ink)
    for u in [18,29,42,53]:line(cream,34,y-12,u,y-1)
    for u in [16,48]:tree(u,56,12,i==42)
+ # Fine copper cornices and sunlit upper-left edges.
+ for u in range(2,62):
+  for v in range(2,60):
+   if a.getpixel((u,v))[3] and not a.getpixel((u-1,v-1))[3]:
+    if a.getpixel((u+1,v+1))[3]:r(u+1,v+1,1,1,cream)
  tree(7,58,8)
  if i%2:tree(54,58,7)
  save(400+i%9*64,520+i//9*64)
@@ -275,6 +253,12 @@ for i in range(12):
  if i==10:
   for x in (10,14,18,22):ball(x,26,2,red,ink)
  if i==11:r(5,12,2,11,ink);r(1,10,11,5,mint,ink)
+ # Warm rim on the light side of the silhouette.
+ for v in range(2,29):
+  for u in range(1,30):
+   if a.getpixel((u,v))[3]:
+    if v%7!=0:r(u-1,v,1,1,sun)
+    break
  save(i*32,780)
 for i,c in enumerate([cream,mint,red,plum,sun,sea,'#ed93bf','#77d9ec']):
  start()
@@ -292,6 +276,9 @@ for i,c in enumerate([cream,mint,red,plum,sun,sea,'#ed93bf','#77d9ec']):
  if i==6:p(plum,18,18,23,15,27,18,22,25,b=ink)
  if i==7:r(19,16,8,8,cream,ink);line(rose,20,19,22,21,25,17)
 
+ line(shade,4,9,16,15,28,9)
+ line(cream,18,27,28,21,28,12)
+ r(8,7,3,1,snow);r(9,6,1,3,snow)
  line(snow,4,9,16,3,28,9,w=2)
  for x,y in [(6,15),(12,23)]+([(20,19),(26,21)] if i==0 else []):ball(x,y,1,ink)
  save(i*32,812)
@@ -408,38 +395,44 @@ for i,item in enumerate(json.load(open('Core/shop.json'))):
  if emblem=='lens':line(cream,24,23,28,27,w=2);ball(23,22,3,sea,snow)
  if emblem=='key':ball(26,21,3,sun);ball(26,21,1,ink);line(sun,21,26,25,22,w=2)
  slot=int(code[1:])-1+(40 if code.startswith('L') else 0)
- save(slot%32*32,928+slot//32*32)
-# Continuous diagonal quay, open band for the district tint
-start(68,132)
-for x in range(68):
- y=44-x*18//68
- r(x,y-25,1,26,ink)
- r(x,y-23,1,22,'#b67c78' if x%17==0 else '#eab795')
- r(x,y-7,1,2,cream)
- r(x,y,1,71,ink)
- if x>1:
-  r(x,y+2,1,11,(0,0,0,0))
-  r(x,y+13,1,41,cream)
-  r(x,y+56,1,4,'#d0937f')
-  r(x,y+61,1,8,navy)
-  if x%17:r(x,y+62,1,5,'#555483')
-r(9,102,9,29,ink);r(10,103,7,25,'#90465a');r(11,104,2,20,'#d47754');r(10,103,7,3,sun)
-save(800,120)
-# HUD glyphs
-for i in range(4):
+ icon=a
  start()
- if i==0:
-  for x,h in [(5,11),(13,22),(21,17)]:r(x,28-h,6,h,cream)
- if i==1:
-  for x in (3,17):r(x,6,12,19,cream);r(x+2,9,8,2,sun);r(x+2,14,7,1,rose)
- if i==2:
-  for j in range(8):
-   x=int(12*sin(j*pi/4));y=int(12*sin((j+2)*pi/4));r(13+x,13+y,6,6,cream)
-  ball(16,16,11,cream);ball(16,16,5,ink)
- if i==3:
-  for y in (6,14,22):r(3,y,26,4,cream)
- save(i*32,844)
-assert not sheet.crop((0,910,1024,917)).getbbox()  # Reserved for the runtime font and fill pixel.
+ if code.startswith('L'):
+  p(ink,1,4,4,1,27,1,30,4,30,27,27,30,4,30,1,27)
+  r(3,4,26,24,'#31305a');r(5,2,22,2,c);r(5,28,22,2,c)
+  for x in (3,27):r(x,4,2,2,sun);r(x,26,2,2,cream)
+ else:
+  ball(15,15,15,ink);ball(15,15,14,c);ball(15,15,12,navy)
+ a.alpha_composite(icon)
+ save(slot%32*32,928+slot//32*32)
+# Horizontal promenade. The clear inlay picks up the runtime district colour.
+start(68,132)
+r(0,20,68,102,ink)
+for row in range(4):
+ for x in range(-8*(row%2),68,17):
+  r(x,21+row*5,16,5,'#cf826c')
+  r(x,21+row*5,16,4,'#ffcc94')
+r(0,42,68,2,cream)
+r(1,45,66,10,(0,0,0,0))
+r(1,56,66,20,cream)
+r(0,76,68,3,'#e09371')
+for x in (4,38):
+ r(x,81,26,38,'#633556')
+ r(x+2,82,22,35,'#ae5252')
+ r(x+4,83,18,36,ink)
+ for k in range(3):r(x+2+k*8,82,7,2,sun)
+ r(x+1,86,2,25,'#ed9265')
+r(0,113,68,15,navy)
+for x in range(0,68,17):r(x,114+x%3,11,1,sea)
+save(800,120)
+icons=Image.open('Art/icons.png').convert('RGBA')
+for i,j in enumerate([7,2,5,8,*range(10)]):
+ start()
+ mask=icons.crop((24*j,0,24*j+24,24)).getchannel('A')
+ a.paste(rose,(4,6,28,30),mask)
+ a.paste(sun if j!=9 else cream,(4,4,28,28),mask)
+ save(i%12*32,844 if i<12 else 876)
+sheet.paste(Image.open('Art/Market.png').convert('RGBA'),(800,260))
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):

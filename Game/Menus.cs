@@ -67,15 +67,21 @@ sealed partial class City
     void DrawMenu()
     {
         int n = Math.Max(0, rules.Board - 1);
-        Frame(14, 14, 1172, 692, panel, white);
-        Sprite(n % 2 * 400, n / 2 * 260, 400, 260, 364, 36, 2);
-        for (int i = 0; i < 4; i++)
+        Sprite(n % 2 * 400, n / 2 * 260, 400, 240, 0, 0, 3);
+        for (int i = 0; i < 6; i++)
         {
-            int x = 498 + 160 * i, y = 302 - 33 * i;
-            Frame(x, y + 173, 174, 62, new Color(141, 73, 76), ink);
-            Box(x + 2, y + 183, 170, 8, gold);
-            for (int j = 0; j < 4; j++) Box(x + j*40 + 12, y + 198, 27, 28, ink);
-            Building(n * 8 + i * 2, x - 8, y, 3);
+            int x = 408 + 136 * i;
+            Box(x, 397, 136, 22, ruby);
+            Sprite(800, 120, 68, 132, x, 310, 2);
+            Building(n * 8 + i * 2, x + 4, 232, 2);
+        }
+        Sprite(0, 780, 32, 32, 782, 336, 3);
+        if (screen is Screen.Home or Screen.Pause)
+        {
+            Frame(490, 588, 676, 84, ink, blue);
+            Label(510, 606, boards.Boards[n].Name, mint, 3);
+            Label(510, 644, $"Seed {seed}", gray);
+            Sprite(32 * Math.Max(0, rules.Die-1), 812, 32, 32, 1084, 596, 2);
         }
         Frame(34, 36, 442, 640, ink, gold);
         Logo(70, 72);
@@ -89,8 +95,11 @@ sealed partial class City
             for (int i = 0; i < rows.Length; i++)
             {
                 int y = 208 + i * 60;
-                Frame(62, y, 384, 50, i == 0 ? ruby : panel, i == 0 ? white : blue);
-                Label(80, y + 18, $"[{i+1}]  {rows[i]}", white);
+                bool focus = Over(62, y, 384, 50);
+                int x = focus ? 70 : 62;
+                Frame(x, y, 384, 50, focus ? blue : i == 0 ? ruby : panel, focus || i == 0 ? gold : blue);
+                Sprite(128 + i*32, 844, 32, 32, x+8, y+8, 1);
+                Label(x+48, y + 18, $"[{i+1}]  {rows[i]}", white);
             }
         }
         else
@@ -128,8 +137,12 @@ sealed partial class City
             }
             if (screen == Screen.Options)
             {
+                Scene(704, 218, 400, 260, n);
+                Sprite(0, 780, 32, 32, 842, 324, 4);
+                Frame(90, 248, 556, 66, panel, animate ? mint : blue);
                 Label(104, 270, $"Animationen   {(animate ? "An" : "Aus")}", mint, 3);
-                Label(104, 344, "[Enter] Kamerafahrten und Ertragsanimationen umschalten", white);
+                Label(104, 344, "[Enter] Bewegung umschalten", white);
+                Label(104, 396, "Kamera / Ertrag / Menüwechsel", gray);
             }
             if (screen == Screen.Boss)
             {
@@ -151,6 +164,6 @@ sealed partial class City
             }
             Label(72, 638, screen == Screen.Boss ? "[Enter] Start" : "[Esc] Zurück", gray);
         }
-        Hint(510, 608, notice, gold, 102);
+        if (notice.Length > 0) { Frame(490, 534, 676, 46, ink, gold); Hint(510, 548, notice, gold, 102); }
     }
 }

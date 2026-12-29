@@ -22,8 +22,8 @@ sealed partial class City : Game
     string catalogQuery = "";
     CatalogEntry[] searchResults = [];
     CityProgress progress = new();
-    readonly Color ink = new(17, 22, 47), panel = new(35, 43, 74), mint = new(178, 235, 106),
-        gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(255, 237, 205);
+    readonly Color ink = new(16, 22, 44), panel = new(30, 51, 79), mint = new(99, 232, 196),
+        gold = new(255, 204, 91), gray = new(182, 205, 221), white = new(255, 237, 205);
     readonly Color[] accents = [new(76, 202, 255), new(169, 219, 112), new(225, 145, 255)];
     SpriteBatch batch = null!;
     SpriteFont font = null!;
@@ -85,6 +85,8 @@ sealed partial class City : Game
         var keys = Keyboard.GetState();
         int from = run.Position, previousRound = run.Round, previousMoney = run.Money;
         var oldRun = run;
+        var page = (screen, showingCatalog, choosingCity, choosingBoard, setupPage, run.State);
+        if (transition > 0) { transition--; dirty = true; }
         UpdateHud(ref keys);
         if (IsActive && keys != previous)
         {
@@ -120,6 +122,8 @@ sealed partial class City : Game
         }
         // A shop replaces the board. Never replay the last roll when leaving it.
         if (run.State == Phase.Shop) motion = payout = 0;
+        if (!animate) transition = 0;
+        else if (page != (screen, showingCatalog, choosingCity, choosingBoard, setupPage, run.State)) transition = 7;
         previous = keys;
         if (!dirty) SuppressDraw();
     }
@@ -503,23 +507,25 @@ sealed partial class City : Game
             int x = 24 + i / 6 * 565, y = 210 + i % 6 * 46;
             bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
             string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
-            Frame(x, y - 12, 548, 42, panel, i == choice ? gold : ink);
+            Frame(x, y - 12, 548, 42, Over(x, y-12, 565, 46) || i == choice ? blue : panel, i == choice ? gold : ink);
             Sprite(i * 32, figures ? 780 : 812, 32, 32, x + 6, y - 7, 1);
             Label(x + 44, y, $"{name}{(open ? "" : "  /  GESPERRT")}",
                 i == choice ? mint : open ? white : gray);
         }
+        Frame(22, 480, 1156, 138, panel, blue);
+        Sprite(choice*32, figures ? 780 : 812, 32, 32, 36, 498, 3);
         if (figures)
         {
             var figure = loadouts.Figures[choice];
-            Label(24, 510, figure.Appearance, mint);
-            Paragraph(24, 546, figure.Description, white, 94);
+            Label(150, 510, figure.Appearance, mint);
+            Paragraph(150, 546, figure.Description, white, 84);
         }
         else
         {
             var die = loadouts.Dice[choice];
-            Paragraph(24, 490, $"Seiten {string.Join(" ", die.Faces)}  {die.Description}", white, 94);
-            Paragraph(24, 534, die.UpgradeA, mint, 94);
-            Paragraph(24, 578, die.UpgradeB, gold, 94);
+            Paragraph(150, 490, $"Seiten {string.Join(" ", die.Faces)}  {die.Description}", white, 84);
+            Paragraph(150, 534, die.UpgradeA, mint, 84);
+            Paragraph(150, 578, die.UpgradeB, gold, 84);
         }
         Label(24, 626, "[PFEILE] Auswahl   [ENTER] Bestätigen   [BACKSPACE] Zurück", gray);
     }
@@ -534,7 +540,7 @@ sealed partial class City : Game
         GraphicsDevice.Clear(ink);
         var view = GraphicsDevice.Viewport;
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
-        batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateScale(scale, scale, 1));
+        batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateTranslation(transition * transition / 3, 0, 0) * Matrix.CreateScale(scale, scale, 1));
         if (!showingCatalog && screen != Screen.Game) { DrawMenu(); batch.End(); return; }
         if (!Playing)
         {
@@ -557,12 +563,18 @@ sealed partial class City : Game
                 var difficulty = CityProgress.Cities[i];
                 string status = i < progress.Cleared ? " - BESIEGT" :
                     progress.Available(i) ? "" : " - GESPERRT";
-                Frame(20, 198 + 50 * i, 740, 46, panel, progress.Available(i) ? gold : gray);
+                Frame(20, 198 + 50 * i, 740, 46, Over(0, 198 + 50*i, 760, 50) ? blue : panel, progress.Available(i) ? gold : gray);
                 Label(34, 212 + 50 * i,
                     $"{i + 1}  {difficulty.Name}   {difficulty.TargetPercent}% BOSSZIEL{status}",
                     progress.Available(i) ? mint : gray, 3);
             }
             Scene(772, 126, 400, 260, 0);
+            for (int k = 0; k < 3; k++)
+            {
+                Sprite(800,120,68,110,772+132*k,256,1);
+                Sprite(800,120,68,110,836+132*k,256,1);
+                Building(48-k,774+132*k,148,2);
+            }
             if (!choosingReward)
             {
                 Frame(24, 516, 1148, 110, panel, blue);
@@ -591,6 +603,7 @@ sealed partial class City : Game
             {
                 var board = boards.Boards[i];
                 bool available = BoardAvailable(i);
+                Frame(18, 200 + 72*i, 1164, 70, Over(0, 202 + 72*i, 1200, 72) ? blue : panel, available ? blue : ink);
                 Scene(24, 202 + 72 * i, 132, 66, i);
                 Label(170, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
                     available ? mint : gray, 3);
@@ -704,8 +717,12 @@ sealed partial class City : Game
     {
         Label(24, 112, "Katalog", white, 4);
         for (int i = 0; i < catalog.Length; i++)
-            Label(24 + 126 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray, 1);
+        {
+            bool active = i == catalogSection || Over(24+126*i,164,126,36);
+            Frame(24+126*i,164,124,34,active ? blue : panel,active ? gold : ink);
+            Label(30 + 126 * i, 177, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray, 1);
 
+        }
         if (searching || catalogQuery.Length > 0)
             Label(24, 204, $"Suche: {catalogQuery}{(searching ? " / ENTER" : "")}", mint);
         var entries = CatalogEntries;
@@ -714,7 +731,8 @@ sealed partial class City : Game
         for (int i = 0; i < count; i++)
         {
             int y = 230 + 78 * i;
-            Box(24, y, 1152, 74, panel);
+            Frame(24, y, 1152, 74, panel, blue);
+            Box(346, y+10, 2, 54, blue);
             var entry = entries[first + i];
             bool open = entry.Category is not { } category || progress.Unlocked(category, entry.Index);
             CatalogIcon(entry, first + i, 30, y + 20);
@@ -765,8 +783,11 @@ sealed partial class City : Game
         {
             var die = loadouts.Dice[rules.Die - 1];
             Label(160, 232, "Wuerfelupgrade waehlen", mint, 3);
-            Label(160, 290, $"[1] {die.UpgradeA}", white, 1);
-            Label(160, 329, $"[2] {die.UpgradeB}", white, 1);
+            Sprite((rules.Die-1)*32,812,32,32,920,196,2);
+            Frame(156, 282, 888, 94, panel, blue);
+            Frame(156, 390, 888, 94, panel, gold);
+            Paragraph(178, 304, $"[1] {die.UpgradeA}", white, 68);
+            Paragraph(178, 412, $"[2] {die.UpgradeB}", white, 68);
             return;
         }
         Label(160, 210, $"Wurf {run.LastRoll}    +{run.LastIncome}    {run.Next}", gray);
@@ -849,7 +870,9 @@ sealed partial class City : Game
             int index = first + i;
             if (run.Offer(index) is not { } item) continue;
             int y = 145 + i * 45;
-            Box(24, y, 790, 41, panel);
+            bool focus = Over(24,y,790,45);
+            Frame(24, y, 790, 41, focus ? blue : panel, focus ? gold : ink);
+            Box(24, y+6, 4, 29, item.Single ? gold : mint);
             var color = run.Available(index) ? item.Single ? gold : white : gray;
             Card(item, 29, y + 4, 1);
             Label(70, y + 6, $"[{i + 1}] {item.Name}", color);
@@ -881,13 +904,14 @@ sealed partial class City : Game
 
     void Sidebar()
     {
-        Box(840, 90, 336, 564, panel);
+        Frame(840, 90, 336, 564, panel, blue);
         Label(856, 112, "Rundengewinn", gray);
         Label(856, 146, $"${run.Profit}", white, 3);
         Label(856, 191, $"Bossziel ${run.Target}", gold);
         if (run.BossRestriction.Length > 0) Label(856, 215, run.BossRestriction, gold, 1);
         Box(856, 230, 300, 8, ink);
         Box(856, 230, (int)Math.Min(300, 300L * run.Profit / run.Target), 8, run.Round == 3 ? mint : gray);
+        if (run.Licenses.Count == 0) Sprite(800, 260, 160, 82, 848, 296, 2);
         Label(856, 266, $"Lizenzen {run.Licenses.Count}/5", mint);
         for (int i = 0; i < run.Licenses.Count; i++)
         {

@@ -6,7 +6,7 @@ using Stonko;
 sealed partial class City
 {
     Texture2D harbor = null!;
-    readonly Color ruby = new(199, 49, 78), blue = new(39, 86, 154);
+    readonly Color ruby = new(193, 53, 76), blue = new(47, 87, 126);
     int distance, gain, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
@@ -25,12 +25,20 @@ sealed partial class City
         }
     }
 
+    int pointerX = -1, pointerY = -1, transition;
+    bool Over(int x, int y, int w, int h) =>
+        pointerX >= x && pointerX < x+w && pointerY >= y && pointerY < y+h;
+
     void Frame(int x, int y, int w, int h, Color fill, Color edge)
     {
+        if (edge == white && fill != white) edge = new Color(83, 133, 161);
+        Box(x + 4, y + 6, w - 8, h - 3, new Color(9, 13, 35));
         Box(x + 5, y, w - 10, h, edge);
         Box(x, y + 5, w, h - 10, edge);
         Box(x + 6, y + 2, w - 12, h - 4, fill);
         Box(x + 2, y + 6, w - 4, h - 12, fill);
+        Box(x + 6, y + 2, w - 12, 2, Color.Lerp(fill, white, .14f));
+        Box(x + 6, y + h - 6, w - 12, 4, Color.Lerp(fill, ink, .42f));
     }
 
     void Sprite(int u, int v, int w, int h, int x, int y, int zoom) =>
@@ -41,9 +49,11 @@ sealed partial class City
 
     void Logo(int x, int y)
     {
-        Label(x + 3, y + 4, "STONKO", ruby, 5);
+        Label(x + 4, y + 6, "STONKO", ink, 5);
+        Label(x + 2, y + 4, "STONKO", ruby, 5);
         Label(x, y, "STONKO", white, 5);
-        Box(x, y + 44, 172, 4, ruby);
+        Box(x, y + 44, 142, 3, gold);
+        for (int i = 0; i < 3; i++) Box(x + 148 + i*10, y + 44 - i*3, 6, 3 + i*3, mint);
     }
 
     void Building(int i, int x, int y, int size) =>
@@ -96,6 +106,22 @@ sealed partial class City
         }
         float scale = Math.Min(GraphicsDevice.Viewport.Width / 1200f, GraphicsDevice.Viewport.Height / 720f);
         int x = (int)(mouse.X / scale), y = (int)(mouse.Y / scale);
+        // Track hit regions, never invalidate an idle screen for movement inside one.
+        int Region(int px, int py)
+        {
+            if (showingCatalog) return py >= 164 && py < 200 && px >= 24 && px < 1158 ? (px-24)/126 : -1;
+            if (screen is Screen.Home or Screen.Pause)
+                return px >= 62 && px < 446 && py >= 208 && py < 628 && (py-208)%60 < 50 ? (py-208)/60 : -1;
+            if (screen != Screen.Game) return -1;
+            if (choosingCity) return px >= 0 && px < 760 && py >= 198 && py < 348 ? (py-198)/50 : -1;
+            if (choosingBoard) return py >= 202 && py < 562 ? (py-202)/72 : -1;
+            if (setupPage != 0) return px >= 24 && px < 1154 && py >= 198 && py < 474 ? (px-24)/565*6+(py-198)/46 : -1;
+            if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return (py-145)/45;
+            return -1;
+        }
+        if (Region(x,y) != Region(pointerX,pointerY)) dirty = true;
+        pointerX = x;
+        pointerY = y;
         if (click && showingCatalog)
         {
             if (y >= 660) keys = new(Keys.Escape);
@@ -188,7 +214,18 @@ sealed partial class City
             Sprite(u + cut, v, 400 - cut, height, 230, y, 2);
             if (cut > 0) Sprite(u, v, cut, height, 1030 - cut * 2, y, 2);
         }
-        Strip(2, 0, sky, 0, 260);
+        // Mirror at the shore so both ends meet without a vertical seam.
+        int phase = ((int)Math.Round((distance - offset) * 2) % 800 + 800) % 800;
+        int split = phase % 400;
+        void Coast(int x, int start, int width, bool flip)
+        {
+            if (width == 0) return;
+            batch.Draw(harbor, new Rectangle(x,0,width*2,520),
+                new Rectangle(flip ? 400-start-width : start,sky,width,260), Color.White,
+                0, Vector2.Zero, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        }
+        Coast(230, split, 400-split, phase >= 400);
+        Coast(1030-2*split, 0, split, phase < 400);
         Strip(7, 400, sky, 0, 120);
         Strip(15, 400, sky + 120, 120, 60);
         int center = (int)Math.Round(offset);
@@ -196,10 +233,10 @@ sealed partial class City
         {
             int i = (run.Position + j - center + 40) % 20;
             int x = 552 + j * 136 + 2 * (int)Math.Round((offset - center) * 68);
-            int y = 300 - (x - 552) * 9 / 34;
+            const int y = 300;
             int left = Math.Max(230, x), right = Math.Min(1030, x + 136);
             if (left >= right) continue;
-            Box(left, y - 38, right - left, 66, Stripe(i));
+            Box(left, y - 2, right - left, 32, Stripe(i));
             Sprite(800 + (left - x) / 2, 120, (right - left) / 2, 132, left, y - 88, 2);
             int level = run.Level(i);
             if (i == 0 || run.DistrictAt(i) > 0 || level > 0)
@@ -207,9 +244,9 @@ sealed partial class City
                 int building = Facade(i);
                 int width = (Math.Min(right, x + 128) - left) / 2;
                 if (width <= 0) continue;
-                Sprite(400 + building % 9 * 64 + (left - x) / 2, 520 + building / 9 * 64, width, 64, left, y - 148, 2);
+                Sprite(400 + building % 9 * 64 + (left - x) / 2, 520 + building / 9 * 64, width, 64, left, y - 166, 2);
                 if (x < 230 || x + 136 > 1030) continue;
-                if (i == 0) Label(x + 35, y - 98, "STONKO", white);
+                if (i == 0) Label(x + 35, y - 116, "STONKO", white);
                 if (level > 0) Frame(x + 8, y - 66, 26 + level * 10, 20, ink, gold);
                 for (int k = 0; k < level; k++) Box(x + 16 + k * 10, y - 60, 7, 8, gold);
             }
@@ -218,7 +255,8 @@ sealed partial class City
         }
         Strip(82, 400, sky + 180, 400, 60);
         int lift = (int)(26 * Math.Abs(Math.Sin(offset * Math.PI)));
-        Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 571, 272 - lift, 3);
+        Box(590 + lift/2, 352, 60-lift, 6, new Color(181, 112, 100));
+        Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 572, 264 - lift, 3);
     }
 
     void Map(int x, int y, int z)
@@ -253,7 +291,8 @@ sealed partial class City
         Label(28, 124, run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
         Label(28, 153, $"Ziel ${run.Target}", gold);
         Frame(15, 176, 200, 40, ruby, white);
-        Label(30, 186, $"${run.Money}", white, 3);
+        Sprite(32, 876, 32, 32, 20, 178, 1);
+        Label(56, 186, $"${run.Money}", white, 3);
         Frame(8, 234, 214, 145, panel, white);
         Label(22, 250, "Einnahmen", gold);
         Label(22, 284, $"Zug +{run.LastIncome}", white);
@@ -325,7 +364,13 @@ sealed partial class City
                 _ => ruby
             };
             Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
-            if (item == null) Label(x + width / 2 - 9, y + 38, "+", gray, 3);
+            if (item == null)
+            {
+                int cx = x + width / 2;
+                batch.Draw(harbor, new Rectangle(cx-16,y+14,32,32),
+                    new Rectangle(bag ? 32 : 192,844,32,32), Color.White * .38f);
+                Label(cx - 12, y + 56, bag ? $"F{j+1}" : $"{j+1:00}", gray);
+            }
             else
             {
                 Card(item, x + width / 2 - (bag ? 32 : 48), y + 3, bag ? 2 : 3);

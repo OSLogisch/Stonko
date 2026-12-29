@@ -32,3 +32,5 @@ GitHub Actions baut die Lösung und prüft Katalogdaten, Wechselwirkungen, Spiel
 Klick auf den Würfel zum Würfeln, auf die Straßenkarte zum Bauen oder auf einen Artikel zur Verwendung. Fahre über eine Lizenz für Details. Ein Klick hält die Anzeige offen. Die Minimap öffnet den Stadtplan mit Preisen und Mieten. Info zeigt die kontextabhängigen Tastenkürzel. Unter Option lassen sich die Bewegungen für die Sitzung abschalten. Klick oder Esc schließt die Ansicht.
 
 Das Spiel lädt den fertigen Atlas `Game/Harbor.png`. Zur Bearbeitung mit Pillow 13.0.0 aus dem Projektverzeichnis `python3 Art/paint.py` starten. Der Generator prüft die Spritebereiche auf fehlende und identische Motive. Beschriftungen und Spielwerte zeichnet MonoGame zur Laufzeit.
+
+[Grafikquellen, Lizenzen und Parallax-Ebenen](Art/SOURCES.md)
