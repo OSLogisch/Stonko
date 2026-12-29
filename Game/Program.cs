@@ -6,7 +6,7 @@ using Stonko;
 using var city = new City(args.Length > 0 ? int.Parse(args[0]) : Random.Shared.Next());
 city.Run();
 
-sealed class City : Game
+sealed partial class City : Game
 {
     readonly GraphicsDeviceManager graphics;
     readonly Rules baseRules = Rules.Load();
@@ -22,8 +22,8 @@ sealed class City : Game
     string catalogQuery = "";
     CatalogEntry[] searchResults = [];
     CityProgress progress = new();
-    readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
-        gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(242, 249, 255);
+    readonly Color ink = new(17, 22, 47), panel = new(35, 43, 74), mint = new(178, 235, 106),
+        gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(255, 237, 205);
     readonly Color[] accents = [new(76, 202, 255), new(169, 219, 112), new(225, 145, 255)];
     SpriteBatch batch = null!;
     Texture2D dot = null!, atlas = null!;
@@ -71,17 +71,24 @@ sealed class City : Game
         dot.SetData(new[] { Color.White });
         atlas = new(GraphicsDevice, 256, 7);
         font = Pixel.Create(atlas);
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Harbor.png"));
+        harbor = Texture2D.FromStream(GraphicsDevice, stream);
+        IsMouseVisible = true;
     }
     protected override void UnloadContent()
     {
         batch.Dispose();
         atlas.Dispose();
         dot.Dispose();
+        harbor.Dispose();
     }
 
     protected override void Update(GameTime time)
     {
         var keys = Keyboard.GetState();
+        int from = run.Position;
+        var oldRun = run;
+        UpdateHud(ref keys);
         if (IsActive && keys != previous)
         {
             foreach (var key in keys.GetPressedKeys())
@@ -99,6 +106,13 @@ sealed class City : Game
                 }
                 break;
             }
+        }
+        if (oldRun != run) { motion = 0; overlay = 0; }
+        else if (run.Position != from)
+        {
+            travel = (run.Position - from + 20) % 20;
+            if (travel > 10) travel -= 20;
+            motion = animate ? 18 : 0;
         }
         previous = keys;
         if (!dirty) SuppressDraw();
@@ -481,7 +495,9 @@ sealed class City : Game
             int x = 24 + i / 6 * 565, y = 210 + i % 6 * 46;
             bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
             string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
-            Label(x, y, $"{(i == choice ? ">" : " ")} {name}{(open ? "" : "  /  GESPERRT")}",
+            Frame(x, y - 12, 548, 42, panel, i == choice ? gold : ink);
+            Sprite(i * 32, figures ? 780 : 812, 32, 32, x + 6, y - 7, 1);
+            Label(x + 44, y, $"{name}{(open ? "" : "  /  GESPERRT")}",
                 i == choice ? mint : open ? white : gray);
         }
         if (figures)
@@ -511,7 +527,13 @@ sealed class City : Game
         var view = GraphicsDevice.Viewport;
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
         batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateScale(scale, scale, 1));
-        Label(24, 25, "STONKO", mint, 5);
+        if (!Playing)
+        {
+            Frame(6, 6, 1188, 708, ink, white);
+            Box(12, 12, 1176, 72, panel);
+            Logo(24, 22);
+            if (showingCatalog || choosingCity || choosingBoard || setupPage != 0) Scene(772, 12, 400, 72, 0);
+        }
         if (showingCatalog)
         {
             DrawCatalog();
@@ -526,10 +548,12 @@ sealed class City : Game
                 var difficulty = CityProgress.Cities[i];
                 string status = i < progress.Cleared ? " - BESIEGT" :
                     progress.Available(i) ? "" : " - GESPERRT";
-                Label(24, 210 + 50 * i,
+                Frame(20, 198 + 50 * i, 740, 46, panel, progress.Available(i) ? gold : gray);
+                Label(34, 212 + 50 * i,
                     $"{i + 1}  {difficulty.Name}   {difficulty.TargetPercent}% BOSSZIEL{status}",
                     progress.Available(i) ? mint : gray, 3);
             }
+            Scene(772, 126, 400, 260, 0);
             Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Ende", gray);
             if (choosingReward) Label(24, 464, $"{RewardChoices()}   [BACKSPACE] Zurueck", gold);
             else if (progress.Pending > 0) Label(24, 464, "[P] Gewinnpraemie waehlen", gold);
@@ -544,9 +568,10 @@ sealed class City : Game
             {
                 var board = boards.Boards[i];
                 bool available = BoardAvailable(i);
-                Label(24, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
+                Scene(24, 202 + 72 * i, 132, 66, i);
+                Label(170, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
                     available ? mint : gray, 3);
-                Label(24, 242 + 72 * i, board.Description, gray, 1);
+                Label(170, 242 + 72 * i, board.Description, gray, 1);
             }
             Label(24, 620, "[BACKSPACE] Staedte   [K] Katalog", gray);
             Label(24, 660, notice, gold);
@@ -559,14 +584,14 @@ sealed class City : Game
             batch.End();
             return;
         }
+        if (run.State != Phase.Shop) { HarborBoard(); batch.End(); return; }
         Label(260, 32, run.Endless ? $"ENDLESS {run.Ante}" : $"ANTE {run.Ante}/7", white, 3);
         Label(480, 32, run.Round == 3 ? "BOSS" : $"EQUIP {run.Round}/2", gold, 3);
         Label(852, 26, $"${run.Money}", mint, 4);
-        if (run.State == Phase.Shop) Shop();
-        else Board();
+        Shop();
         Sidebar();
         Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    K KATALOG    ESC ENDE", gray);
-        Label(850, 680, notice, gold);
+        Label(850, 680, notice, gold, 1);
         batch.End();
     }
 
@@ -631,7 +656,7 @@ sealed class City : Game
     {
         Label(24, 112, "Katalog", white, 4);
         for (int i = 0; i < catalog.Length; i++)
-            Label(24 + 126 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
+            Label(24 + 126 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray, 1);
 
         if (searching || catalogQuery.Length > 0)
             Label(24, 204, $"Suche: {catalogQuery}{(searching ? " / ENTER" : "")}", mint);
@@ -644,7 +669,8 @@ sealed class City : Game
             Box(24, y, 1152, 36, panel);
             var entry = entries[first + i];
             bool open = entry.Category is not { } category || progress.Unlocked(category, entry.Index);
-            Label(38, y + 10, entry.Name, open ? white : gray);
+            CatalogIcon(entry, first + i, 27, y + 2);
+            Label(66, y + 10, entry.Name, open ? white : gray, SearchText(entry.Name).Length > 23 ? 1 : 2);
             string description = SearchText(open ? entry.Description : $"Gesperrt. {entry.Description}");
             int split = description.Length > 127 ? description.LastIndexOf(' ', 127) : -1;
             if (split > 0)
@@ -664,30 +690,9 @@ sealed class City : Game
         Label(24, 680, "[K / ESC] Zurueck   [/] Katalog durchsuchen", gray);
     }
 
-    void Board()
+    void Instructions()
     {
-        for (int i = 0; i < rules.Map.Length; i++)
-        {
-            int col = i < 7 ? i : i < 11 ? 6 : i < 17 ? 16 - i : 0;
-            int row = i < 7 ? 0 : i < 11 ? i - 6 : i < 17 ? 4 : 20 - i;
-            int x = 24 + col * 114, y = 90 + row * 114, id = run.DistrictAt(i), level = run.Level(i);
-            bool here = i == run.Position;
-            var color = id > 0 ? accents[(id - 1) % accents.Length] : id == 0 ? mint : gold;
-            if (here) Box(x - 3, y - 3, 114, 114, mint);
-            else if (i == streetChoice && i != 0) Box(x - 2, y - 2, 112, 112, gold);
-            Box(x, y, 108, 108, panel);
-            Box(x, y, 108, 5, color);
-            Label(x + 7, y + 15, $"{i:00}", gray);
-            if (here) Label(x + 58, y + 15, "DU", mint);
-            string name = id == 0 ? "Start" : id > 0 ? run.StreetAt(i)?.Name ?? rules.Districts[id - 1].Name : level == 0 ? "Bauplatz" : "Infra";
-            Label(x + 6, y + 43, name, color, 1);
-            if (id > 0)
-            {
-                Label(x + 6, y + 69, level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", level == 0 ? gray : mint);
-                for (int j = 0; j < level; j++) Box(x + 6 + j * 22, y + 92, 18, 7, mint);
-            }
-            else if (id < 0 && level > 0) Label(x + 6, y + 76, rules.Sites[level - 1].Name, white, 1);
-        }
+        Frame(132, 182, 936, 350, ink, white);
         if (run.State is Phase.Won or Phase.Lost)
         {
             Label(166, 252, run.State == Phase.Won ? "SIEG!" : "ZIEL VERFEHLT", gold, 4);
@@ -760,7 +765,7 @@ sealed class City : Game
             for (int i = 0; i < rules.Sites.Length; i++)
             {
                 var s = rules.Sites[i];
-                Label(160, 330 + i * 40, $"[{i + 1}] {s.Name} ${run.SitePrice(i)}  {s.Hint}", gold);
+                Label(160, 330 + i * 33, $"[{i + 1}] {s.Name} ${run.SitePrice(i)}  {s.Hint}", gold, 1);
             }
         }
         else if (field > 0)
@@ -802,10 +807,11 @@ sealed class City : Game
             int y = 145 + i * 45;
             Box(24, y, 790, 41, panel);
             var color = run.Available(index) ? item.Single ? gold : white : gray;
-            Label(34, y + 6, $"[{i + 1}] {item.Name}", color);
+            Card(item, 29, y + 4, 1);
+            Label(70, y + 6, $"[{i + 1}] {item.Name}", color);
             Label(490, y + 6, item.Single ? "Einmal" : $"Lizenz {item.Rarity}", color, 1);
             Label(675, y + 6, run.Available(index) ? $"${run.OfferPrice(index)}" : "Belegt", color);
-            Label(34, y + 25, item.Hint, color, 1);
+            Hint(70, y + 22, item.Hint, color, 119);
         }
         if (run.OfferCount > 9) Label(24, 557, $"[PFEILE] Seite {shopPage + 1}/{(run.OfferCount + 8) / 9}", mint, 1);
         if (run.CreativeCount > 0)
@@ -842,7 +848,8 @@ sealed class City : Game
         for (int i = 0; i < run.Licenses.Count; i++)
         {
             var item = run.Licenses[i];
-            Label(856, 300 + i * 34, $"F{i + 1} {item.Name}", white);
+            Card(item, 844, 291 + i * 34, 1);
+            Label(880, 300 + i * 34, $"F{i + 1} {item.Name}", white, 1);
             int refine = run.RefinementPrice(i);
             if (refine >= 0) Label(1085, 304 + i * 34, $"+8 / ${refine}", gold, 1);
             else if (item.Code is { } code) Label(1120, 304 + i * 34, code, gray, 1);
@@ -851,7 +858,8 @@ sealed class City : Game
         for (int i = 0; i < run.Bag.Count; i++)
         {
             var item = run.Bag[i];
-            Label(856, 518 + i * 34, $"{(run.State == Phase.Shop ? "ZXC"[i].ToString() : "F" + (i + 1))} {item.Name}", white);
+            Card(item, 844, 509 + i * 34, 1);
+            Label(880, 518 + i * 34, $"{(run.State == Phase.Shop ? "ZXC"[i].ToString() : "F" + (i + 1))} {item.Name}", white, 1);
             if (item.Code is { } code) Label(1120, 522 + i * 34, code, gray, 1);
         }
     }

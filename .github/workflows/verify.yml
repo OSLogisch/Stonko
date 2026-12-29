@@ -23,6 +23,12 @@ jobs:
       - name: Catalog balance and allocation benchmark
         shell: bash
         run: dotnet run --project Tests -c Release --no-build -- --balance | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check atlas coverage and individual sprites
+        run: |
+          python3 -m pip install Pillow==13.0.0
+          cp Game/Harbor.png /tmp/original.png
+          python3 Art/paint.py
+          python3 -c "from PIL import Image; assert Image.open('/tmp/original.png').tobytes() == Image.open('Game/Harbor.png').tobytes()"
       - name: Desktop smoke test
         shell: bash
         run: |
@@ -39,13 +45,16 @@ jobs:
             window="$(head -n 1 "$XDG_DATA_HOME/window")"
             timeout 10 xdotool windowactivate --sync "$window"
             press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
-            sleep .4; import -window "$window" "setup-$RANDOM.png"
+            sleep .4; import -window "$window" "cities.png"
             press 1
-            sleep .4; import -window "$window" "setup-$RANDOM.png"
+            sleep .4; import -window "$window" "boards.png"
             press 1
             press Return
             press Return
             sleep .6; import -window "$window" board.png
+            xdotool mousemove --window "$window" 80 431 click 1
+            sleep .4; import -window "$window" map.png
+            press Escape
             press space
             sleep .9; import -window "$window" landed.png
             press F6
@@ -55,7 +64,7 @@ jobs:
             press slash
             press l
             press 5
-            sleep .4; import -window "$window" "setup-$RANDOM.png"
+            sleep .4; import -window "$window" "search.png"
             press 1
             press Return
             press Escape

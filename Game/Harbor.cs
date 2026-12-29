@@ -1,0 +1,319 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using Stonko;
+
+sealed partial class City
+{
+    Texture2D harbor = null!;
+    readonly Color ruby = new(199, 49, 78), blue = new(39, 86, 154);
+    int motion, travel, overlay, hover = -1;
+    bool animate = true, pressed, closing;
+    bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
+    bool Decision => run.State is Phase.Won or Phase.Lost || run.AwaitingVerdict ||
+        run.AwaitingJunction || run.CanChooseDieUpgrade;
+
+    void Hint(int x, int y, string text, Color color, int columns)
+    {
+        text = SearchText(text);
+        int split = text.Length > columns ? text.LastIndexOf(' ', columns) : -1;
+        if (split < 0) Label(x, y, text, color, 1);
+        else
+        {
+            Label(x, y, text[..split], color, 1);
+            Label(x, y + 10, text[(split + 1)..], color, 1);
+        }
+    }
+
+    void Frame(int x, int y, int w, int h, Color fill, Color edge)
+    {
+        Box(x + 5, y, w - 10, h, edge);
+        Box(x, y + 5, w, h - 10, edge);
+        Box(x + 6, y + 2, w - 12, h - 4, fill);
+        Box(x + 2, y + 6, w - 4, h - 12, fill);
+    }
+
+    void Sprite(int u, int v, int w, int h, int x, int y, int zoom) =>
+        batch.Draw(harbor, new Rectangle(x, y, w * zoom, h * zoom), new Rectangle(u, v, w, h), Color.White);
+
+    void Scene(int x, int y, int w, int h, int n) =>
+        Sprite(n % 2 * 400 + (w == 400 ? 0 : n % 2 == 0 ? 32 : 260), n / 2 * 260 + Math.Min(14, 260 - h), w, h, x, y, 1);
+
+    void Logo(int x, int y)
+    {
+        Label(x + 3, y + 4, "STONKO", ruby, 5);
+        Label(x, y, "STONKO", white, 5);
+        Box(x, y + 44, 172, 4, ruby);
+    }
+
+    void Building(int i, int x, int y, int size) =>
+        Sprite(400 + i % 9 * 64, 520 + i / 9 * 64, 64, 64, x, y, size);
+
+    void Card(Item item, int x, int y, int size)
+    {
+        if (item.Code is not { } code) return;
+        int id = int.Parse(code.AsSpan(1)) - 1 + (item.Single ? 0 : 40);
+        Sprite(id % 32 * 32, 928 + id / 32 * 32, 32, 32, x, y, size);
+    }
+
+    void CatalogIcon(CatalogEntry entry, int index, int x, int y)
+    {
+        int section = catalogSection;
+        if (catalogQuery.Length > 0)
+        {
+            section = Array.FindIndex(catalog, s => Array.IndexOf(s.Entries, entry) >= 0);
+            index = Array.IndexOf(catalog[section].Entries, entry);
+        }
+        if (section is 1 or 2)
+            Card(ShopCatalog.Items.First(i => entry.Name.StartsWith(i.Code + " ")), x, y, 1);
+        if (section is 3 or 4 or 5)
+        {
+            int id = section == 3 ? 49 + index : section == 4 ? 4 * index : index;
+            batch.Draw(harbor, new Rectangle(x, y, 32, 32), new Rectangle(400 + id % 9 * 64, 520 + id / 9 * 64, 64, 64), Color.White);
+        }
+        if (section == 6) Scene(x, y, 32, 32, index);
+        if (section is 7 or 8) Sprite(entry.Index * 32, section == 7 ? 780 : 812, 32, 32, x, y, 1);
+    }
+
+    void UpdateHud(ref KeyboardState keys)
+    {
+        if (motion > 0) { motion--; dirty = true; }
+        var mouse = Mouse.GetState();
+        bool down = mouse.LeftButton == ButtonState.Pressed;
+        bool click = down && !pressed && IsActive;
+        pressed = down;
+        if (closing)
+        {
+            closing = keys.IsKeyDown(Keys.Escape);
+            if (closing) keys = default;
+        }
+        if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
+        float scale = Math.Min(GraphicsDevice.Viewport.Width / 1200f, GraphicsDevice.Viewport.Height / 720f);
+        int x = (int)(mouse.X / scale), y = (int)(mouse.Y / scale);
+        int slot = y >= 570 && y < 686 && x >= 450 && x < 1020 ? (x - 450) / 114 :
+            x >= 1040 && y >= 368 && y < 668 ? 5 + (y - 368) / 100 : -1;
+        if (slot != hover) { hover = slot; dirty = true; }
+        if (overlay != 0 && (click || keys.IsKeyDown(Keys.Escape)))
+        {
+            if (overlay == 3 && click && x >= 360 && x < 900 && y >= 208 && y < 333) animate = !animate;
+            overlay = 0; dirty = true;
+            if (keys.IsKeyDown(Keys.Escape)) { closing = true; keys = default; }
+            return;
+        }
+        if (keys != default && keys != previous) overlay = 0;
+        if (!click) return;
+        dirty = true;
+        if (x < 230 && y >= 390)
+        {
+            if (y < 522) overlay = 1;
+            else if (y < 610) { if (x < 115) overlay = 2; else keys = new(Keys.K); }
+            else if (x < 115) overlay = 3;
+            else overlay = 4;
+        }
+        else if (slot >= 5 && slot - 5 < run.Bag.Count) keys = new((Keys)((int)Keys.F1 + slot - 5));
+        else if (slot >= 0 && slot < run.Licenses.Count) overlay = 10 + slot;
+        else if (x >= 230 && x < 440 && y >= 530) keys = new(Keys.Space);
+        else if (x >= 1030 && y < 315) keys = new(Keys.B);
+    }
+
+    Color Stripe(int i)
+    {
+        int id = run.DistrictAt(i);
+        return id == 0 ? ruby : id < 0 ? gold : accents[(id - 1) % accents.Length];
+    }
+
+    int Facade(int i) => i == 0 ? 48 : run.DistrictAt(i) < 0 ? 48 + run.SiteType(i) :
+        Math.Max(0, Array.IndexOf(boards.Streets, run.StreetAt(i)));
+
+    void Waterfront()
+    {
+        // Unwrap only the visible stretch. Scrolling does not advance the simulation.
+        int n = Math.Max(0, rules.Board - 1);
+        Sprite(n % 2 * 400, n / 2 * 260, 400, 260, 230, 0, 2);
+        Sprite(800, 0, 96, 100, 230, 0, 2);
+        double t = motion / 18.0;
+        double offset = travel * t * t * (3 - 2 * t);
+        int center = (int)Math.Round(offset);
+        for (int j = -4; j <= 4; j++)
+        {
+            int i = (run.Position + j - center + 40) % 20;
+            int x = 552 + j * 136 + 2 * (int)Math.Round((offset - center) * 68);
+            int y = 300 - (x - 552) * 9 / 34;
+            int left = Math.Max(230, x), right = Math.Min(1030, x + 136);
+            if (left >= right) continue;
+            Box(left, y - 38, right - left, 66, Stripe(i));
+            Sprite(800 + (left - x) / 2, 120, (right - left) / 2, 132, left, y - 88, 2);
+            int level = run.Level(i);
+            if (i == 0 || run.DistrictAt(i) > 0 || level > 0)
+            {
+                int building = Facade(i);
+                int width = (Math.Min(right, x + 128) - left) / 2;
+                if (width <= 0) continue;
+                Sprite(400 + building % 9 * 64 + (left - x) / 2, 520 + building / 9 * 64, width, 64, left, y - 148, 2);
+                if (x < 230 || x + 136 > 1030) continue;
+                if (i == 0) Label(x + 35, y - 98, "STONKO", white);
+                if (level > 0) Frame(x + 8, y - 66, 26 + level * 10, 20, ink, gold);
+                for (int k = 0; k < level; k++) Box(x + 16 + k * 10, y - 60, 7, 8, gold);
+            }
+            if (x >= 230 && x + 136 <= 1030 && Math.Abs(j + offset - center) > .47)
+                Label(x + 38, y + 40, i == 0 ? "START" : run.DistrictAt(i) < 0 ? "INFRA" : level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", ink);
+        }
+        int lift = (int)(26 * Math.Abs(Math.Sin(offset * Math.PI)));
+        Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 571, 272 - lift, 3);
+    }
+
+    void Map(int x, int y, int z)
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            int col = i < 7 ? i : i < 11 ? 6 : i < 17 ? 16 - i : 0;
+            int row = i < 7 ? 0 : i < 11 ? i - 6 : i < 17 ? 4 : 20 - i;
+            int u = x + col * z, v = y + row * z;
+            if (i == run.Position || i == streetChoice && i != 0)
+                Box(u - 2, v - 2, z + 1, z + 1, i == run.Position ? white : gold);
+            Box(u, v, z - 3, z - 3, Stripe(i));
+            if (i == run.Position) Box(u + 5, v + 5, z - 13, z - 13, ink);
+            if (z > 30) Label(u + 10, v + 15, $"{i:00}", i == run.Position ? white : ink);
+        }
+    }
+
+    void HarborBoard()
+    {
+        Waterfront();
+        Logo(24, 36);
+        Frame(8, 110, 214, 112, panel, white);
+        Label(28, 124, $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
+        Label(28, 153, $"Ziel ${run.Target}", gold);
+        Frame(15, 176, 200, 40, ruby, white);
+        Label(30, 186, $"${run.Money}", white, 3);
+        Frame(8, 234, 214, 145, panel, white);
+        Label(22, 250, "Einnahmen", gold);
+        Label(22, 284, $"Zug +{run.LastIncome}", white);
+        Label(22, 312, $"Runde {run.Profit}", mint);
+        Box(22, 345, 184, 8, ink);
+        Box(22, 345, (int)Math.Clamp(184L * run.Profit / run.Target, 0, 184), 8, mint);
+        Frame(8, 390, 214, 127, ink, white);
+        Map(18, 400, 22);
+        Label(178, 445, "Map", white);
+        string[] buttons = ["Info", "Katalog", "Option", "Menue"];
+        for (int i = 0; i < 4; i++)
+        {
+            int x = 8 + i % 2 * 110, y = 530 + i / 2 * 90;
+            Frame(x, y, 104, 80, panel, white);
+            Sprite(i * 32, 844, 32, 32, x + 35, y + 7, 1);
+            Label(x + 10, y + 47, buttons[i], white);
+        }
+        int pos = run.Position, id = run.DistrictAt(pos), level = run.Level(pos);
+        string name = id == 0 ? "Start" : id < 0 ? level == 0 ? "Bauplatz" : rules.Sites[level - 1].Name :
+            run.StreetAt(pos)?.Name ?? rules.Districts[id - 1].Name;
+        Frame(1036, 10, 158, 300, white, white);
+        Frame(1040, 14, 150, 167, blue, ink);
+        Label(1048, 28, name, white, SearchText(name).Length > 11 ? 1 : 2);
+        if (id < 0 && level == 0)
+        {
+            for (int j = 0; j < 3; j++) Building(49 + j, 1048 + 36 * j, 90 - j * 16, 1);
+        }
+        else Building(Facade(pos), 1050, 48, 2);
+        if (id == 0) Label(1084, 99, "STONKO", white);
+        Label(1046, 193, $"Feld {pos:00}", ink);
+        if (id > 0)
+        {
+            Label(1046, 220, $"Miete {run.Rent(pos)}", ink);
+            Label(1046, 247, level == 0 ? "Frei" : rules.Levels[level - 1], ink);
+            Label(1046, 277, level == rules.Levels.Length ? "Ausgebaut" : $"[B] ${run.Price(pos)}", ruby);
+        }
+        else if (id < 0 && level == 0)
+            for (int i = 0; i < rules.Sites.Length; i++)
+                Label(1046, 222 + i * 28, $"[{i + 1}] {rules.Sites[i].Name} ${run.SitePrice(i)}", ink, 1);
+        else Label(1046, 226, id == 0 ? "Los gehts!" : "Anlage", ruby);
+        Frame(1036, 322, 158, 378, ink, white);
+        Label(1046, 340, $"Artikel {run.Bag.Count}/3", white);
+        Frame(236, 530, 788, 170, ink, white);
+        Frame(246, 542, 190, 146, panel, white);
+        Sprite(Math.Max(0, rules.Die - 1) * 32, 812, 32, 32, 292, 548, 3);
+        int face = motion > 0 ? motion % 6 + 1 : run.PendingFace > 0 ? run.PendingFace : run.LastRoll;
+        if (face is >= 1 and <= 6)
+        {
+            for (int k = 0; k < face; k++)
+            {
+                int dx = k == face - 1 && face % 2 == 1 ? 0 : (k % 2 == 0 ? -1 : 1);
+                int dy = dx == 0 ? 0 : face <= 3 ? dx : (k / 2 - 1) * (face == 4 ? 2 : 1) + (face == 4 ? 1 : 0);
+                Box(337 + dx * 11 - dy * 10, 571 + dx * 5 + dy * 5, 7, 7, ink);
+            }
+        }
+        Label(259, 655, $"[Leer] Wurf {face}", white);
+        Label(454, 545, $"Lizenzen {run.Licenses.Count}/5", white);
+        for (int i = 0; i < 8; i++)
+        {
+            bool bag = i >= 5;
+            int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 570;
+            int width = bag ? 142 : 106;
+            var item = bag ? run.Bag.ElementAtOrDefault(j) : run.Licenses.ElementAtOrDefault(j);
+            Color background = i switch
+            {
+                0 or 6 => ruby,
+                2 or 7 => new Color(107, 64, 158),
+                3 => new Color(28, 123, 93),
+                4 => new Color(175, 94, 40),
+                _ => blue
+            };
+            Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
+            if (item == null) Label(x + width / 2 - 9, y + 38, "+", gray, 3);
+            else
+            {
+                Card(item, x + width / 2 - (bag ? 32 : 48), y + 3, bag ? 2 : 3);
+                if (bag) Label(x + 10, y + 70, $"F{j + 1}", white);
+                else
+                {
+                    Box(x + 2, y + 96, width - 4, 14, white);
+                    int rank = item.Rarity switch { "G" => 1, "U" => 2, "S" => 3, _ => 4 };
+                    for (int mark = 0; mark < rank; mark++)
+                        Box(x + width / 2 - rank * 7 + mark * 14 + 3, y + 99, 8, 8, background);
+                }
+            }
+        }
+        Frame(242, 442, 775, 70, ink, white);
+        Label(256, 453, notice != "" ? notice : run.BossRestriction.Length > 0 ? run.BossRestriction :
+            $"{boards.Boards[Math.Max(0, rules.Board - 1)].Name} / {name}   {run.Next}", gold, 1);
+        Label(256, 471, $"[Tab] Vorschau   [D] Perk   [  ] Ziel {ArticleTarget:00}   [M] Marke   [K] Katalog   [F6/F9] Speichern/Laden", gray, 1);
+        Label(256, 488, run.PendingFace > 0 ? $"Vorschau {run.PendingFace}  {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}" :
+            run.StreetAt(pos)?.Description ?? "Info zeigt alle Aktionen und Sonderregeln.", white, 1);
+        if (Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1 || overlay == 2)
+            Instructions();
+        else if (overlay == 1)
+        {
+            Frame(126, 95, 950, 502, ink, white);
+            Map(156, 194, 55);
+            Label(156, 130, "Stadtplan", gold, 3);
+            Label(156, 510, "Klick / Esc", gray);
+            for (int i = 0; i < rules.Map.Length; i++)
+            {
+                int district = run.DistrictAt(i), lv = run.Level(i);
+                string title = district == 0 ? "Start" : district < 0 ? lv == 0 ? "Bauplatz" : rules.Sites[lv - 1].Name :
+                    run.StreetAt(i)?.Name ?? rules.Districts[district - 1].Name;
+                string value = district > 0 ? lv == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}" : "";
+                int row = 120 + i * 23;
+                Box(570, row, 12, 12, Stripe(i));
+                Label(594, row, $"{i:00} {title}", i == pos ? mint : white);
+                Label(926, row, value, gold);
+            }
+        }
+        else if (overlay is 3 or 4)
+        {
+            Frame(360, 208, 540, 125, panel, white);
+            Label(378, 231, overlay == 3 ? $"Animation {(animate ? "an" : "aus")} / Klick umschalten" : "[F6] Speichern   [F9] Laden", white);
+            Label(378, 280, overlay == 3 ? "[Esc] Zurueck" : "[K] Katalog   [Esc] Zurueck", gray);
+        }
+        else
+        {
+            int slot = overlay >= 10 ? overlay - 10 : hover;
+            var item = slot < 0 ? null : slot < 5 ? run.Licenses.ElementAtOrDefault(slot) : run.Bag.ElementAtOrDefault(slot - 5);
+            if (item != null)
+            {
+                Frame(242, 350, 775, 87, panel, gold);
+                Label(260, 365, item.Name, gold);
+                Hint(260, 399, item.Hint, white, 119);
+            }
+        }
+    }
+}
