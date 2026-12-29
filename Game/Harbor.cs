@@ -90,11 +90,49 @@ sealed partial class City
         }
         float scale = Math.Min(GraphicsDevice.Viewport.Width / 1200f, GraphicsDevice.Viewport.Height / 720f);
         int x = (int)(mouse.X / scale), y = (int)(mouse.Y / scale);
+        if (click && showingCatalog)
+        {
+            if (y >= 660) keys = new(Keys.Escape);
+            else if (y >= 620) keys = new(x < 140 ? Keys.Left : Keys.Right);
+            else if (y >= 164 && y < 200 && x >= 24 && x < 1158 && !searching)
+                keys = new((Keys)((int)Keys.D1 + (x - 24) / 126));
+            return;
+        }
         if (screen != Screen.Game && !showingCatalog)
         {
-            if (click && screen is Screen.Home or Screen.Pause && x >= 62 && x < 446 && y >= 208 && y < 628 && (y-208)%60 < 50)
+            if (click && screen == Screen.Boss) keys = new(Keys.Enter);
+            else if (click && screen is Screen.Options or Screen.Awards or Screen.Stats)
+            {
+                if (y >= 610) keys = new(Keys.Escape);
+                else if (screen == Screen.Options) keys = new(Keys.Enter);
+            }
+            else if (click && screen is Screen.Home or Screen.Pause && x >= 62 && x < 446 && y >= 208 && y < 628 && (y-208)%60 < 50)
                 keys = new((Keys)((int)Keys.D1 + (y-208)/60));
             return;
+        }
+        if (click && !showingCatalog)
+        {
+            if (choosingCity && !choosingReward && y >= 198 && y < 348 && x < 760)
+                keys = new((Keys)((int)Keys.D1 + (y-198)/50));
+            else if (choosingBoard && y >= 202 && y < 562)
+                keys = new((Keys)((int)Keys.D1 + (y-202)/72));
+            else if (setupPage != 0 && y >= 198 && y < 474 && x >= 24 && x < 1154)
+            {
+                int index = (x-24)/565*6 + (y-198)/46;
+                if (index < (setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length))
+                {
+                    if (choice == index) keys = new(Keys.Enter);
+                    choice = index;
+                    dirty = true;
+                }
+            }
+            else if ((setupPage != 0 || choosingBoard) && y >= 600) keys = new(Keys.Back);
+            else if (!choosingCity && !choosingBoard && setupPage == 0 && run.State == Phase.Shop && !run.AwaitingTrade)
+            {
+                if (x >= 420 && x < 592 && y >= 90 && y < 132) keys = new(Keys.Enter);
+                if (x >= 24 && x < 814 && y >= 145 && y < 550)
+                    keys = new((Keys)((int)Keys.D1 + (y-145)/45));
+            }
         }
         if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
         int slot = y >= 570 && y < 686 && x >= 450 && x < 1020 ? (x - 450) / 114 :
@@ -102,7 +140,6 @@ sealed partial class City
         if (slot != hover) { hover = slot; dirty = true; }
         if (overlay != 0 && (click || keys.IsKeyDown(Keys.Escape)))
         {
-            if (overlay == 3 && click && x >= 360 && x < 900 && y >= 208 && y < 333) animate = !animate;
             overlay = 0; dirty = true;
             if (keys.IsKeyDown(Keys.Escape)) { closing = true; keys = default; }
             return;
@@ -190,6 +227,8 @@ sealed partial class City
                 Box(u - 2, v - 2, z + 1, z + 1, i == run.Position ? white : gold);
             Box(u, v, z - 3, z - 3, Stripe(i));
             if (i == run.Position) Box(u + 5, v + 5, z - 13, z - 13, ink);
+            for (int k = 0; k < run.Level(i); k++)
+                Box(u + 2 + k * 5, v + z - 8, 4, 4, white);
             if (z > 30) Label(u + 10, v + 15, $"{i:00}", i == run.Position ? white : ink);
         }
     }
@@ -206,7 +245,7 @@ sealed partial class City
         }
         Logo(24, 36);
         Frame(8, 110, 214, 112, panel, white);
-        Label(28, 124, $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
+        Label(28, 124, run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
         Label(28, 153, $"Ziel ${run.Target}", gold);
         Frame(15, 176, 200, 40, ruby, white);
         Label(30, 186, $"${run.Money}", white, 3);

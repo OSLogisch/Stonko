@@ -14,7 +14,7 @@ sealed partial class City : Game
     readonly LoadoutCatalog loadouts = LoadoutCatalog.Standard;
     Rules rules;
     readonly CatalogSection[] catalog;
-    const int CatalogPageSize = 9;
+    const int CatalogPageSize = 5;
     int catalogSection, catalogPage, siteChoice, streetChoice, firstTarget, articleChoice = -1, shopPage;
     bool swapping;
     bool marking;
@@ -69,7 +69,7 @@ sealed partial class City : Game
         batch = new(GraphicsDevice);
         dot = new(GraphicsDevice, 1, 1);
         dot.SetData(new[] { Color.White });
-        atlas = new(GraphicsDevice, 256, 7);
+        atlas = new(GraphicsDevice, 320, 7);
         font = Pixel.Create(atlas);
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Harbor.png"));
         harbor = Texture2D.FromStream(GraphicsDevice, stream);
@@ -504,7 +504,7 @@ sealed partial class City : Game
     {
         bool figures = setupPage == 1;
         int count = figures ? loadouts.Figures.Length : loadouts.Dice.Length;
-        Label(24, 130, figures ? "Figur waehlen" : "Wuerfel waehlen", mint, 4);
+        Label(24, 130, figures ? "Figur wählen" : "Würfel wählen", mint, 4);
         for (int i = 0; i < count; i++)
         {
             int x = 24 + i / 6 * 565, y = 210 + i % 6 * 46;
@@ -519,21 +519,21 @@ sealed partial class City : Game
         {
             var figure = loadouts.Figures[choice];
             Label(24, 510, figure.Appearance, mint);
-            Label(24, 535, figure.Description, white, 1);
+            Paragraph(24, 546, figure.Description, white, 94);
         }
         else
         {
             var die = loadouts.Dice[choice];
-            Label(24, 501, $"Seiten {string.Join(" ", die.Faces)}  {die.Description}", white, 1);
-            Label(24, 528, die.UpgradeA, white, 1);
-            Label(24, 555, die.UpgradeB, white, 1);
+            Paragraph(24, 490, $"Seiten {string.Join(" ", die.Faces)}  {die.Description}", white, 94);
+            Paragraph(24, 534, die.UpgradeA, mint, 94);
+            Paragraph(24, 578, die.UpgradeB, gold, 94);
         }
-        Label(24, 626, "[PFEILE] Auswahl   [ENTER] Bestaetigen   [BACKSPACE] Zurueck", gray);
+        Label(24, 626, "[PFEILE] Auswahl   [ENTER] Bestätigen   [BACKSPACE] Zurück", gray);
     }
 
     void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
     void Label(int x, int y, string text, Color color, int scale = 2) =>
-        batch.DrawString(font, SearchText(text), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        batch.DrawString(font, DisplayText(text), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
 
     protected override void Draw(GameTime time)
     {
@@ -558,7 +558,7 @@ sealed partial class City : Game
         }
         if (choosingCity)
         {
-            Label(24, 130, "Stadt waehlen", white, 4);
+            Label(24, 130, "Run / Schwierigkeit", white, 4);
             for (int i = 0; i < CityProgress.Cities.Count; i++)
             {
                 var difficulty = CityProgress.Cities[i];
@@ -570,8 +570,22 @@ sealed partial class City : Game
                     progress.Available(i) ? mint : gray, 3);
             }
             Scene(772, 126, 400, 260, 0);
-            Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Menue", gray);
-            if (choosingReward) Label(24, 464, $"{RewardChoices()}   [BACKSPACE] Zurueck", gold);
+            if (!choosingReward)
+            {
+                Frame(24, 516, 1148, 110, panel, blue);
+                Label(44, 535, "Sieben Antes / Je zwei Vorrunden und eine Bossrunde", gold);
+                Label(44, 576, "Nur der Gewinn der Bossrunde zählt für das Ziel. Ein Sieg öffnet die nächste Stadt.", white);
+            }
+            if (!choosingReward) Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Menue", gray);
+            if (choosingReward)
+            {
+                Frame(20, 396, 1158, 224, panel, gold);
+                Label(48, 428, "Gewinnpraemie", white, 3);
+                Label(48, 486, RewardChoices(), gold);
+                Label(48, 550, "[Backspace] Zurück", gray);
+                Sprite(0, 780, 32, 32, 858, 444, 4);
+                Sprite(0, 812, 32, 32, 1000, 444, 4);
+            }
             else if (progress.Pending > 0) Label(24, 464, "[P] Gewinnpraemie waehlen", gold);
             Label(24, 660, notice, gold);
             batch.End();
@@ -579,7 +593,7 @@ sealed partial class City : Game
         }
         if (choosingBoard)
         {
-            Label(24, 130, "Brett waehlen", white, 4);
+            Label(24, 130, "Brett wählen", white, 4);
             for (int i = 0; i < boards.Boards.Length; i++)
             {
                 var board = boards.Boards[i];
@@ -587,7 +601,7 @@ sealed partial class City : Game
                 Scene(24, 202 + 72 * i, 132, 66, i);
                 Label(170, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
                     available ? mint : gray, 3);
-                Label(170, 242 + 72 * i, board.Description, gray, 1);
+                Paragraph(170, 239 + 72 * i, board.Description, gray, 82);
             }
             Label(24, 620, "[BACKSPACE] Staedte   [K] Katalog", gray);
             Label(24, 660, notice, gold);
@@ -615,6 +629,7 @@ sealed partial class City : Game
 
     bool BrowseCatalog(Keys key)
     {
+        if (searching && catalogQuery.Length >= 70 && key is >= Keys.A and <= Keys.Z or >= Keys.D0 and <= Keys.D9 or Keys.Space) return true;
         if (key == Keys.OemQuestion)
         {
             searching = !searching;
@@ -665,8 +680,32 @@ sealed partial class City : Game
                 || SearchText(entry.Description).Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
+    static string DisplayText(string text) => text.ToUpperInvariant()
+        .Replace("ẞ", "SS").Replace("ß", "SS").Replace("×", "X").Replace("–", "-");
+
     static string SearchText(string text) => text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE")
         .Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS").Replace("×", "X").Replace("–", "-");
+
+    void Paragraph(int x, int y, string text, Color color, int columns)
+    {
+        string line = DisplayText(text);
+        for (int row = 0; row < 3; row++)
+        {
+            if (line.Length <= columns)
+            {
+                Label(x, y, line, color);
+                return;
+            }
+            int cut = line.LastIndexOf(' ', columns);
+            if (cut <= 0) cut = columns;
+            Label(x, y, line[..cut], color);
+            line = line[cut..].TrimStart();
+            y += 20;
+        }
+#if GALLERY
+        if (line.Length > 0) throw new InvalidDataException($"Catalog overflow: {text}");
+#endif
+    }
 
     void DrawCatalog()
     {
@@ -681,29 +720,22 @@ sealed partial class City : Game
         int count = Math.Min(CatalogPageSize, entries.Length - first);
         for (int i = 0; i < count; i++)
         {
-            int y = 235 + 42 * i;
-            Box(24, y, 1152, 36, panel);
+            int y = 230 + 78 * i;
+            Box(24, y, 1152, 74, panel);
             var entry = entries[first + i];
             bool open = entry.Category is not { } category || progress.Unlocked(category, entry.Index);
-            CatalogIcon(entry, first + i, 27, y + 2);
-            Label(66, y + 10, entry.Name, open ? white : gray, SearchText(entry.Name).Length > 23 ? 1 : 2);
-            string description = SearchText(open ? entry.Description : $"Gesperrt. {entry.Description}");
-            int split = description.Length > 127 ? description.LastIndexOf(' ', 127) : -1;
-            if (split > 0)
-            {
-                Label(360, y + 6, description[..split], gray, 1);
-                Label(360, y + 20, description[(split + 1)..], gray, 1);
-            }
-            else Label(360, y + 10, description, gray, 1);
+            CatalogIcon(entry, first + i, 30, y + 20);
+            Paragraph(76, y + 14, entry.Name, open ? white : gray, 22);
+            Paragraph(360, y + 10, open ? entry.Description : $"Gesperrt. {entry.Description}", gray, 67);
         }
 
         if (entries.Length > CatalogPageSize)
         {
             int pages = (entries.Length + CatalogPageSize - 1) / CatalogPageSize;
-            Label(24, 638, $"[PFEILE] Seite {catalogPage + 1}/{pages}", gray);
+            Label(24, 638, $"[Links]     [Rechts]     Seite {catalogPage + 1}/{pages}", gray);
         }
         if (entries.Length == 0) Label(24, 236, "Keine Karten gefunden", gray);
-        Label(24, 680, "[K / ESC] Zurueck   [/] Katalog durchsuchen", gray);
+        Label(24, 680, "[K / ESC] Zurück   [/] Katalog durchsuchen", gray);
     }
 
     void Instructions()
@@ -711,10 +743,13 @@ sealed partial class City : Game
         Frame(132, 182, 936, 350, ink, white);
         if (run.State is Phase.Won or Phase.Lost)
         {
+            Scene(640, 214, 400, 174, Math.Max(0, rules.Board - 1));
+            Building(run.State == Phase.Won ? 48 : Facade(run.Position), 756, 254, 2);
+            if (run.State == Phase.Won) Label(790, 304, "STONKO", white);
             Label(166, 252, run.State == Phase.Won ? "SIEG!" : "ZIEL VERFEHLT", gold, 4);
             Label(166, 324, $"Bossgewinn {run.Profit} / {run.Target}", white);
-            if (run.State == Phase.Won) Label(166, 370, "[ENTER] Endless spielen", mint);
-            Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
+            if (run.State == Phase.Won && progress.Pending == 0) Label(166, 370, "[ENTER] Endless spielen", mint);
+            if (progress.Pending == 0 || run.State == Phase.Lost) Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
             if (progress.Pending > 0 && run.State == Phase.Won)
                 Label(166, 450, RewardChoices(), gold);
             return;
@@ -772,7 +807,7 @@ sealed partial class City : Game
             if (swapping) Label(160, 492, "[  ] Zweite Strasse   [ENTER] Brettumbau", gold);
             else if (marking) Label(160, 492, "[1-5] Lizenz fuer Zielmarke", gold);
             else if (articleChoice >= 0) Label(160, 492, $"[{(run.ArticleTargetKind(articleChoice) == "Neues Zielfeld" ? "ENTER" : "1-6")}] " +
-                $"{run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
+                $"{run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurück", gold);
             else Label(160, 492, "[M] Marke   [H] Bebauungsplan   [U] Gebuehr   [V] Umstieg   [SHIFT +/-] Abkuerzung", gray, 1);
         }
         int pos = run.Position, field = run.DistrictAt(pos), lv = run.Level(pos);
@@ -837,13 +872,13 @@ sealed partial class City : Game
             Label(24, 578, $"Gratiswahl  {choices}", gold, 1);
         }
         if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) == "Neues Zielfeld")
-            Label(24, 595, $"[  ] Ziel {ArticleTarget:00}   [ENTER] Tauschen   [BACKSPACE] Zurueck", gold, 1);
+            Label(24, 595, $"[  ] Ziel {ArticleTarget:00}   [ENTER] Tauschen   [BACKSPACE] Zurück", gold, 1);
 
         Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln   [Z/X/C] Artikel", gray);
         Label(24, 605, "[STRG+F1-F5] Lizenz nach links   [STRG+SHIFT+F1-F5] Nach rechts", gray, 1);
         if (rules.Figure == 4) Label(24, 635, "[SHIFT+1-9] Angebot tauschen", mint, 1);
         if (rules.Figure == 9) Label(24, 635, $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp", mint, 1);
-        if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) != "Neues Zielfeld") Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
+        if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) != "Neues Zielfeld") Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurück", gold);
         int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
         if (type > 0 || run.SiteType(5) > 0 || run.SiteType(10) > 0 || run.SiteType(15) > 0)
             Label(24, 650, type == 0 ? "[F7] Anlage waehlen" : run.SiteUpgraded(tile)

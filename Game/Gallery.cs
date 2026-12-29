@@ -18,13 +18,39 @@ sealed partial class City
             target.SaveAsPng(file, 1200, 720);
         }
 
+        foreach (var menu in new[] { Screen.Home, Screen.Pause, Screen.Stats, Screen.Options, Screen.Awards })
+        {
+            screen = menu;
+            Capture($"menu-{menu}");
+        }
         screen = Screen.Game;
+        Capture("setup-city");
         choosingCity = false;
+        choosingBoard = true;
+        Capture("setup-board");
+        choosingBoard = false;
+        setupPage = 1;
+        for (choice = 0; choice < loadouts.Figures.Length; choice++) Capture($"setup-figure-{choice}");
+        setupPage = 2;
+        for (choice = 0; choice < loadouts.Dice.Length; choice++) Capture($"setup-die-{choice}");
+        choice = 0;
+        setupPage = 0;
         for (int i = 0; i < boards.Boards.Length; i++)
         {
             rules = loadouts.Apply(Configuration(0, i), i, i);
             run = new(rules, seed);
             Capture($"district-{i+1}");
+            if (i == 0)
+            {
+                overlay = 1; Capture("city-map");
+                overlay = 2; Capture("controls");
+                overlay = 0;
+                run.Roll();
+                gain = run.LastIncome;
+                payout = 15;
+                Capture("earnings");
+                payout = 0;
+            }
         }
         showingCatalog = true;
         for (catalogSection = 0; catalogSection < catalog.Length; catalogSection++)

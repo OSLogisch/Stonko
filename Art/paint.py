@@ -134,6 +134,64 @@ for i in range(52):
   if group in (1,10):tree(9,55,14,group==10)
   if group in (0,9):ball(33,y,5,sun,ink);line(ink,33,y-3,33,y,36,y)
   if group in (4,6):r(4,y-10,2,20,ink);p(c,6,y-10,17,y-7,6,y-4,b=ink)
+  # Street-specific rooflines, side returns and shop fittings.
+  wall=['#863d50','#48618d','#9f4b37','#704082','#ad5742','#733b44','#1a6477','#3e4772','#4c316c','#9a6049','#376356','#424973'][group]
+  p(wall,5,y,15,y+3,15,56,5,53,b=ink)
+  for v in range(y+7,51,10):
+   r(8,v,4,6,ink);r(9,v,2,3,sun)
+  p(c,4,y-4,14,y-10,52,y-10,59,y-4,b=ink)
+  line(cream,8,y-5,15,y-9,50,y-9)
+  if group in (0,1,9):
+   x=[19,33,47,26][i%4]
+   p(wall,x-10,y+2,x,y-13,x+10,y+2,b=ink)
+   line(cream,x-8,y,x,y-11,x+7,y)
+   ball(x,y-3,3,sun,ink)
+   if i==3:ball(x,y-2,6,cream,ink);line(ink,x,y-6,x,y-2,x+3,y)
+   if i in (5,6,7):
+    r(17,32,38,4,wall,ink)
+    for u in range(19,53,5):r(u,30,2,3,mint)
+  if group in (2,5):
+   for u in [15,29,43]:
+    p(rose,u,y-3,u+12,y-12,u+12,y-3,b=ink)
+    line(sun,u+5,y-5,u+10,y-9)
+   r(18,40,25,17,ink)
+   for v in range(41,54,3):r(19,v,23,2,wall)
+   if i in (8,10,21,23):
+    for u,v in [(38,49),(46,49),(42,41)]:
+     r(u,v,9,9,sun,ink);line(wall,u+2,v+2,u+6,v+6)
+   if i==22:
+    line(ink,7,41,7,6,43,6,43,17,w=3);line(sun,7,41,7,6,43,6)
+    r(38,16,11,7,sun,ink)
+  if group in (3,8):
+   r(16,26,39,13,wall,ink)
+   line(c,17,27,53,27,53,37,17,37,w=2)
+   if i in (12,14,32,35):
+    ball(35,31,8,sun,ink);ball(38,29,6,wall)
+   else:
+    for u,h2 in [(22,3),(26,5),(30,7),(34,4),(38,2),(42,6),(46,3)]:r(u,36-h2,2,h2,mint)
+  if group in (4,6):
+   p(c,15,33,53,33,60,43,11,43,b=ink)
+   for u in range(17,54,10):r(u,35,5,8,cream)
+   for u in [14,54]:r(u,43,2,15,wall)
+   if group==6:
+    line(ink,32,y-14,32,y-2,w=2);p(snow,31,y-13,19,y-4,31,y-4,b=navy)
+    p(red,34,y-12,43,y-4,34,y-4,b=ink)
+   else:
+    for u in [20,43]:
+     r(u,52,11,6,wall,ink)
+     for v in [u+2,u+6]:ball(v,51,2,red if i%2 else mint,ink)
+  if group in (7,11):
+   top=4+(i%4)*3
+   r(19,top,29,34-top,wall,ink)
+   for u in [21,28,35,42]:
+    r(u,top+2,5,30-top,sea)
+    r(u,top+2,1,30-top,snow)
+   for v in range(top+6,33,7):r(20,v,27,2,wall)
+   if i in (30,44,47):line(ink,33,1,33,top);ball(33,2,1,red)
+  if group==10:
+   p(mint,12,y,34,y-14,57,y,b=ink)
+   for u in [18,29,42,53]:line(cream,34,y-12,u,y-1)
+   for u in [16,48]:tree(u,56,12,i==42)
  tree(7,58,8)
  if i%2:tree(54,58,7)
  save(400+i%9*64,520+i//9*64)
@@ -178,9 +236,21 @@ for i in range(12):
 for i,c in enumerate([cream,mint,red,plum,sun,sea,'#ed93bf','#77d9ec']):
  start()
  p(c,2,9,16,1,30,9,30,23,16,31,2,23,b=ink)
- p('#bf7767',3,10,15,17,15,29,3,22)
+ shade=['#be7869','#257769','#97264c','#533279','#b35825','#27418e','#942f70','#297b92'][i]
+ p(shade,3,10,15,17,15,29,3,22)
+ p(c,17,17,29,10,29,22,17,29,b=ink)
+ line(cream,4,11,15,17,15,28)
+ if i==1:line(snow,18,21,27,16,w=2)
+ if i==2:
+  for v in (18,23):line(sun,18,v,23,v-3,22,v,28,v-4,w=2)
+ if i==3:p(ink,17,17,29,10,17,28)
+ if i==4:ball(23,19,4,rose,ink);ball(23,19,2,sun)
+ if i==5:line(mint,18,24,21,22,21,19,26,16,w=2)
+ if i==6:p(plum,18,18,23,15,27,18,22,25,b=ink)
+ if i==7:r(19,16,8,8,cream,ink);line(rose,20,19,22,21,25,17)
+
  line(snow,4,9,16,3,28,9,w=2)
- for x,y in [(6,15),(12,23),(20,19),(26,21)]:ball(x,y,1,ink)
+ for x,y in [(6,15),(12,23)]+([(20,19),(26,21)] if i==0 else []):ball(x,y,1,ink)
  save(i*32,812)
 motifs="""die up down ticket magnet stamp bolt path ticket hammer
 mirror book star ticket bolt crate hammer path ticket book

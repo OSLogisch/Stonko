@@ -69,11 +69,18 @@ sealed partial class City
         int n = Math.Max(0, rules.Board - 1);
         Frame(14, 14, 1172, 692, panel, white);
         Sprite(n % 2 * 400, n / 2 * 260, 400, 260, 364, 36, 2);
-        for (int i = 0; i < 4; i++) Building(n * 8 + i, 526 + 142 * i, 306 - 27 * i, 3);
+        for (int i = 0; i < 4; i++)
+        {
+            int x = 498 + 160 * i, y = 302 - 33 * i;
+            Frame(x, y + 173, 174, 62, new Color(141, 73, 76), ink);
+            Box(x + 2, y + 183, 170, 8, gold);
+            for (int j = 0; j < 4; j++) Box(x + j*40 + 12, y + 198, 27, 28, ink);
+            Building(n * 8 + i * 2, x - 8, y, 3);
+        }
         Frame(34, 36, 442, 640, ink, gold);
         Logo(70, 72);
         string title = screen switch {
-            Screen.Home => "Hauptmenue", Screen.Pause => "Pause", Screen.Stats => "Statistik",
+            Screen.Home => "Hauptmenü", Screen.Pause => "Pause", Screen.Stats => "Statistik",
             Screen.Options => "Optionen", Screen.Awards => "Erfolge", _ => $"Boss / Ante {run.Ante}" };
         Label(72, 146, title, mint, 3);
         if (screen is Screen.Home or Screen.Pause)
@@ -129,7 +136,7 @@ sealed partial class City
                 Label(104, 270, $"Gewinnziel  ${run.Target}", gold, 4);
                 Hint(104, 368, run.BossRestriction, white, 150);
             }
-            Label(72, 638, screen == Screen.Boss ? "[Enter] Start" : "[Esc] Zurueck", gray);
+            Label(72, 638, screen == Screen.Boss ? "[Enter] Start" : "[Esc] Zurück", gray);
         }
         Hint(510, 608, notice, gold, 102);
     }
