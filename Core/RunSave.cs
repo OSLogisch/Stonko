@@ -48,7 +48,7 @@ public sealed partial class Run
                 throw new InvalidDataException("Ungueltige Baustufe.");
             run.levels[i] = level;
             if (level == 0) continue;
-            if (tile < 0) run.Add(rules.Sites[level - 1]);
+            if (tile < 0) run.modifiers.Add(rules.Sites[level - 1]);
             else
             {
                 run.holdings[tile - 1]++;
@@ -59,7 +59,7 @@ public sealed partial class Run
         {
             var item = rules.Stock[index];
             run.licenses.Add(item);
-            run.Add(item);
+            run.modifiers.Add(item);
         }
         foreach (int index in save.Bag) run.bag.Add(rules.Stock[index]);
 

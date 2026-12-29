@@ -134,3 +134,35 @@ for (int i = 0; i < rules.Map.Length && original.State == Phase.Play; i++)
         && restored.LastRoll == original.LastRoll && restored.Profit == original.Profit
         && restored.Money == original.Money, "deterministic save continuation");
 }
+
+var scoped = new Item("Test", 0, Effect.Flat, 0)
+{
+    Modifiers =
+    [
+        new(Effect.Flat, 8, District: 1, MinimumLevel: 2, Round: 2),
+        new(Effect.RentMultiplier, 150, District: 1, Round: 2),
+        new(Effect.RentMultiplier, 125, District: 1, Round: 2)
+    ]
+};
+var scopedRules = fixedRules with { Stock = [scoped] };
+var combined = new Run(scopedRules, 5);
+combined.Roll();
+Check(combined.Build() && combined.Build() && combined.Rent(1) == 32, "effect purchase baseline");
+PlayLapFromCurrentPosition();
+Check(combined.Buy(0) && combined.Rent(1) == 32, "conditional effect inactive outside round");
+combined.Leave();
+Check(combined.Rent(1) == 75, "conditional flat bonus combines with both multipliers");
+using var combinedSave = new MemoryStream();
+combined.Save(combinedSave);
+combinedSave.Position = 0;
+var combinedRestore = Run.Load(scopedRules, combinedSave, out _);
+Check(combinedRestore.Rent(1) == 75, "restore conditional effects");
+PlayLapFromCurrentPosition();
+Check(combined.Drop(0) && combined.Rent(1) == 32, "remove all effects when dropping source");
+
+void PlayLapFromCurrentPosition()
+{
+    for (int i = 0; i < scopedRules.Map.Length && combined.State == Phase.Play; i++)
+        combined.Roll();
+    Check(combined.State == Phase.Shop, "bounded equip round");
+}

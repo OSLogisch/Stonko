@@ -4,9 +4,12 @@ using System.Text.Json.Serialization;
 namespace Stonko;
 
 public enum Phase { Play, Shop, Won, Lost }
-public enum Effect { Step, Transit, Flat, Boost, Passive, Building, Move, Fixed, Cash }
+public enum Effect { Step, Transit, Flat, Boost, Passive, Building, Move, Fixed, Cash, RentMultiplier }
 public record Item(string Name, int Cost, Effect Effect, int Value)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Modifier[]? Modifiers { get; init; }
+
     public bool Single => Effect is Effect.Move or Effect.Fixed or Effect.Cash;
     public string Hint => Effect switch
     {
@@ -35,7 +38,7 @@ public sealed partial class Run(Rules rules, int seed)
     readonly Random random = new(seed);
     readonly int[] levels = new int[rules.Map.Length];
     readonly int[] holdings = new int[rules.Districts.Length];
-    readonly int[] bonuses = new int[Enum.GetValues<Effect>().Length];
+    readonly Modifiers modifiers = new();
     readonly List<Item> licenses = new(5), bag = new(3);
     readonly bool[] sold = new bool[rules.Stock.Length];
     int owned, fixedRoll, extra, randomDraws;
@@ -65,16 +68,18 @@ public sealed partial class Run(Rules rules, int seed)
     public int LastIncome { get; private set; }
     public string Next => fixedRoll > 0 ? $"Fix {fixedRoll}" : extra > 0 ? $"+{extra}" : "";
     public int Level(int i) => levels[i];
-    int Bonus(Effect e) => bonuses[(int)e];
-    void Add(Item item) => bonuses[(int)item.Effect] += item.Value;
+    EffectContext Context(int tile) => new(rules.Map[tile], levels[tile], Round, Endless);
+    int Bonus(Effect effect, int tile) => modifiers.Sum(effect, Context(tile));
 
     public int Rent(int i)
     {
         int group = rules.Map[i] - 1, level = levels[i];
         if (group < 0 || level == 0) return 0;
-        int rent = rules.Districts[group].Rent * (1 << (level - 1))
-            + Bonus(Effect.Flat) + (level - 1) * Bonus(Effect.Building);
-        return rent * (100 + Bonus(Effect.Boost) + 10 * (holdings[group] - 1)) / 100;
+        var context = Context(i);
+        long rent = (long)rules.Districts[group].Rent * (1 << (level - 1))
+            + modifiers.Sum(Effect.Flat, context) + (level - 1) * modifiers.Sum(Effect.Building, context);
+        rent = rent * (100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1)) / 100;
+        return (int)modifiers.Multiply(Effect.RentMultiplier, context, rent);
     }
 
     public int Price(int i) => rules.Districts[rules.Map[i] - 1].Cost * (levels[i] + 1);
@@ -93,7 +98,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             if (levels[Position] != 0 || (uint)site >= rules.Sites.Length || !Pay(rules.Sites[site].Cost)) return false;
             levels[Position] = site + 1;
-            Add(rules.Sites[site]);
+            modifiers.Add(rules.Sites[site]);
         }
         else
         {
@@ -118,7 +123,7 @@ public sealed partial class Run(Rules rules, int seed)
         if (slots.Count >= (item.Single ? 3 : 5) || !Pay(item.Cost)) return false;
         slots.Add(item);
         sold[i] = true;
-        if (!item.Single) Add(item);
+        if (!item.Single) modifiers.Add(item);
         return true;
     }
 
@@ -126,7 +131,7 @@ public sealed partial class Run(Rules rules, int seed)
     {
         if (State != Phase.Shop || (uint)i >= licenses.Count) return false;
         var item = licenses[i];
-        bonuses[(int)item.Effect] -= item.Value;
+        modifiers.Remove(item);
         licenses.RemoveAt(i);
         return true;
     }
@@ -143,7 +148,7 @@ public sealed partial class Run(Rules rules, int seed)
         return true;
     }
 
-    void Earn(int amount)
+    void Earn(long amount)
     {
         Money = (int)Math.Min(int.MaxValue, (long)Money + amount);
         Profit = (int)Math.Min(int.MaxValue, (long)Profit + amount);
@@ -165,15 +170,15 @@ public sealed partial class Run(Rules rules, int seed)
         fixedRoll = extra = 0;
         for (int step = 1; step <= LastRoll; step++)
         {
-            Earn(rules.Step + Bonus(Effect.Step));
+            Earn(rules.Step + Bonus(Effect.Step, (Position + 1) % levels.Length));
             if (++Position == levels.Length)
             {
                 Position = 0;
-                Earn(owned * Bonus(Effect.Passive));
+                Earn(owned * Bonus(Effect.Passive, Position));
                 Finish();
                 break;
             }
-            Earn(Rent(Position) * (step == LastRoll ? 100 : Bonus(Effect.Transit)) / 100);
+            Earn((long)Rent(Position) * (step == LastRoll ? 100 : Bonus(Effect.Transit, Position)) / 100);
         }
         LastIncome = Money - before;
     }
