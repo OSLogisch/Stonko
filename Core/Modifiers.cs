@@ -34,18 +34,28 @@ internal sealed class Modifiers
         return total;
     }
 
-    public long Multiply(Effect effect, EffectContext context, long amount)
+    public int RentPayment(EffectContext context, long basis, long percent, int share)
     {
-        // Each percentage describes a separate multiplier. Round once after applying all of them.
-        BigInteger numerator = amount;
-        BigInteger denominator = BigInteger.One;
+        if (basis <= 0 || percent <= 0 || share <= 0) return 0;
+
+        Int128 scaled = (Int128)basis * percent * share;
+        BigInteger numerator = default;
+        BigInteger denominator = default;
         foreach (var modifier in active)
         {
-            if (modifier.Effect != effect || !Matches(modifier, context)) continue;
+            if (modifier.Effect != Effect.RentMultiplier || !Matches(modifier, context)) continue;
+            if (denominator.IsZero)
+            {
+                numerator = (BigInteger)scaled;
+                denominator = 10_000;
+            }
             numerator *= modifier.Value;
             denominator *= 100;
         }
-        return (long)BigInteger.Min(int.MaxValue, BigInteger.Max(BigInteger.Zero, numerator / denominator));
+        if (denominator.IsZero)
+            return (int)Int128.Min(int.MaxValue, scaled / 10_000);
+
+        return (int)BigInteger.Min(int.MaxValue, BigInteger.Max(BigInteger.Zero, numerator / denominator));
     }
 
     static bool Matches(Modifier modifier, EffectContext context) =>

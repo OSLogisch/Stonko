@@ -178,6 +178,31 @@ Check(combinedRestore.Rent(1) == 75, "restore conditional effects");
 PlayLapFromCurrentPosition();
 Check(combined.Drop(0) && combined.Rent(1) == 32, "remove all effects when dropping source");
 
+// (16 + 3) × 1.10 × 1.50 × 1.25 = 39.1875 before the payment share.
+var fractional = scoped with
+{
+    Modifiers =
+    [
+        new(Effect.Flat, 3), new(Effect.Boost, 10),
+        new(Effect.RentMultiplier, 150), new(Effect.RentMultiplier, 125),
+        new(Effect.Transit, 120)
+    ]
+};
+var settlementRules = fixedRules with
+{
+    Stock = [fractional, new("Testfahrt", 0, Effect.Fixed, 2)]
+};
+var settlement = new Run(settlementRules, 5);
+settlement.Roll();
+Check(settlement.Build(), "settlement setup");
+while (settlement.State == Phase.Play) settlement.Roll();
+Check(settlement.Buy(0) && settlement.Buy(1), "settlement shop");
+settlement.Leave();
+Check(settlement.Rent(1) == 39, "rent rounds only after all factors");
+Check(settlement.Use(0), "transit setup");
+settlement.Roll();
+Check(settlement.Profit == 57, "120% transit rounds once after all factors");
+
 void PlayLapFromCurrentPosition()
 {
     for (int i = 0; i < scopedRules.Map.Length && combined.State == Phase.Play; i++)

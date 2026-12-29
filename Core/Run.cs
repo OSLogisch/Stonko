@@ -71,15 +71,17 @@ public sealed partial class Run(Rules rules, int seed)
     EffectContext Context(int tile) => new(rules.Map[tile], levels[tile], Round, Endless);
     int Bonus(Effect effect, int tile) => modifiers.Sum(effect, Context(tile));
 
-    public int Rent(int i)
+    public int Rent(int i) => RentPayment(i, 100);
+
+    int RentPayment(int i, int share)
     {
         int group = rules.Map[i] - 1, level = levels[i];
         if (group < 0 || level == 0) return 0;
         var context = Context(i);
         long rent = (long)rules.Districts[group].Rent * (1 << (level - 1))
             + modifiers.Sum(Effect.Flat, context) + (level - 1) * modifiers.Sum(Effect.Building, context);
-        rent = rent * (100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1)) / 100;
-        return (int)modifiers.Multiply(Effect.RentMultiplier, context, rent);
+        long percent = 100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1);
+        return modifiers.RentPayment(context, rent, percent, share);
     }
 
     public int Price(int i) => rules.Districts[rules.Map[i] - 1].Cost * (levels[i] + 1);
@@ -168,17 +170,24 @@ public sealed partial class Run(Rules rules, int seed)
         int before = Money;
         LastRoll = fixedRoll > 0 ? fixedRoll : DrawFace() + extra;
         fixedRoll = extra = 0;
-        for (int step = 1; step <= LastRoll; step++)
+        int start = Position;
+        int end = Math.Min(start + LastRoll, levels.Length);
+        for (int tile = start + 1; tile <= end; tile++)
+            Earn(rules.Step + Bonus(Effect.Step, tile % levels.Length));
+
+        for (int tile = start + 1; tile < end; tile++)
+            Earn(RentPayment(tile, Bonus(Effect.Transit, tile)));
+
+        if (end == levels.Length)
         {
-            Earn(rules.Step + Bonus(Effect.Step, (Position + 1) % levels.Length));
-            if (++Position == levels.Length)
-            {
-                Position = 0;
-                Earn(owned * Bonus(Effect.Passive, Position));
-                Finish();
-                break;
-            }
-            Earn((long)Rent(Position) * (step == LastRoll ? 100 : Bonus(Effect.Transit, Position)) / 100);
+            Position = 0;
+            Earn(owned * Bonus(Effect.Passive, Position));
+            Finish();
+        }
+        else
+        {
+            Position = end;
+            Earn(Rent(Position));
         }
         LastIncome = Money - before;
     }
