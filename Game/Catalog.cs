@@ -20,7 +20,7 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         new("Bezirke", BoardCatalog.Standard.Districts.Select(district => new CatalogEntry(district.Name,
             $"Kauf ${district.Cost}   Grundmiete ${district.Rent}. {district.Description}")).ToArray()),
         new("Strassen", BoardCatalog.Standard.Streets.Select((street, index) =>
-            new CatalogEntry($"S{index + 1:00} {street.Name}", street.Description)).ToArray()),
+            new CatalogEntry($"S{index + 1:00} {street.Name}", $"{street.Description} Partner: {street.Partner}")).ToArray()),
         new("Bretter", BoardCatalog.Standard.Boards.Select((board, index) =>
             new CatalogEntry($"B{index + 1:00} {board.Name}", board.Description)).ToArray()),
         new("Figuren", LoadoutCatalog.Standard.Figures.Select((figure, index) =>
@@ -40,5 +40,6 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         _ => "Direktflug: Bei 5/6 naechste Landemiete +25%, zwei Ladungen"
     };
 
-    static CatalogEntry Describe(Item item) => new(item.Name, $"${item.Cost}   {item.Hint}");
+    static CatalogEntry Describe(Item item) => new($"{item.Code} {item.Name}",
+        $"${item.Cost} {item.Rarity}   {item.Hint} Partner: {item.Partner}");
 }

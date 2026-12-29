@@ -64,6 +64,23 @@ internal static class SpecialCases
             && junction.Position == 1 && junction.LastIncome == 15, "only the retreated destination lands");
         junction.Roll();
         Require(!junction.AwaitingJunction && junction.Position == 4, "Kreisverkehr once per round");
+        int BossRun(BossRule rule)
+        {
+            var boss = new Run(config with { Targets = [10], BossRule = rule,
+                Stock = [catalog["L46"], catalog["L47"]] }, 5);
+            boss.Roll();
+            Require(boss.Build(), "street for boss echo");
+            UntilShop(boss);
+            Require(boss.Buy(0) && boss.Buy(1), "Gegenspiel and Schlussauktion");
+            boss.Leave();
+            UntilShop(boss);
+            boss.Leave();
+            for (int i = 0; i < config.Map.Length; i++) boss.Roll();
+            return boss.LastBossResult.Profit;
+        }
+
+        Require(BossRun(BossRule.None) == 153 && BossRun(BossRule.FirstEcho) == 191,
+            "Gegenspiel rewards either actual blocked trigger or no blockage");
         Console.WriteLine("Sonderregeln: Tausch, Kreisverkehr, letzte Instanz und Archiv geprüft.");
     }
 

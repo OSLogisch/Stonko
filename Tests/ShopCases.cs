@@ -35,6 +35,11 @@ internal static class ShopCases
         Require(seed == 8 && !restored.CanRefresh &&
             Enumerable.Range(0, 8).Select(run.Offer).SequenceEqual(Enumerable.Range(0, 8).Select(restored.Offer)),
             "offers survive save and load");
+        stream.Position = 0;
+        var reversed = Run.Load(scenario with { Stock = scenario.Stock.Reverse().ToArray() }, stream, out _);
+        Require(reversed.Licenses[0].Code == run.Licenses[0].Code &&
+            Enumerable.Range(0, 8).Select(run.Offer).SequenceEqual(Enumerable.Range(0, 8).Select(reversed.Offer)),
+            "saved shop and inventory survive a reordered catalog");
         run.Leave();
         restored.Leave();
         run.Roll();

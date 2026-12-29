@@ -84,6 +84,9 @@ public sealed partial class Run
         public bool QualityUsed { get; set; }
         public bool Insured { get; set; }
         public bool DeferFee { get; set; }
+        public int LastBossProfit { get; set; }
+        public int LastBossTarget { get; set; }
+        public bool BossBlocked { get; set; }
         public bool TripleTarget { get; set; }
         public Guid? VictoryTicket { get; set; }
         public string[] RefinedCodes { get; set; } = [];
@@ -173,6 +176,7 @@ public sealed partial class Run
         BankFlat = rules.Figure == 10 ? Math.Min(36, rules.Capital / 50 * 6) : 0
     };
 
+    public (int Profit, int Target) LastBossResult => (boardState?.LastBossProfit ?? 0, boardState?.LastBossTarget ?? 0);
     internal Guid? VictoryTicket => boardState?.VictoryTicket;
     internal bool TripleTarget => boardState?.TripleTarget == true || Round == 3 && Profit >= 3L * Target;
     internal bool HasFullNetwork => SiteTypes() == 3;
@@ -378,7 +382,7 @@ public sealed partial class Run
     void Echo(int rent, int share)
     {
         long payout = (long)rent * share / 100;
-        if (payout <= 0) return;
+        if (payout <= 0 || BlockBossEffect(BossRule.FirstEcho)) return;
         var board = boardState!;
         if (board.Echoes++ == 0 && Has("L86")) payout *= 2;
         Earn(payout);
@@ -417,6 +421,12 @@ public sealed partial class Run
 
         if (id == 10) board.Flat[tile] += 10;
         if (id == 41) board.Flat[tile] = 0;
+        FirstBoardBuild();
+    }
+
+    void FirstBoardBuild()
+    {
+        var board = boardState!;
         if (board.Built) return;
         board.Built = true;
         for (int other = 1; other < levels.Length; other++)
@@ -439,7 +449,7 @@ public sealed partial class Run
         board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
             board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
         board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
-        board.JunctionUsed = false;
+        board.JunctionUsed = board.BossBlocked = false;
         board.Built = board.Rerolled = board.CampusUsed = board.BuiltHouse = board.BoughtStreet = false;
         board.Throws = board.Ones = board.Steps = board.PassedCount = board.VisitedDistricts =
             board.LastLandingTile = board.LastLandingRent = board.Amplifiers = 0;

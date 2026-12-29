@@ -20,3 +20,6 @@ jobs:
       - name: Regression tests and city simulations
         shell: bash
         run: dotnet run --project Tests -c Release --no-build | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Catalog balance and allocation benchmark
+        shell: bash
+        run: dotnet run --project Tests -c Release --no-build -- --balance | tee -a "$GITHUB_STEP_SUMMARY"

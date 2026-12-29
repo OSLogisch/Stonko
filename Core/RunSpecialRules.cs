@@ -2,6 +2,21 @@ namespace Stonko;
 
 public sealed partial class Run
 {
+    public string BossRestriction => rules.BossRule switch
+    {
+        BossRule.FirstTransitRent => "Streik: Erste Ueberfahrtsmiete entfaellt",
+        BossRule.FirstEcho => "Kassenpruefung: Erstes Echo entfaellt",
+        _ => ""
+    };
+
+    bool BlockBossEffect(BossRule effect)
+    {
+        if (Round != 3 || rules.BossRule != effect || boardState is not { BossBlocked: false } board) return false;
+        board.BossBlocked = true;
+        if (Has("L46")) Earn(75);
+        return true;
+    }
+
     public bool AwaitingVerdict => boardState?.PendingVerdict == true;
     public bool AwaitingJunction => boardState?.JunctionDistance > 0;
     public int JunctionTarget => boardState is { JunctionDistance: > 0 } board

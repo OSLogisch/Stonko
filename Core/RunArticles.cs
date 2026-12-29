@@ -134,7 +134,6 @@ public sealed partial class Run
                 board.WheelArticle = true;
                 return true;
             case "C07" when AtInvestment:
-                Move(2, false);
                 return true;
             case "C08" when DiceArticleReady(board) && board.PendingFace > 0
                 && (Position == 0 && Direction < 0 ? levels.Length : Position) + Direction * (board.PendingFace + 1) is > 0 and < 20:

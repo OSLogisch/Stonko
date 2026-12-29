@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Stonko;
 
-public sealed record CityDifficulty(string Name, int TargetPercent)
+public sealed record CityDifficulty(string Name, int TargetPercent, BossRule Restriction = BossRule.None)
 {
     public Rules Apply(Rules rules) => TargetPercent == 100 ? rules : rules with
     {
@@ -16,7 +16,7 @@ public enum RewardCategory { Board, Figure, Die }
 public sealed class CityProgress
 {
     public static IReadOnlyList<CityDifficulty> Cities { get; } = Array.AsReadOnly<CityDifficulty>(
-        [new("Leipzig", 100), new("Hamburg", 115), new("Sydney", 130)]);
+        [new("Leipzig", 100), new("Hamburg", 115, BossRule.FirstTransitRent), new("Sydney", 130, BossRule.FirstEcho)]);
 
     static readonly int[] Pools = [0b10, 0b1110, 0b110];
     readonly int[] unlocks = [1, 1, 1];

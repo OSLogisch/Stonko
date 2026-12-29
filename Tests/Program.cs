@@ -1,6 +1,8 @@
 using Stonko;
 
 var rules = Rules.Load();
+if (args.Contains("--balance")) { CatalogBalance.Run(rules); return; }
+ContentParity.Verify(rules);
 BoardCases.Verify(rules);
 ShopCases.Verify(rules);
 LoadoutCases.Verify(rules);

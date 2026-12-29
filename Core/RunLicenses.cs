@@ -220,7 +220,6 @@ public sealed partial class Run
             switch (license.Code)
             {
                 case "L26": Echo(board.DirectSites, 50); break;
-                case "L46" when Round == 3: Earn(25); break;
                 case "L29": Earn(Math.Min(60, Money / 10)); break;
                 case "L47": Echo(board.LastRent, 80); break;
                 case "L84" when board.Landed == 0: Earn(65); break;

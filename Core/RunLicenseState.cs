@@ -215,7 +215,7 @@ public sealed partial class Run
 
     void CloseAdvancedLicenses()
     {
-        var board = boardState!;
+        if (boardState is not { } board) return;
         if (!board.Built && Has("L58")) board.LeasePercent += 20;
         if (Round < 3) board.ArchiveRent = board.HighestRent;
         if (Has("L90"))

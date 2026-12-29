@@ -18,7 +18,9 @@ sealed class City : Game
     int catalogSection, catalogPage, siteChoice, streetChoice, firstTarget, articleChoice = -1, shopPage;
     bool swapping;
     bool marking;
-    bool showingCatalog;
+    bool showingCatalog, searching;
+    string catalogQuery = "";
+    CatalogEntry[] searchResults = [];
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
         gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(242, 249, 255);
@@ -163,8 +165,12 @@ sealed class City : Game
                     if (config.Figure > 0) candidate = loadouts.Apply(candidate, config.Figure - 1, config.Die - 1);
                     if (!Stonko.Run.MatchesRules(candidate, config.RulesId))
                     {
-                        candidate = Configuration(index, board, legacyShop: true);
-                        if (!Stonko.Run.MatchesRules(candidate, config.RulesId)) continue;
+                        candidate = candidate with { BossRule = BossRule.None };
+                        if (!Stonko.Run.MatchesRules(candidate, config.RulesId))
+                        {
+                            candidate = Configuration(index, board, legacyShop: true);
+                            if (!Stonko.Run.MatchesRules(candidate, config.RulesId)) continue;
+                        }
                     }
                     copy.Position = 0;
                     run = Stonko.Run.Load(candidate, copy, out seed);
@@ -195,7 +201,10 @@ sealed class City : Game
         var difficulty = CityProgress.Cities[city].Apply(baseRules);
         if (board < 0) return difficulty;
         var configuration = boards.Apply(difficulty, board);
-        return legacyShop ? configuration : ShopCatalog.Apply(configuration);
+        return legacyShop ? configuration : ShopCatalog.Apply(configuration) with
+        {
+            BossRule = CityProgress.Cities[city].Restriction
+        };
     }
 
     bool BoardAvailable(int index) => (uint)index < boards.Boards.Length
@@ -203,7 +212,7 @@ sealed class City : Game
 
     bool Act(Keys key)
     {
-        if (key == Keys.K || (showingCatalog && key == Keys.Escape))
+        if ((key == Keys.K && !searching) || (showingCatalog && key == Keys.Escape && !searching))
         {
             showingCatalog = !showingCatalog;
             return true;
@@ -468,7 +477,7 @@ sealed class City : Game
 
     void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
     void Label(int x, int y, string text, Color color, int scale = 2) =>
-        batch.DrawString(font, text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE").Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS").Replace("×", "X").Replace("–", "-"), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        batch.DrawString(font, SearchText(text), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
 
     protected override void Draw(GameTime time)
     {
@@ -534,22 +543,62 @@ sealed class City : Game
         batch.End();
     }
 
+    CatalogEntry[] CatalogEntries => catalogQuery.Length == 0 ? catalog[catalogSection].Entries : searchResults;
+
     bool BrowseCatalog(Keys key)
     {
+        if (key == Keys.OemQuestion)
+        {
+            searching = !searching;
+            return true;
+        }
+        if (searching)
+        {
+            if (key == Keys.Escape || key == Keys.Enter)
+            {
+                searching = false;
+                if (key == Keys.Escape) UpdateCatalogSearch("");
+                return true;
+            }
+            if (key == Keys.Back)
+            {
+                if (catalogQuery.Length > 0) UpdateCatalogSearch(catalogQuery[..^1]);
+                return true;
+            }
+            if (key is >= Keys.A and <= Keys.Z) { UpdateCatalogSearch(catalogQuery + key); return true; }
+            if (key is >= Keys.D0 and <= Keys.D9)
+            {
+                UpdateCatalogSearch(catalogQuery + (key - Keys.D0));
+                return true;
+            }
+            if (key == Keys.Space) { UpdateCatalogSearch(catalogQuery + " "); return true; }
+        }
         int section = (int)key - (int)Keys.D1;
         if ((uint)section < catalog.Length)
         {
             catalogSection = section;
-            catalogPage = 0;
+            UpdateCatalogSearch("");
             return true;
         }
 
-        int lastPage = Math.Max(0, (catalog[catalogSection].Entries.Length - 1) / CatalogPageSize);
+        int lastPage = Math.Max(0, (CatalogEntries.Length - 1) / CatalogPageSize);
         if (key == Keys.Left && catalogPage > 0) catalogPage--;
         else if (key == Keys.Right && catalogPage < lastPage) catalogPage++;
         else return false;
         return true;
     }
+
+    void UpdateCatalogSearch(string query)
+    {
+        catalogPage = 0;
+        catalogQuery = query;
+        searchResults = query.Length == 0 ? [] : catalog.SelectMany(section => section.Entries)
+            .Where(entry => SearchText(entry.Name).Contains(query, StringComparison.OrdinalIgnoreCase)
+                || SearchText(entry.Description).Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();
+    }
+
+    static string SearchText(string text) => text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE")
+        .Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS").Replace("×", "X").Replace("–", "-");
 
     void DrawCatalog()
     {
@@ -557,15 +606,25 @@ sealed class City : Game
         for (int i = 0; i < catalog.Length; i++)
             Label(24 + 126 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
 
-        var entries = catalog[catalogSection].Entries;
+        if (searching || catalogQuery.Length > 0)
+            Label(24, 204, $"Suche: {catalogQuery}{(searching ? " / ENTER" : "")}", mint);
+        var entries = CatalogEntries;
         int first = catalogPage * CatalogPageSize;
         int count = Math.Min(CatalogPageSize, entries.Length - first);
         for (int i = 0; i < count; i++)
         {
             int y = 235 + 42 * i;
             Box(24, y, 1152, 36, panel);
-            Label(38, y + 10, entries[first + i].Name, white);
-            Label(360, y + 10, entries[first + i].Description, gray, 1);
+            var entry = entries[first + i];
+            Label(38, y + 10, entry.Name, white);
+            string description = SearchText(entry.Description);
+            int split = description.Length > 127 ? description.LastIndexOf(' ', 127) : -1;
+            if (split > 0)
+            {
+                Label(360, y + 6, description[..split], gray, 1);
+                Label(360, y + 20, description[(split + 1)..], gray, 1);
+            }
+            else Label(360, y + 10, description, gray, 1);
         }
 
         if (entries.Length > CatalogPageSize)
@@ -573,7 +632,8 @@ sealed class City : Game
             int pages = (entries.Length + CatalogPageSize - 1) / CatalogPageSize;
             Label(24, 638, $"[PFEILE] Seite {catalogPage + 1}/{pages}", gray);
         }
-        Label(24, 680, "[K / ESC] Zurueck", gray);
+        if (entries.Length == 0) Label(24, 236, "Keine Karten gefunden", gray);
+        Label(24, 680, "[K / ESC] Zurueck   [/] Katalog durchsuchen", gray);
     }
 
     void Board()
@@ -747,7 +807,8 @@ sealed class City : Game
         Box(840, 90, 336, 564, panel);
         Label(856, 112, "Rundengewinn", gray);
         Label(856, 146, $"${run.Profit}", white, 3);
-        Label(856, 198, $"Bossziel ${run.Target}", gold);
+        Label(856, 191, $"Bossziel ${run.Target}", gold);
+        if (run.BossRestriction.Length > 0) Label(856, 215, run.BossRestriction, gold, 1);
         Box(856, 230, 300, 8, ink);
         Box(856, 230, (int)Math.Min(300, 300L * run.Profit / run.Target), 8, run.Round == 3 ? mint : gray);
         Label(856, 266, $"Lizenzen {run.Licenses.Count}/5", mint);

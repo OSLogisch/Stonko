@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 namespace Stonko;
 
 public enum Phase { Play, Shop, Won, Lost }
+public enum BossRule { None, FirstTransitRent, FirstEcho }
 public enum Effect { Step, Transit, Flat, Boost, Passive, Building, Move, Fixed, Cash, RentMultiplier, None }
 public record Item(string Name, int Cost, Effect Effect, int Value)
 {
@@ -57,6 +58,9 @@ public record Rules(int Capital, int Step, int[] Faces, int[] Targets, string[] 
     public int Figure { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Die { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public BossRule BossRule { get; init; }
 
     public static Rules Load() => JsonSerializer.Deserialize<Rules>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "rules.json")),
@@ -131,10 +135,21 @@ public sealed partial class Run(Rules rules, int seed)
         return boardState is null ? cost : LicensePrice(i, StreetPrice(i, cost));
     }
 
-    public int SitePrice(int site) => Math.Max(0, rules.Sites[site].Cost
-        - (rules.Board == 2 ? 15 : 0)
-        - (site == 1 && rules.Figure == 7 && boardState?.FirstHarbor == false ? 40 : 0)
-        - (site == 1 && boardState?.HarborDiscount == true ? 30 : 0));
+    public int SitePrice(int site)
+    {
+        int cost = rules.Sites[site].Cost
+            - (rules.Board == 2 ? 15 : 0)
+            - (site == 1 && rules.Figure == 7 && boardState?.FirstHarbor == false ? 40 : 0)
+            - (site == 1 && boardState?.HarborDiscount == true ? 30 : 0);
+        if (boardState is { } board)
+        {
+            if (!board.Built && Has("L06")) cost -= 30;
+            cost -= board.BuildVoucher;
+            if (!board.FirstAnteBuild && rules.Figure == 2) cost /= 2;
+        }
+        return Math.Max(0, cost);
+    }
+
     bool Pay(int price)
     {
         if (Money - (boardState?.FeeDebt ?? 0) < price) return false;
@@ -160,8 +175,11 @@ public sealed partial class Run(Rules rules, int seed)
                     board.HarborDiscount = false;
                     board.FirstHarbor = true;
                 }
-                board.FirstAnteBuild = board.Built = true;
+                board.BuildVoucher = 0;
+                board.FirstAnteBuild = true;
+                if (!board.Built && Has("L07")) Earn(45);
                 AdvancedBuilt(paid);
+                FirstBoardBuild();
             }
         }
         else
@@ -282,6 +300,7 @@ public sealed partial class Run(Rules rules, int seed)
             if (!shop && code != "C40" && board.DoubleBottom)
             {
                 board.DoubleBottom = false;
+                if (code == "C07") Move(2, false);
                 return true;
             }
         }
@@ -296,6 +315,7 @@ public sealed partial class Run(Rules rules, int seed)
         }
         bag.RemoveAt(i);
         if (boardState is { } inventory) RemovePrice(inventory.PaidItems, i);
+        if (!shop && item.Code == "C07") Move(2, false);
         return true;
     }
 
@@ -433,6 +453,7 @@ public sealed partial class Run(Rules rules, int seed)
                 share = DieTransit(tile, share);
             }
             int rent = RentPayment(tile, share);
+            if (rent > 0 && BlockBossEffect(BossRule.FirstTransitRent)) continue;
             EarnRent(rent);
             RecordTransit(tile, share, rent);
         }
@@ -531,6 +552,12 @@ public sealed partial class Run(Rules rules, int seed)
 
     void ScoreBoss()
     {
+        if (Has("L46") && boardState is { BossBlocked: false }) Earn(25);
+        if (boardState is { } outcome)
+        {
+            outcome.LastBossProfit = Profit;
+            outcome.LastBossTarget = Target;
+        }
         if (Profit < Target) State = Phase.Lost;
         else
         {
