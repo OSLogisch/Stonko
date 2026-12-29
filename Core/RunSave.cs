@@ -1,0 +1,87 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace Stonko;
+
+public sealed partial class Run
+{
+    const int SaveVersion = 1;
+
+    sealed record Snapshot(
+        int Version, string RulesId, int Seed, int RandomDraws, Phase State,
+        bool Endless, int Money, int Profit, int Position, int Ante, int Round,
+        int LastRoll, int LastIncome, int FixedRoll, int Extra, int[] Levels,
+        bool[] Sold, int[] Licenses, int[] Bag);
+
+    static string RulesId(Rules rules) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)));
+
+    public void Save(Stream destination)
+    {
+        JsonSerializer.Serialize(destination, new Snapshot(
+            SaveVersion, RulesId(rules), seed, randomDraws, State, Endless, Money,
+            Profit, Position, Ante, Round, LastRoll, LastIncome, fixedRoll, extra,
+            levels, sold, licenses.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(),
+            bag.Select(item => Array.IndexOf(rules.Stock, item)).ToArray()));
+    }
+
+    public static Run Load(Rules rules, Stream source, out int seed)
+    {
+        var save = JsonSerializer.Deserialize<Snapshot>(source);
+        if (save is null || save.Version != SaveVersion || save.RulesId != RulesId(rules))
+            throw new InvalidDataException("Spielstand passt nicht zur Spielversion.");
+        if (!Enum.IsDefined(save.State) || save.Position < 0 || save.Position >= rules.Map.Length
+            || save.Ante < 1 || save.Round is < 1 or > 3
+            || save.Endless != (save.Ante > rules.Targets.Length)
+            || save.Money < 0 || save.Profit < 0 || save.RandomDraws < 0
+            || save.Levels?.Length != rules.Map.Length || save.Sold?.Length != rules.Stock.Length
+            || !ValidSlots(save.Licenses, false, 5) || !ValidSlots(save.Bag, true, 3))
+            throw new InvalidDataException("Ungueltiger Spielstand.");
+
+        seed = save.Seed;
+        var run = new Run(rules, seed);
+        for (int i = 0; i < save.Levels.Length; i++)
+        {
+            int level = save.Levels[i];
+            int tile = rules.Map[i];
+            int maxLevel = tile < 0 ? rules.Sites.Length : tile > 0 ? rules.Levels.Length : 0;
+            if (level < 0 || level > maxLevel)
+                throw new InvalidDataException("Ungueltige Baustufe.");
+            run.levels[i] = level;
+            if (level == 0) continue;
+            if (tile < 0) run.Add(rules.Sites[level - 1]);
+            else
+            {
+                run.holdings[tile - 1]++;
+                run.owned++;
+            }
+        }
+        foreach (int index in save.Licenses)
+        {
+            var item = rules.Stock[index];
+            run.licenses.Add(item);
+            run.Add(item);
+        }
+        foreach (int index in save.Bag) run.bag.Add(rules.Stock[index]);
+
+        save.Sold.CopyTo(run.sold, 0);
+        for (int i = 0; i < save.RandomDraws; i++) run.DrawFace();
+        run.State = save.State;
+        run.Endless = save.Endless;
+        run.Money = save.Money;
+        run.Profit = save.Profit;
+        run.Position = save.Position;
+        run.Ante = save.Ante;
+        run.Round = save.Round;
+        run.LastRoll = save.LastRoll;
+        run.LastIncome = save.LastIncome;
+        run.fixedRoll = save.FixedRoll;
+        run.extra = save.Extra;
+        return run;
+
+        bool ValidSlots(int[]? slots, bool single, int limit) =>
+            slots is not null && slots.Length <= limit &&
+            slots.All(index => (uint)index < rules.Stock.Length && rules.Stock[index].Single == single)
+            && (single || slots.Distinct().Count() == slots.Length);
+    }
+}

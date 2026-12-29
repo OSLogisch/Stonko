@@ -16,6 +16,8 @@ sealed class City : Game
     SpriteBatch batch = null!;
     Texture2D dot = null!, atlas = null!;
     SpriteFont font = null!;
+    static readonly string SavePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stonko", "run.json");
     int seed;
     Run run;
     KeyboardState previous;
@@ -66,8 +68,36 @@ sealed class City : Game
         if (!dirty) SuppressDraw();
     }
 
+    bool SaveOrLoad(bool save)
+    {
+        try
+        {
+            if (save)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(SavePath)!);
+                string temporary = SavePath + ".tmp";
+                using (var file = File.Create(temporary)) run.Save(file);
+                File.Move(temporary, SavePath, overwrite: true);
+                notice = "Spielstand gespeichert";
+            }
+            else
+            {
+                using var file = File.OpenRead(SavePath);
+                run = Run.Load(rules, file, out seed);
+                notice = "Spielstand geladen";
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or InvalidDataException or System.Text.Json.JsonException)
+        {
+            notice = save ? "Speichern fehlgeschlagen" : "Kein lesbarer Spielstand";
+        }
+        return true;
+    }
+
     bool Act(Keys key)
     {
+        if (key is Keys.F6 or Keys.F9) return SaveOrLoad(key == Keys.F6);
         int n = (int)key - (int)Keys.D1;
         if (run.State is Phase.Won or Phase.Lost)
         {

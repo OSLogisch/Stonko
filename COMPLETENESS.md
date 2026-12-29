@@ -14,5 +14,5 @@
 | Regulärer Ante-Ablauf und Endless | Sieben reguläre Antes, danach optionaler Endless-Übergang | Katalogspezifische Boss- und Skalierungsregeln abgleichen |
 | Shop und Spieloberfläche | Tastaturbedienbarer Prototyp | Vollständige Angebote, Auswahl, Effekte und Katalogoberfläche |
 | Langzeitprogression | Offen | Reguläre Siegesprämien, Stadtschwierigkeiten, Achievements und Katalog |
-| Speicherstände | Offen | Aktiven Run und permanente Progression sichern und wiederherstellen |
+| Speicherstände | Aktiver Run speicher- und ladbar | Dauerhafte Progression und Katalogdaten integrieren |
 | Verifikation | Runner-Workflow für Build und vorhandene Regressionen | Einzelfälle aller Katalogeffekte, Kombinationen, Determinismus und Balancing |

@@ -109,3 +109,28 @@ PlayLap(endless);
 endless.Leave();
 PlayLap(endless);
 Check(endless.State == Phase.Lost && !endless.StartEndless(), "endless checks boss profit");
+
+var original = new Run(rules with { Capital = 1000 }, 42);
+while (original.State == Phase.Play)
+{
+    original.Build();
+    original.Roll();
+}
+Check(original.Buy(1) && original.Buy(6), "save inventory setup");
+using var stream = new MemoryStream();
+original.Save(stream);
+stream.Position = 0;
+var restored = Run.Load(rules with { Capital = 1000 }, stream, out int restoredSeed);
+Check(restoredSeed == 42 && restored.State == Phase.Shop && !restored.Available(6)
+    && restored.Money == original.Money, "restore shop and seed");
+original.Leave();
+restored.Leave();
+Check(original.Use(0) && restored.Use(0), "restore inventory");
+for (int i = 0; i < rules.Map.Length && original.State == Phase.Play; i++)
+{
+    original.Roll();
+    restored.Roll();
+    Check(restored.State == original.State && restored.Position == original.Position
+        && restored.LastRoll == original.LastRoll && restored.Profit == original.Profit
+        && restored.Money == original.Money, "deterministic save continuation");
+}

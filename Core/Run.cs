@@ -30,7 +30,7 @@ public record Rules(int Capital, int Step, int[] Faces, int[] Targets, string[] 
         new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } })!;
 }
 
-public sealed class Run(Rules rules, int seed)
+public sealed partial class Run(Rules rules, int seed)
 {
     readonly Random random = new(seed);
     readonly int[] levels = new int[rules.Map.Length];
@@ -38,7 +38,7 @@ public sealed class Run(Rules rules, int seed)
     readonly int[] bonuses = new int[Enum.GetValues<Effect>().Length];
     readonly List<Item> licenses = new(5), bag = new(3);
     readonly bool[] sold = new bool[rules.Stock.Length];
-    int owned, fixedRoll, extra;
+    int owned, fixedRoll, extra, randomDraws;
 
     public IReadOnlyList<Item> Licenses => licenses;
     public IReadOnlyList<Item> Bag => bag;
@@ -161,7 +161,7 @@ public sealed class Run(Rules rules, int seed)
     {
         if (State != Phase.Play) return;
         int before = Money;
-        LastRoll = fixedRoll > 0 ? fixedRoll : rules.Faces[random.Next(rules.Faces.Length)] + extra;
+        LastRoll = fixedRoll > 0 ? fixedRoll : DrawFace() + extra;
         fixedRoll = extra = 0;
         for (int step = 1; step <= LastRoll; step++)
         {
@@ -176,6 +176,12 @@ public sealed class Run(Rules rules, int seed)
             Earn(Rent(Position) * (step == LastRoll ? 100 : Bonus(Effect.Transit)) / 100);
         }
         LastIncome = Money - before;
+    }
+
+    int DrawFace()
+    {
+        randomDraws++;
+        return rules.Faces[random.Next(rules.Faces.Length)];
     }
 
     void Finish()
