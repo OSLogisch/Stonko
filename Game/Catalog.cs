@@ -15,7 +15,8 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         ]),
         new("Lizenzen", rules.Stock.Where(item => !item.Single).Select(Describe).ToArray()),
         new("Consumables", rules.Stock.Where(item => item.Single).Select(Describe).ToArray()),
-        new("Infrastruktur", rules.Sites.Select(Describe).ToArray()),
+        new("Infrastruktur", rules.Sites.Select((item, index) =>
+            new CatalogEntry(item.Name, $"${item.Cost} {item.Hint}. {SiteUpgrade(index + 1)}")).ToArray()),
         new("Bezirke", BoardCatalog.Standard.Districts.Select(district => new CatalogEntry(district.Name,
             $"Kauf ${district.Cost}   Grundmiete ${district.Rent}. {district.Description}")).ToArray()),
         new("Strassen", BoardCatalog.Standard.Streets.Select((street, index) =>
@@ -23,6 +24,13 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         new("Bretter", BoardCatalog.Standard.Boards.Select((board, index) =>
             new CatalogEntry($"B{index + 1:00} {board.Name}", board.Description)).ToArray())
     ];
+
+    static string SiteUpgrade(int type) => type switch
+    {
+        1 => "Regionalhalt: Nachbarstrassen +30% Ueberfahrt",
+        2 => "Freihafen: Erste Gewerbeueberfahrt +50%",
+        _ => "Direktflug: Bei 5/6 naechste Landemiete +25%, zwei Ladungen"
+    };
 
     static CatalogEntry Describe(Item item) => new(item.Name, $"${item.Cost}   {item.Hint}");
 }

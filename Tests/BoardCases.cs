@@ -32,7 +32,7 @@ internal static class BoardCases
         while (run.Position != 6) run.Roll();
         Require(run.Build(), "Lindenbogen purchase");
         run.Roll();
-        Require(run.Build() && run.Rent(6) == 40, "Lindenbogen next to Birkenallee");
+        Require(run.Build() && run.Rent(6) == 52, "Lindenbogen next to Birkenallee");
         while (run.Position != 11) run.Roll();
         Require(run.Build() && run.Price(11) == 48 && run.Build(), "Hammerweg house discount");
         run.Roll();
@@ -79,7 +79,61 @@ internal static class BoardCases
         }
         ring.Roll();
         Require(ring.Position == 0 && ring.State == Phase.Shop && ring.Profit == 100, "reverse lap boundary");
+        Infrastructure(baseRules, catalog);
         Console.WriteLine("Brettkatalog: 48 Straßen auf fünf Brettern, Effekte und Speicherstand geprüft.");
+    }
+
+    static void Infrastructure(Rules baseRules, BoardCatalog catalog)
+    {
+        var scenario = catalog.Apply(baseRules, 0) with { Faces = [1], Capital = 5000 };
+        var station = new Run(scenario, 1);
+        for (int i = 1; i <= 5; i++)
+        {
+            station.Roll();
+            if (i >= 4) Require(station.Build(), "Uhrengasse and station purchase");
+        }
+        Require(!station.UpgradeSite(5), "upgrade is exclusive to shop");
+        while (station.State == Phase.Play) station.Roll();
+        int money = station.Money;
+        Require(station.UpgradeSite(5) && station.Money == money - 80 && !station.UpgradeSite(5),
+            "upgrade price and single use");
+        Require(station.Buy(6), "Plus eins for Regionalhalt");
+        station.Leave();
+        for (int i = 0; i < 3; i++) station.Roll();
+        Require(station.Use(0), "skip Uhrengasse");
+        station.Roll();
+        Require(station.Position == 5 && station.LastIncome == 17, "Regionalhalt payout");
+
+        var harbor = new Run(catalog.Apply(baseRules, 1) with { Faces = [1], Capital = 5000 }, 1);
+        for (int i = 1; i <= 7; i++)
+        {
+            harbor.Roll();
+            if (i >= 5) Require(harbor.Build(1), "port and two commercial streets");
+        }
+        while (harbor.State == Phase.Play) harbor.Roll();
+        Require(harbor.UpgradeSite(5) && harbor.Buy(6), "Freihafen purchase");
+        harbor.Leave();
+        for (int i = 0; i < 5; i++) harbor.Roll();
+        Require(harbor.Use(0), "skip Schienenhof");
+        harbor.Roll();
+        Require(harbor.Position == 7 && harbor.LastIncome == 54, "Freihafen payout with baseline");
+
+        var airportRules = catalog.Apply(baseRules, 0) with { Faces = [5], Capital = 5000 };
+        var airport = new Run(airportRules, 2);
+        airport.Roll();
+        Require(airport.Build(2), "airport purchase");
+        while (airport.State == Phase.Play) airport.Roll();
+        Require(airport.UpgradeSite(5) && airport.Buy(6), "Direktflug purchase");
+        airport.Leave();
+        Require(airport.Use(0), "reach Lindenbogen");
+        airport.Roll();
+        Require(airport.Position == 6 && airport.Build(), "target purchase for later landing");
+        while (airport.State == Phase.Play) airport.Roll();
+        Require(airport.Buy(6), "second Plus eins");
+        airport.Leave();
+        Require(airport.Use(0), "reach Lindenbogen again");
+        airport.Roll();
+        Require(airport.LastIncome == 74, "Direktflug applies to next landing");
     }
 
     static void Require(bool condition, string rule)

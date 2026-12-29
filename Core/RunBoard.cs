@@ -8,6 +8,9 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public int UpgradedSites { get; set; }
+        public int FlightCharges { get; set; }
+        public int UsedHarbors { get; set; }
         public int[] Flat { get; set; } = new int[20];
         public int Landed { get; set; }
         public int Passed { get; set; }
@@ -93,6 +96,7 @@ public sealed partial class Run
         var board = boardState!;
         int id = StreetId(tile), level = levels[tile], district = rules.Map[tile], count = 0;
         rent += board.Flat[tile];
+        if (landing) percent += 25 * board.FlightCharges;
         if (level == 1 && Complete(1)) rent += 10;
         if (level == 3 && Complete(8)) factors[count++] = 140;
         if (district == 11 && Complete(11)) percent += 30;
@@ -146,6 +150,7 @@ public sealed partial class Run
         }
         if (!OwnsStreet(tile)) return 0;
         board.PassedStreets++;
+        share += InfrastructureTransit(tile);
         if (rules.Board == 5 && (board.Passed & ~1) == 0) share += 40;
         if (Complete(7)) share += 10;
 
@@ -166,6 +171,7 @@ public sealed partial class Run
     void StreetLanded(int tile, int rent, int cashBefore)
     {
         var board = boardState!;
+        board.FlightCharges = 0;
         int mark = 1 << tile;
         bool first = (board.Landed & mark) == 0;
         board.Landed |= mark;
@@ -260,7 +266,7 @@ public sealed partial class Run
         if (boardState is not { } board) return;
         board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
             board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
-        board.PendingFace = 0;
+        board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
         board.Built = board.Rerolled = board.CampusUsed = false;
     }
 }

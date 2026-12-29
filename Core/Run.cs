@@ -207,6 +207,7 @@ public sealed partial class Run(Rules rules, int seed)
             board.PassedStreets = board.PassedSites = 0;
             if (LastRoll == 6 && Complete(12)) Earn(35);
         }
+        LoadDirectFlight(LastRoll);
         int start = Position == 0 && Direction < 0 ? levels.Length : Position;
         int end = Math.Clamp(start + Direction * (LastRoll + extra), 0, levels.Length);
         fixedRoll = extra = 0;

@@ -9,7 +9,7 @@
 | 12 Figuren mit Perks | Eine Spielfigur | Auswahl, Perks und Progression |
 | Acht Würfel und 16 Upgradevarianten | Ein W6, veränderbar durch Consumables | Würfelkatalog, Varianten und Progression |
 | Fünf Bretter | Fünf Kataloglayouts, Brettauswahl, Umkehrung, erste Überfahrt, Preisregeln und Bezirksprämie | Garantiertes Erstangebot mit dynamischem Shop und endgültige Freischaltungen |
-| Drei Infrastrukturtypen | Drei vorläufige Bauoptionen | Abgleich von Typen und Perks mit dem Katalog |
+| Drei Infrastrukturtypen | Bahnhof, Hafen und Flughafen mit Grundeffekten und einzeln kaufbaren Ausbauten | Wechselwirkungen mit Figuren, Lizenzen und Consumables |
 | Gemeinsame Effektauswertung | Additive Modifikatoren und kombinierbare Mietfaktoren mit Bezirks-, Baustufen-, Runden- und Endless-Bedingungen. Landung und Überfahrt runden erst nach allen Faktoren und dem Zahlungsanteil. Schrittgeld wird vor den Mieten gezahlt. | Katalogauslöser, weitere Synergien und Sonderregeln |
 | Regulärer Ante-Ablauf und Endless | Sieben reguläre Antes, danach optionaler Endless-Übergang | Katalogspezifische Boss- und Skalierungsregeln abgleichen |
 | Shop und Spieloberfläche | Tastaturbedienbarer Shop und Katalog für spielbare Inhalte | Vollständige Angebote, Auswahl und Katalogdaten |

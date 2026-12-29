@@ -14,7 +14,7 @@ sealed class City : Game
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
-    int catalogSection, catalogPage;
+    int catalogSection, catalogPage, siteChoice;
     bool showingCatalog;
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
@@ -223,6 +223,18 @@ sealed class City : Game
         if (run.State == Phase.Shop)
         {
             if (key == Keys.Enter) { run.Leave(); return true; }
+            if (key == Keys.F7)
+            {
+                for (int offset = 1; offset <= 3; offset++)
+                {
+                    int pick = (siteChoice + offset) % 3;
+                    if (run.SiteType(5 + pick * 5) == 0) continue;
+                    siteChoice = pick;
+                    return true;
+                }
+                return false;
+            }
+            if (key == Keys.F8) return run.UpgradeSite(5 + siteChoice * 5);
             if (key >= Keys.F1 && key <= Keys.F5) return run.Drop(key - Keys.F1);
             return run.Buy(n);
         }
@@ -421,6 +433,11 @@ sealed class City : Game
             Label(675, y + 15, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
         }
         Label(24, 620, "[F1-F5] Lizenz ablegen ohne Erstattung", gray);
+        int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
+        if (type > 0 || run.SiteType(5) > 0 || run.SiteType(10) > 0 || run.SiteType(15) > 0)
+            Label(24, 650, type == 0 ? "[F7] Anlage waehlen" : run.SiteUpgraded(tile)
+                ? $"[F7] Anlage {tile} {rules.Sites[type - 1].Name} ausgebaut"
+                : $"[F7] Anlage {tile} {rules.Sites[type - 1].Name}   [F8] Ausbau ${Stonko.Run.SiteUpgradePrice}", gold);
     }
 
     void Sidebar()
