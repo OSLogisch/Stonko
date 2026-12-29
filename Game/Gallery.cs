@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Stonko;
+using Microsoft.Xna.Framework.Input;
 
 sealed partial class City
 {
@@ -18,41 +19,76 @@ sealed partial class City
             target.SaveAsPng(file, 1200, 720);
         }
 
-        foreach (var menu in new[] { Screen.Home, Screen.Pause, Screen.Stats, Screen.Options, Screen.Awards })
+        void CheckMenu(Screen expected)
         {
-            screen = menu;
-            Capture($"menu-{menu}");
+            if (screen != expected || showingCatalog) throw new InvalidOperationException($"Expected {expected}");
+            Capture($"menu-{expected}");
+            Navigate(Keys.D3);
+            if (!showingCatalog) throw new InvalidOperationException("Catalog");
+            Navigate(Keys.Escape);
+            foreach (var (key, page) in new[] { (Keys.D4, Screen.Awards), (Keys.D5, Screen.Stats), (Keys.D6, Screen.Options) })
+            {
+                Navigate(key);
+                if (screen != page || showingCatalog) throw new InvalidOperationException($"Expected {page}");
+                Capture($"{expected}-{page}");
+                if (screen == Screen.Options)
+                {
+                    Navigate(Keys.Enter);
+                    if (animate) throw new InvalidOperationException("Motion toggle");
+                    Navigate(Keys.Enter);
+                }
+                Navigate(Keys.Escape);
+                if (screen != expected) throw new InvalidOperationException($"Return to {expected}");
+            }
         }
-        screen = Screen.Game;
+        CheckMenu(Screen.Home);
+        Navigate(Keys.Enter);
         Capture("setup-city");
-        choosingCity = false;
-        choosingBoard = true;
+        Navigate(Keys.D1);
         Capture("setup-board");
-        choosingBoard = false;
-        setupPage = 1;
+        Navigate(Keys.D1);
+        if (setupPage != 1) throw new InvalidOperationException("Figure selection");
         for (choice = 0; choice < loadouts.Figures.Length; choice++) Capture($"setup-figure-{choice}");
-        setupPage = 2;
+        choice = 0;
+        Navigate(Keys.Enter);
+        if (setupPage != 2) throw new InvalidOperationException("Die selection");
         for (choice = 0; choice < loadouts.Dice.Length; choice++) Capture($"setup-die-{choice}");
         choice = 0;
-        setupPage = 0;
+        Navigate(Keys.Enter);
+        Navigate(Keys.Escape);
+        CheckMenu(Screen.Pause);
+        Navigate(Keys.Escape);
+        if (screen != Screen.Game || !Playing) throw new InvalidOperationException("Resume");
         for (int i = 0; i < boards.Boards.Length; i++)
         {
             rules = loadouts.Apply(Configuration(0, i), i, i);
             run = new(rules, seed);
+            distance = 0;
             Capture($"district-{i+1}");
+            travel = 3;
+            motion = 9;
+            Capture($"motion-{i+1}");
+            motion = 0;
             if (i == 0)
             {
                 overlay = 1; Capture("city-map");
                 overlay = 2; Capture("controls");
                 overlay = 0;
                 run.Roll();
+                distance = run.Position;
                 gain = run.LastIncome;
                 payout = 15;
                 Capture("earnings");
                 payout = 0;
             }
         }
+        distance = 0;
         showingCatalog = true;
+        searching = true;
+        UpdateCatalogSearch("L5");
+        Capture("catalog-search");
+        searching = false;
+        UpdateCatalogSearch("");
         for (catalogSection = 0; catalogSection < catalog.Length; catalogSection++)
         {
             for (catalogPage = 0; catalogPage * CatalogPageSize < CatalogEntries.Length; catalogPage++)

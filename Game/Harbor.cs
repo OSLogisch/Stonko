@@ -312,26 +312,31 @@ sealed partial class City
             int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 570;
             int width = bag ? 142 : 106;
             var item = bag ? run.Bag.ElementAtOrDefault(j) : run.Licenses.ElementAtOrDefault(j);
-            Color background = i switch
+            Color background = item?.Rarity switch
             {
-                0 or 6 => ruby,
-                2 or 7 => new Color(107, 64, 158),
-                3 => new Color(28, 123, 93),
-                4 => new Color(175, 94, 40),
-                _ => blue
+                "G" => blue,
+                "U" => new Color(28, 123, 93),
+                "S" => new Color(107, 64, 158),
+                _ => ruby
             };
             Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
             if (item == null) Label(x + width / 2 - 9, y + 38, "+", gray, 3);
             else
             {
                 Card(item, x + width / 2 - (bag ? 32 : 48), y + 3, bag ? 2 : 3);
-                if (bag) Label(x + 10, y + 70, $"F{j + 1}", white);
+                if (bag)
+                {
+                    Box(x + 3, y + 64, width - 6, 25, ink);
+                    Label(x + 10, y + 70, $"F{j + 1}", gold);
+                    Label(x + 86, y + 70, item.Code ?? "", white);
+                }
                 else
                 {
-                    Box(x + 2, y + 96, width - 4, 14, white);
+                    Box(x + 2, y + 94, width - 4, 19, white);
+                    Label(x + 7, y + 97, item.Code ?? "", ink);
                     int rank = item.Rarity switch { "G" => 1, "U" => 2, "S" => 3, _ => 4 };
                     for (int mark = 0; mark < rank; mark++)
-                        Box(x + width / 2 - rank * 7 + mark * 14 + 3, y + 99, 8, 8, background);
+                        Box(x + 50 + mark * 12, y + 99, 8, 8, background);
                 }
             }
         }

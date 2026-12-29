@@ -98,7 +98,22 @@ jobs:
       - name: Render board, catalog and outcome gallery
         run: |
           dotnet build Game -c Release -p:Gallery=true
-          XDG_DATA_HOME="$(mktemp -d)" timeout 90 xvfb-run -a dotnet Game/bin/Release/net8.0/Game.dll 77
+          XDG_DATA_HOME="$(mktemp -d)" timeout 180 xvfb-run -a dotnet Game/bin/Release/net8.0/Game.dll 77
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          frames = list(Path('.').glob('*.png'))
+          assert len(frames) >= 100, len(frames)
+          for frame in frames:
+              with Image.open(frame) as image:
+                  assert image.size == (1200, 720), frame
+                  image.verify()
+          for i in range(1, 6):
+              still, moving = [Image.open(f"{prefix}-{i}.png").convert("RGB") for prefix in ("district", "motion")]
+              delta = ImageChops.difference(still, moving)
+              for area in [(230,0,1030,40), (230,80,1030,140), (230,168,482,212), (230,400,1030,441)]:
+                  assert delta.crop(area).getbbox(), (i,area)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: desktop

@@ -86,11 +86,8 @@ sealed partial class City : Game
     protected override void Update(GameTime time)
     {
 #if GALLERY
-        Gallery();
-        Exit();
-        SuppressDraw();
-        return;
-#else
+        if (dirty) { Gallery(); Exit(); return; }
+#endif
         var keys = Keyboard.GetState();
         int from = run.Position, previousRound = run.Round, previousMoney = run.Money;
         var oldRun = run;
@@ -129,7 +126,6 @@ sealed partial class City : Game
         }
         previous = keys;
         if (!dirty) SuppressDraw();
-#endif
     }
 
     static bool StorageError(Exception error) =>
@@ -208,6 +204,7 @@ sealed partial class City : Game
                     setupPage = 0;
                     streetChoice = 0;
                     articleChoice = -1;
+                    swapping = marking = choosingReward = false;
                     shopPage = 0;
                     moldSide = -1;
                     notice = "Spielstand geladen";
