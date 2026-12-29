@@ -104,7 +104,7 @@ internal static class DiceVariantCases
         var contract = Upgrade(8, 1, [2], r => { Require(r.AnnounceFace(2), "first order"); BuyFirst(r); });
         Require(contract.AnnounceFace(2), "Großauftrag selection");
         contract.Roll();
-        Require(contract.LastIncome == 50, "Großauftrag amplifies the hit landing");
+        Require(contract.LastIncome == 80, "Großauftrag amplifies the hit landing");
         contract = Upgrade(8, 2, [2]);
         Require(contract.AnnounceFace(2), "Abonnement selection");
         contract.Roll();

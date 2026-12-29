@@ -227,6 +227,10 @@ Ein Katalog zeigt alle bereits freigeschalteten Inhalte an und dient als zentral
 
 Mindestens die freigeschalteten Bretter, Spielfiguren einschließlich Perks und Würfeltypen gehören hinein. Der Umfang für Lizenzen, Consumables, Achievements, entdeckte bzw. gesperrte Einträge und die Darstellung des Fortschritts ist noch abzustimmen.
 
+### 11.6 Implementierter Katalog
+
+[CONTENT.md](CONTENT.md) legt die Karten, Brettlayouts, Perks, Preise und Auslösebedingungen für die Umsetzung fest. [COMPLETENESS.md](COMPLETENESS.md) hält die ergänzenden Entscheidungen zu Stadtregeln, Fortschritt und Prüfungen fest.
+
 ## 12. Präsentation und Technik — bisherige Vorschläge
 
 Die folgenden Punkte wurden bereits als mögliche Richtung besprochen, sind aber nicht als endgültig bestätigte Vorgaben zu behandeln:
