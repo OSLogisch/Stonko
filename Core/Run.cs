@@ -244,6 +244,16 @@ public sealed partial class Run(Rules rules, int seed)
         return true;
     }
 
+    public bool MoveLicense(int slot, int step)
+    {
+        int next = slot + step;
+        if (State != Phase.Shop || AwaitingTrade || step is not (-1 or 1) ||
+            (uint)slot >= licenses.Count || (uint)next >= licenses.Count) return false;
+        (licenses[slot], licenses[next]) = (licenses[next], licenses[slot]);
+        if (boardState is { } board) Swap(board.PaidLicenses, slot, next);
+        return true;
+    }
+
     public bool Drop(int i)
     {
         if (State != Phase.Shop || AwaitingTrade || (uint)i >= licenses.Count) return false;
@@ -385,9 +395,9 @@ public sealed partial class Run(Rules rules, int seed)
                     board.FigureArrival = board.FigureStop;
                 }
             }
-            distance = Math.Max(1, distance + board.FigureDistance + board.Shortcut);
+            distance = Math.Max(1, distance + board.FigureDistance + board.Shortcut + board.DieDistance);
             board.Shortcut = 0;
-            board.FigureDistance = 0;
+            board.FigureDistance = board.DieDistance = 0;
             board.FigureStop = 0;
             board.PendingFace = 0;
             board.WheelArticle = false;
@@ -490,7 +500,7 @@ public sealed partial class Run(Rules rules, int seed)
             {
                 if (!route.NightBus && DistrictAt(end) < 0 && Has("L64")) route.TransferReady = true;
                 int mark = route.ExitTile != 0 ? route.ExitTile : route.PrecisionTile;
-                if (OwnsStreet(mark) && end - mark == direction && Has("L67")) EarnRent(RentPayment(mark, 90));
+                if (direction == Direction && OwnsStreet(mark) && end - mark == direction && Has("L67")) EarnRent(RentPayment(mark, 90));
             }
             if (levels[end] > 0 && DistrictAt(end) > 0)
             {
@@ -502,7 +512,7 @@ public sealed partial class Run(Rules rules, int seed)
                 int rent = Has("L97") ? 0 : RentPayment(end, 100, landing: true);
                 if (finance is not null) finance.OverdraftPaid = false;
                 EarnRent(rent);
-                if (rent > 0) CountDirectRent(end, 100);
+                if (rent > 0) CountDirectRent(end, 100, landing: true);
                 if (boardState is not null)
                 {
                     DieLanded(end, rent);

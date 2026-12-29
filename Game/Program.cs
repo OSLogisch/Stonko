@@ -32,7 +32,7 @@ sealed class City : Game
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stonko", "run.json");
     static readonly string ProfilePath = Path.Combine(Path.GetDirectoryName(SavePath)!, "cities.json");
     int seed, cityIndex;
-    bool choosingBoard;
+    bool choosingBoard, choosingReward;
     int setupPage, boardIndex, figureIndex, dieIndex, choice, prototypeSide, moldSide = -1;
     bool choosingCity = true, profileDirty;
     Run run;
@@ -221,6 +221,15 @@ sealed class City : Game
         if (key == Keys.F9) return SaveOrLoad(false);
         if (choosingCity)
         {
+            if (choosingReward && key == Keys.Back) { choosingReward = false; return true; }
+            if (choosingReward)
+            {
+                int category = (int)key - (int)Keys.D1;
+                if (!ClaimReward(category)) return false;
+                if (progress.Pending == 0) choosingReward = false;
+                return true;
+            }
+            if (progress.Pending > 0 && key == Keys.P) { choosingReward = true; return true; }
             int index = (int)key - (int)Keys.D1;
             if (!progress.Available(index)) return false;
             cityIndex = index;
@@ -282,19 +291,7 @@ sealed class City : Game
         }
         if (run.State is Phase.Won or Phase.Lost)
         {
-            if (run.State == Phase.Won && (uint)n < 3 && progress.CanClaim((RewardCategory)n))
-            {
-                int reward = progress.Claim((RewardCategory)n);
-                profileDirty = true;
-                StoreProfile();
-                notice = n switch
-                {
-                    0 => boards.Boards[reward].Name,
-                    1 => loadouts.Figures[reward].Name,
-                    _ => loadouts.Dice[reward].Name
-                };
-                return true;
-            }
+            if (run.State == Phase.Won && ClaimReward(n)) return true;
             if (run.State == Phase.Won && progress.Pending > 0) return false;
             if (key == Keys.M)
             {
@@ -340,7 +337,11 @@ sealed class City : Game
             if (key == Keys.F8) return run.UpgradeSite(5 + siteChoice * 5);
             if (key == Keys.R) return run.Refresh();
             if (key >= Keys.F1 && key <= Keys.F5)
-                return IsShift ? run.Refine(key - Keys.F1) : run.Drop(key - Keys.F1);
+            {
+                int slot = key - Keys.F1;
+                if (IsControl) return run.MoveLicense(slot, IsShift ? 1 : -1);
+                return IsShift ? run.Refine(slot) : run.Drop(slot);
+            }
             if (key is Keys.Z or Keys.X or Keys.C) return UseArticle(key == Keys.Z ? 0 : key == Keys.X ? 1 : 2);
             if (IsShift && (uint)n < 9) return run.SwapFigureOffer(n + 9 * shopPage);
             return n >= 0 && run.Buy(n + 9 * shopPage);
@@ -390,6 +391,25 @@ sealed class City : Game
             return UseArticle(key - Keys.F1);
         return run.DistrictAt(run.Position) < 0 && run.Build(n);
     }
+
+    bool ClaimReward(int category)
+    {
+        if ((uint)category >= 3 || !progress.CanClaim((RewardCategory)category)) return false;
+        int reward = progress.Claim((RewardCategory)category);
+        profileDirty = true;
+        StoreProfile();
+        notice = category switch
+        {
+            0 => boards.Boards[reward].Name,
+            1 => loadouts.Figures[reward].Name,
+            _ => loadouts.Dice[reward].Name
+        };
+        return true;
+    }
+
+    string RewardChoices() => $"Praemie  {(progress.CanClaim(RewardCategory.Board) ? "[1] Brett  " : "")}" +
+        $"{(progress.CanClaim(RewardCategory.Figure) ? "[2] Figur  " : "")}" +
+        (progress.CanClaim(RewardCategory.Die) ? "[3] Wuerfel" : "");
 
     int ArticleTarget => streetChoice == 0 ? run.Position : streetChoice;
 
@@ -464,7 +484,12 @@ sealed class City : Game
             Label(x, y, $"{(i == choice ? ">" : " ")} {name}{(open ? "" : "  /  GESPERRT")}",
                 i == choice ? mint : open ? white : gray);
         }
-        if (figures) Label(24, 510, loadouts.Figures[choice].Description, white, 1);
+        if (figures)
+        {
+            var figure = loadouts.Figures[choice];
+            Label(24, 510, figure.Appearance, mint);
+            Label(24, 535, figure.Description, white, 1);
+        }
         else
         {
             var die = loadouts.Dice[choice];
@@ -506,6 +531,8 @@ sealed class City : Game
                     progress.Available(i) ? mint : gray, 3);
             }
             Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Ende", gray);
+            if (choosingReward) Label(24, 464, $"{RewardChoices()}   [BACKSPACE] Zurueck", gold);
+            else if (progress.Pending > 0) Label(24, 464, "[P] Gewinnpraemie waehlen", gold);
             Label(24, 660, notice, gold);
             batch.End();
             return;
@@ -616,8 +643,9 @@ sealed class City : Game
             int y = 235 + 42 * i;
             Box(24, y, 1152, 36, panel);
             var entry = entries[first + i];
-            Label(38, y + 10, entry.Name, white);
-            string description = SearchText(entry.Description);
+            bool open = entry.Category is not { } category || progress.Unlocked(category, entry.Index);
+            Label(38, y + 10, entry.Name, open ? white : gray);
+            string description = SearchText(open ? entry.Description : $"Gesperrt. {entry.Description}");
             int split = description.Length > 127 ? description.LastIndexOf(' ', 127) : -1;
             if (split > 0)
             {
@@ -667,9 +695,7 @@ sealed class City : Game
             if (run.State == Phase.Won) Label(166, 370, "[ENTER] Endless spielen", mint);
             Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
             if (progress.Pending > 0 && run.State == Phase.Won)
-                Label(166, 450, $"Praemie  {(progress.CanClaim(RewardCategory.Board) ? "[1] Brett  " : "")}" +
-                    $"{(progress.CanClaim(RewardCategory.Figure) ? "[2] Figur  " : "")}" +
-                    (progress.CanClaim(RewardCategory.Die) ? "[3] Wuerfel" : ""), gold);
+                Label(166, 450, RewardChoices(), gold);
             return;
         }
         if (run.AwaitingVerdict)
@@ -792,6 +818,7 @@ sealed class City : Game
             Label(24, 595, $"[  ] Ziel {ArticleTarget:00}   [ENTER] Tauschen   [BACKSPACE] Zurueck", gold, 1);
 
         Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln   [Z/X/C] Artikel", gray);
+        Label(24, 605, "[STRG+F1-F5] Lizenz nach links   [STRG+SHIFT+F1-F5] Nach rechts", gray, 1);
         if (rules.Figure == 4) Label(24, 635, "[SHIFT+1-9] Angebot tauschen", mint, 1);
         if (rules.Figure == 9) Label(24, 635, $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp", mint, 1);
         if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) != "Neues Zielfeld") Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
@@ -816,7 +843,9 @@ sealed class City : Game
         {
             var item = run.Licenses[i];
             Label(856, 300 + i * 34, $"F{i + 1} {item.Name}", white);
-            if (item.Code is { } code) Label(1120, 304 + i * 34, code, gray, 1);
+            int refine = run.RefinementPrice(i);
+            if (refine >= 0) Label(1085, 304 + i * 34, $"+8 / ${refine}", gold, 1);
+            else if (item.Code is { } code) Label(1120, 304 + i * 34, code, gray, 1);
         }
         Label(856, 482, $"Einmal {run.Bag.Count}/3", gold);
         for (int i = 0; i < run.Bag.Count; i++)

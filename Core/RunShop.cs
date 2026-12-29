@@ -45,7 +45,7 @@ public sealed partial class Run
         Array.Fill(board.OfferKinds, true, 4, board.Offers.Length - 4);
         Array.Fill(board.Offers, -1);
         DrawOffers();
-        board.CreativeOptions = Round == 1 && Complete(4) && bag.Count < 3 ? RandomArticles(3) : [];
+        board.CreativeOptions = Round == 1 && Complete(4) ? RandomArticles(3) : [];
     }
 
     void DrawOffers()
@@ -164,11 +164,22 @@ public sealed partial class Run
             indices.Add(i);
         }
         if (indices.Count < 2) return false;
-        int first = DrawIndex(indices.Count);
-        int second = DrawIndex(indices.Count - 1);
-        if (second >= first) second++;
+        int first = SelectExtra(), second = SelectExtra();
+
+        int SelectExtra()
+        {
+            int roll = single ? 0 : DrawIndex(100);
+            int rarity = roll < 55 ? 0 : roll < 85 ? 1 : roll < 98 ? 2 : Ante >= 3 ? 3 : 1;
+            int distance = single ? 0 : indices.Min(i => Math.Abs(RarityIndex(rules.Stock[i].Rarity) - rarity));
+            int found = -1, count = 0;
+            foreach (int index in indices)
+                if (single || Math.Abs(RarityIndex(rules.Stock[index].Rarity) - rarity) == distance)
+                    if (DrawIndex(++count) == 0) found = index;
+            indices.Remove(found);
+            return found;
+        }
         if (board.OfferKinds.Length != before) board.OfferKinds = board.Offers.Select((_, index) => index >= 4).ToArray();
-        board.Offers = [..board.Offers, indices[first], indices[second]];
+        board.Offers = [..board.Offers, first, second];
         board.OfferKinds = [..board.OfferKinds, single, single];
         return true;
     }

@@ -98,6 +98,8 @@ public sealed partial class Run
         public int PrototypeAnte { get; set; }
         public int PrototypeSide { get; set; }
         public int PrototypeDelta { get; set; }
+        public int EverBuiltTiles { get; set; }
+        public int DieDistance { get; set; }
         public int RenovatedTiles { get; set; }
         public bool RolledMove { get; set; }
         public int FigureArrival { get; set; }
@@ -147,6 +149,7 @@ public sealed partial class Run
         public bool Refreshed { get; set; }
         public int UpgradedSites { get; set; }
         public int FlightCharges { get; set; }
+        public int SiteTransitShare { get; set; }
         public int UsedHarbors { get; set; }
         public int[] Flat { get; set; } = new int[20];
         public int Landed { get; set; }
@@ -395,8 +398,9 @@ public sealed partial class Run
         if (levels[tile] == 2 && rules.Board == 4) cost -= 40;
         if (levels[tile] == 1)
         {
-            if (OwnsStreet(tile - 1) && StreetId(tile - 1) == 6) cost -= 25;
-            if (OwnsStreet(tile + 1) && StreetId(tile + 1) == 6) cost -= 25;
+            bool firstHouse = (boardState!.EverBuiltTiles & (1 << tile)) == 0;
+            if (firstHouse && OwnsStreet(tile - 1) && StreetId(tile - 1) == 6) cost -= 25;
+            if (firstHouse && OwnsStreet(tile + 1) && StreetId(tile + 1) == 6) cost -= 25;
             if (StreetId(tile) == 9) cost /= 2;
         }
         return Math.Max(0, cost);
@@ -419,6 +423,7 @@ public sealed partial class Run
             return;
         }
 
+        board.EverBuiltTiles |= 1 << tile;
         if (id == 10) board.Flat[tile] += 10;
         if (id == 41) board.Flat[tile] = 0;
         FirstBoardBuild();
@@ -440,7 +445,7 @@ public sealed partial class Run
         if (board.FeeDebt > 0) Money = Math.Max(0, Money - board.FeeDebt);
         if (board.LastStreet == 36) Earn(60);
         for (int tile = 1; tile < levels.Length; tile++)
-            if (levels[tile] == 1 && StreetId(tile) == 41) board.Flat[tile] += 2;
+            if (levels[tile] == 1 && StreetId(tile) == 41 && (board.EverBuiltTiles & (1 << tile)) == 0) board.Flat[tile] += 2;
     }
 
     void StartBoardRound()
@@ -448,7 +453,7 @@ public sealed partial class Run
         if (boardState is not { } board) return;
         board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
             board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
-        board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
+        board.PendingFace = board.UsedHarbors = board.FlightCharges = board.DieDistance = 0;
         board.JunctionUsed = board.BossBlocked = false;
         board.Built = board.Rerolled = board.CampusUsed = board.BuiltHouse = board.BoughtStreet = false;
         board.Throws = board.Ones = board.Steps = board.PassedCount = board.VisitedDistricts =

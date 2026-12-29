@@ -69,7 +69,7 @@ public sealed partial class Run
             case (1, 1): fixedRoll = 3; break;
             case (3, 1): fixedRoll = 6; break;
             case (4, 1) when board.PendingFace > 0: board.PendingFace = 7 - board.PendingFace; break;
-            case (5, 1) when extra == 0 && board.PendingFace > 1: extra = -1; break;
+            case (5, 1) when board.PendingFace + extra > 1: board.DieDistance = -1; break;
             case (7, 2) when board.PendingFace > 0 && CurrentFaces.Count(face => face == board.PendingFace) > 1:
                 board.PendingFace = DrawFace();
                 board.Rerolled = true;

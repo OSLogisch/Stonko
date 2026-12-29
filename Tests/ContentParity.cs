@@ -20,6 +20,13 @@ internal static class ContentParity
                 : item.Rarity == row[2][..1] && item.Cost == int.Parse(row[2][2..]), item.Code!);
         }
         var board = BoardCatalog.Standard;
+        var districts = File.ReadLines(Path.Combine(parent, "CONTENT.md"))
+            .Where(line => line.StartsWith("### ") && line.Contains(" · Komplett "))
+            .Select(line => line[4..].Split(" · ")).ToArray();
+        Require(board.Districts.Length == 12 && board.Districts.Length == districts.Length, "Bezirke");
+        for (int i = 0; i < districts.Length; i++)
+            Require((board.Districts[i].Name, board.Districts[i].Description) == (districts[i][0], districts[i][1]),
+                districts[i][0]);
         for (int i = 0; i < board.Streets.Length; i++)
         {
             string id = $"S{i + 1:00}";

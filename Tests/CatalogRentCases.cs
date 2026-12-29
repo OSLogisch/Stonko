@@ -31,6 +31,45 @@ internal static class CatalogRentCases
         Require(bridge.Rent(1) == 57, "bridge and copied Makler");
         Require(bridge.RefinementPrice(3) == 70 && bridge.Refine(3) && bridge.Rent(1) == 80,
             "Durchschrift uses the current refinement");
+        var loadouts = LoadoutCatalog.Standard;
+        foreach (int strength in new[] { 0, 1, 2 })
+        {
+            var items = new List<Item>
+            {
+                catalog["L50"], catalog["L66"], catalog["C31"], catalog["C10"], catalog["C10"]
+            };
+            if (strength > 0) items.Add(catalog["L97"]);
+            if (strength > 1) items.Add(catalog["L35"]);
+            var courier = new Run(loadouts.Apply(scenario, 2, 4) with { Faces = [2], Stock = items.ToArray() }, 3);
+            while (courier.State == Phase.Play) courier.Roll();
+            for (int i = 0; i < items.Count; i++) Require(courier.Buy(i), "prepare documented transit build");
+            courier.Leave();
+            courier.Roll();
+            Require(courier.Use(0, 13) && courier.Use(0, 13) && courier.Use(0, 13), "remote hotel on skipped street");
+            while (courier.State == Phase.Play) courier.Roll();
+            courier.Leave();
+            Require(courier.ToggleCourier(13), "mark Meisterplatz for delivery");
+            if (strength == 2) Require(courier.MarkLicense(3, 13), "mark Meisterplatz for Wagniskapital");
+            for (int i = 0; i < 7; i++) courier.Roll();
+            Require(courier.LastIncome == new[] { 134, 238, 696 }[strength], "documented transit share");
+        }
+
+        var warehouseConfig = BoardCatalog.Standard.Apply(rules, 3) with
+        {
+            Faces = [1], Capital = 5000, Stock = [catalog["L40"], catalog["L41"], catalog["L71"],
+                catalog["C30"], catalog["C30"], catalog["C30"]]
+        };
+        var warehouse = new Run(warehouseConfig, 10);
+        for (int i = 0; i < 3; i++) warehouse.Roll();
+        Require(warehouse.Build() && warehouse.StreetAt(3)?.Name == "Lichtpassage", "buy Lichtpassage");
+        while (warehouse.State == Phase.Play) warehouse.Roll();
+        for (int i = 0; i < 6; i++) Require(warehouse.Buy(i), "prepare documented article build");
+        warehouse.Leave();
+        int before = warehouse.Money;
+        for (int i = 0; i < 3; i++) Require(warehouse.Use(0), "consume three articles");
+        Require(warehouse.Money - before == 204, "Wiederverwertung earns 54 separately");
+        for (int i = 0; i < 3; i++) warehouse.Roll();
+        Require(warehouse.LastIncome == 105, "documented Lichtpassage rent plus step money");
         Console.WriteLine("Katalogproben: Mietfaktoren, Baulücke, Durchschrift und Echoreihenfolge geprüft.");
     }
 

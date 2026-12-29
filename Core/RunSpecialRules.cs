@@ -99,6 +99,7 @@ public sealed partial class Run
         board.Landed = SwapBits(board.Landed);
         board.Passed = SwapBits(board.Passed);
         board.RenovatedTiles = SwapBits(board.RenovatedTiles);
+        board.EverBuiltTiles = SwapBits(board.EverBuiltTiles);
         board.CourierTiles = SwapBits(board.CourierTiles);
         board.RegisteredStreets = SwapBits(board.RegisteredStreets);
         return true;

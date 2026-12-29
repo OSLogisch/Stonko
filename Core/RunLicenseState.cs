@@ -4,15 +4,16 @@ public sealed partial class Run
 {
     public bool MarkLicense(int slot, int tile)
     {
-        if (!AtRoundStart || (uint)slot >= licenses.Count || !OwnsStreet(tile)) return false;
+        if (!AtRoundStart || (uint)slot >= licenses.Count || tile <= 0 || tile >= levels.Length
+            || DistrictAt(tile) <= 0) return false;
         var board = boardState!;
         switch (licenses[slot].Code)
         {
             case "L12": board.SpecialistDistrict = DistrictAt(tile); break;
-            case "L19": board.PrecisionTile = tile; break;
-            case "L35": board.RiskTile = tile; break;
+            case "L19" when OwnsStreet(tile): board.PrecisionTile = tile; break;
+            case "L35" when OwnsStreet(tile): board.RiskTile = tile; break;
             case "L48": board.TwinDistrict = DistrictAt(tile); break;
-            case "L67": board.ExitTile = tile; break;
+            case "L67" when OwnsStreet(tile): board.ExitTile = tile; break;
             default: return false;
         }
         return true;
@@ -52,23 +53,24 @@ public sealed partial class Run
 
     int LinkedStreets(int tile)
     {
-        bool bridge = Has("L55");
-        int count = 0;
-        for (int direction = -1; direction <= 1; direction += 2)
+        int left = Count(-1, false), right = Count(1, false);
+        if (left + right >= 4 || !Has("L55")) return Math.Min(4, left + right);
+        return Math.Min(4, Math.Max(left + Count(1, true), right + Count(-1, true)));
+
+        int Count(int direction, bool bridge)
         {
-            bool usedBridge = false;
+            int count = 0;
             for (int i = tile + direction; i > 0 && i < levels.Length; i += direction)
             {
                 if (OwnsStreet(i))
                 {
-                    if (++count == 4) return count;
+                    if (++count == 4) break;
                 }
-                else if (bridge && !usedBridge && DistrictAt(i) > 0 && OwnsStreet(i + direction))
-                    usedBridge = true;
+                else if (bridge && DistrictAt(i) > 0 && OwnsStreet(i + direction)) bridge = false;
                 else break;
             }
+            return count;
         }
-        return count;
     }
 
     int AdvancedRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
@@ -201,16 +203,18 @@ public sealed partial class Run
             board.FirstTransit = true;
             board.TransitBonus = rent;
         }
-        CountDirectRent(tile, share);
+        CountDirectRent(tile, share, transit: true);
     }
 
-    void CountDirectRent(int tile, int share)
+    void CountDirectRent(int tile, int share, bool transit = false, bool landing = false)
     {
         if (share <= 0 || !OwnsStreet(tile) || !Has("L26")) return;
         int station = CountSites(1) * 8 + ExtraSiteBonus(Effect.Flat);
-        int harbor = Math.Min(share, CountSites(2) * 12 + ExtraSiteBonus(Effect.Transit));
+        var board = boardState!;
+        int siteShare = transit ? Math.Min(share, CountSites(2) * 12 + ExtraSiteBonus(Effect.Transit) + board.SiteTransitShare) : 0;
+        if (landing) siteShare += board.FlightCharges * 25;
         long basis = (long)rules.Districts[DistrictAt(tile) - 1].Rent * (1 << (levels[tile] - 1));
-        boardState!.DirectSites += (int)((station * (long)share + basis * harbor) / 100);
+        board.DirectSites += (int)((station * (long)share + basis * siteShare) / 100);
     }
 
     void CloseAdvancedLicenses()

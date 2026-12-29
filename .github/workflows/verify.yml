@@ -23,3 +23,44 @@ jobs:
       - name: Catalog balance and allocation benchmark
         shell: bash
         run: dotnet run --project Tests -c Release --no-build -- --balance | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Desktop smoke test
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool libopenal1
+          export XDG_DATA_HOME
+          XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a bash -euo pipefail -c '
+            dotnet Game/bin/Release/net8.0/Game.dll 77 >"$XDG_DATA_HOME/game.log" 2>&1 &
+            pid=$!
+            trap "kill $pid 2>/dev/null || true" EXIT
+            timeout 25 xdotool search --sync --pid "$pid" --name STONKO >"$XDG_DATA_HOME/window"
+            window="$(head -n 1 "$XDG_DATA_HOME/window")"
+            xdotool windowfocus --sync "$window"
+            press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
+            press 1
+            press 1
+            press Return
+            press Return
+            press space
+            press F6
+            press F9
+            press k
+            press slash
+            press l
+            press 5
+            press 1
+            press Return
+            press Escape
+            press Escape
+            timeout 8 tail --pid="$pid" -f /dev/null
+            wait "$pid"
+          ' || { cat "$XDG_DATA_HOME/game.log"; exit 1; }
+          python3 - "$XDG_DATA_HOME/Stonko/run.json" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1]) as stream:
+              state = json.load(stream)
+          assert state["Board"] == state["Figure"] == state["Die"] == 1, state
+          assert state["Position"] > 0 and state["LastRoll"] > 0, state
+          PY

@@ -19,24 +19,26 @@ public sealed partial class Run
         if (face is not (5 or 6) || boardState is not { } board) return;
         for (int tile = 5; tile < levels.Length; tile += 5)
             if (SiteUpgraded(tile) && SiteType(tile) == 3)
-                board.FlightCharges = Math.Min(2, board.FlightCharges + 1);
+                board.FlightCharges = Math.Min(2, board.FlightCharges + (board.ExpressSite == tile ? 2 : 1));
     }
 
     int InfrastructureTransit(int tile)
     {
         var board = boardState!;
         int share = 0;
-        if (SiteType(tile - 1) == 1 && SiteUpgraded(tile - 1)) share += 30;
-        if (SiteType(tile + 1) == 1 && SiteUpgraded(tile + 1)) share += 30;
-        if (!Complete(6) && !rules.Districts[DistrictAt(tile) - 1].Commercial) return share;
-
-        for (int site = 5; site < levels.Length; site += 5)
+        if (SiteType(tile - 1) == 1 && SiteUpgraded(tile - 1)) share += board.ExpressSite == tile - 1 ? 60 : 30;
+        if (SiteType(tile + 1) == 1 && SiteUpgraded(tile + 1)) share += board.ExpressSite == tile + 1 ? 60 : 30;
+        if (Complete(6) || rules.Districts[DistrictAt(tile) - 1].Commercial)
         {
-            int bit = 1 << site;
-            if (!SiteUpgraded(site) || SiteType(site) != 2 || (board.UsedHarbors & bit) != 0) continue;
-            board.UsedHarbors |= bit;
-            share += 50;
+            for (int site = 5; site < levels.Length; site += 5)
+            {
+                int bit = 1 << site;
+                if (!SiteUpgraded(site) || SiteType(site) != 2 || (board.UsedHarbors & bit) != 0) continue;
+                board.UsedHarbors |= bit;
+                share += board.ExpressSite == site ? 100 : 50;
+            }
         }
+        board.SiteTransitShare = share;
         return share;
     }
 }

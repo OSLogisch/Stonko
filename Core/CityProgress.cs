@@ -125,6 +125,7 @@ public sealed class CityProgress
         if (profile is null || profile.Cleared < 0 || profile.Cleared > Cities.Count
             || profile.Unlocks?.Length != Pools.Length || profile.Victories is null
             || profile.Claimed is < 0 or > 6 || profile.Pending < 0 || profile.Pending > 6 - profile.Claimed
+            || profile.Victories.Length < profile.Claimed + profile.Pending
             || profile.Unlocks[0] is < 1 or > 31 || profile.Unlocks[1] is < 1 or > 4095
             || profile.Unlocks[2] is < 1 or > 255 || profile.Unlocks.Any(mask => (mask & 1) == 0))
             throw new InvalidDataException("Ungueltiges Profil.");

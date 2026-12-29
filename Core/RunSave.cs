@@ -92,7 +92,7 @@ public sealed partial class Run
                 || (board.TradeOptions.Length > 0 && (save.State != Phase.Shop || save.Bag is null || board.TradeSource < 0
                     || board.TradeSource >= save.Bag.Length || board.TradeTarget < 0 || board.TradeTarget >= save.Bag.Length
                     || board.TradeTarget == board.TradeSource))
-                || (rules.CatalogShop && (board.Offers.Length > 15
+                || (rules.CatalogShop && (board.Offers.Length > originalStock.Length
                     || (save.State == Phase.Shop && board.Offers.Length < 8)
                     || board.Offers.Any(i => i < -1 || i >= originalStock.Length)))))
             || save.Levels?.Length != rules.Map.Length || save.Sold?.Length != originalStock.Length
@@ -119,6 +119,7 @@ public sealed partial class Run
             else
             {
                 run.holdings[tile - 1]++;
+                if (level > 1 && run.boardState is { } restoredBoard) restoredBoard.EverBuiltTiles |= 1 << i;
             }
         }
         foreach (int index in save.Licenses)
