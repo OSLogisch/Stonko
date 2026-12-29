@@ -8,6 +8,40 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public bool TripleTarget { get; set; }
+        public Guid? VictoryTicket { get; set; }
+        public string[] RefinedCodes { get; set; } = [];
+        public int CourierTiles { get; set; }
+        public int FigureDistance { get; set; }
+        public int FigureStop { get; set; }
+        public int FigureDistricts { get; set; }
+        public int BankFlat { get; set; }
+        public int PrototypeAnte { get; set; }
+        public int PrototypeSide { get; set; }
+        public int PrototypeDelta { get; set; }
+        public int RenovatedTiles { get; set; }
+        public bool RolledMove { get; set; }
+        public int FigureArrival { get; set; }
+        public bool FigureActionUsed { get; set; }
+        public bool FigureOfferUsed { get; set; }
+        public bool RefinedThisShop { get; set; }
+        public bool FreeRefinementUsed { get; set; }
+        public bool FounderUsed { get; set; }
+        public bool FirstAnteBuild { get; set; }
+        public bool FirstHarbor { get; set; }
+        public int DieUpgrade { get; set; }
+        public int[]? FacesOverride { get; set; }
+        public int MoldChanges { get; set; }
+        public int MoldSides { get; set; }
+        public int ContractFace { get; set; }
+        public int PreviousFace { get; set; }
+        public int OwnLandings { get; set; }
+        public bool DieActionUsed { get; set; }
+        public bool ContractHit { get; set; }
+        public bool ContractRent { get; set; }
+        public bool PanoramaUsed { get; set; }
+        public bool EvenLanding { get; set; }
+        public bool ExtraLanding { get; set; }
         public int[] Offers { get; set; } = [];
         public int[] ArticlePercent { get; set; } = new int[20];
         public int[] ArticleTransit { get; set; } = new int[20];
@@ -53,7 +87,25 @@ public sealed partial class Run
         public bool BasarActive { get; set; }
     }
 
-    BoardState? boardState = rules.Streets is null ? null : new();
+    BoardState? boardState = rules.Streets is null ? null : new()
+    {
+        VictoryTicket = rules.Figure > 0 ? Guid.NewGuid() : null,
+        BankFlat = rules.Figure == 10 ? Math.Min(36, rules.Capital / 50 * 6) : 0
+    };
+
+    internal Guid? VictoryTicket => boardState?.VictoryTicket;
+    internal bool TripleTarget => boardState?.TripleTarget == true || Round == 3 && Profit >= 3L * Target;
+    internal bool HasFullNetwork => SiteTypes() == 3;
+    internal bool AnySiteUpgrade => boardState?.UpgradedSites > 0;
+    internal bool HasHotelInCompleteDistrict
+    {
+        get
+        {
+            for (int tile = 1; tile < levels.Length; tile++)
+                if (OwnsStreet(tile) && levels[tile] == 3 && Complete(rules.Map[tile])) return true;
+            return false;
+        }
+    }
 
     public int Direction => rules.Board == 5 && (((Ante - 1) ^ Round) & 1) == 0 ? -1 : 1;
     public Street? StreetAt(int tile) =>
@@ -66,6 +118,7 @@ public sealed partial class Run
         {
             if (board.ArticleDiscount) price -= 15;
             if (!board.BoughtArticle && Has("L39")) price -= 20;
+            if (!board.BoughtArticle && rules.Figure == 4) price -= 10;
         }
         return Math.Max(0, price);
     }
@@ -76,9 +129,7 @@ public sealed partial class Run
 
     public bool PreviewCampusRoll()
     {
-        if (!CanUseCampus || boardState!.PendingFace != 0) return false;
-        boardState.PendingFace = DrawFace();
-        return true;
+        return CanUseCampus && PreviewDie();
     }
 
     public bool RerollCampus()
@@ -124,7 +175,8 @@ public sealed partial class Run
     {
         var board = boardState!;
         int id = StreetId(tile), level = levels[tile], district = rules.Map[tile], count = 0;
-        rent += board.Flat[tile];
+        rent += board.Flat[tile] + board.BankFlat;
+        if (rules.Figure == 12 && level == 1) rent += 14;
         if (landing) percent += 25 * board.FlightCharges;
         if (level == 1 && Complete(1)) rent += 10;
         if (level == 3 && Complete(8)) factors[count++] = 140;
@@ -134,7 +186,7 @@ public sealed partial class Run
         switch (id)
         {
             case 3 when level == 1: rent += 18; break;
-            case 4 when landing && LastRoll == 3: factors[count++] = 250; break;
+            case 4 when landing && board.RolledMove && LastRoll == 3: factors[count++] = 250; break;
             case 5:
                 rent += 12 * ((OwnsStreet(tile - 1) ? 1 : 0) + (OwnsStreet(tile + 1) ? 1 : 0));
                 break;
@@ -155,7 +207,7 @@ public sealed partial class Run
             case 35 when landing: rent += 35L * board.Echoes; break;
             case 37 when Money < 80: rent += 30; break;
             case 38 when landing && board.Rerolled: factors[count++] = 300; break;
-            case 42 when landing && LastRoll is 1 or 2: rent += 40; break;
+            case 42 when landing && board.RolledMove && LastRoll is 1 or 2: rent += 40; break;
             case 43: rent += 10 * (NeighborLevel(tile - 1) + NeighborLevel(tile + 1)); break;
             case 44 when Round == 3: factors[count++] = 200; break;
             case 45: rent += 25 * CountSites(3); break;
@@ -182,6 +234,8 @@ public sealed partial class Run
         share += InfrastructureTransit(tile);
         if (rules.Board == 5 && (board.Passed & ~1) == 0) share += 40;
         if (Complete(7)) share += 10;
+        if (rules.Figure == 3 && (board.CourierTiles & (1 << tile)) != 0) share += 40;
+        if (rules.Figure == 7) share += 5 * CountSites(2);
 
         int mark = 1 << tile;
         bool first = (board.Passed & mark) == 0;
@@ -303,6 +357,8 @@ public sealed partial class Run
             board.LastLandingTile = board.LastLandingRent = board.Amplifiers = board.MirrorFlat = 0;
         Array.Clear(board.ArticlePercent);
         Array.Clear(board.ArticleTransit);
+        ResetDieRound();
+        ResetFigureRound();
         StartLicenses();
     }
 }

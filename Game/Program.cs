@@ -11,6 +11,7 @@ sealed class City : Game
     readonly GraphicsDeviceManager graphics;
     readonly Rules baseRules = Rules.Load();
     readonly BoardCatalog boards = BoardCatalog.Standard;
+    readonly LoadoutCatalog loadouts = LoadoutCatalog.Standard;
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
@@ -28,6 +29,7 @@ sealed class City : Game
     static readonly string ProfilePath = Path.Combine(Path.GetDirectoryName(SavePath)!, "cities.json");
     int seed, cityIndex;
     bool choosingBoard;
+    int setupPage, boardIndex, figureIndex, dieIndex, choice, prototypeSide, moldSide = -1;
     bool choosingCity = true, profileDirty;
     Run run;
     KeyboardState previous;
@@ -85,6 +87,11 @@ sealed class City : Game
                 notice = "";
                 if (key == Keys.Escape && !showingCatalog) Exit();
                 else if (!Act(key)) notice = "Aktion nicht moeglich";
+                else if (!choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
+                {
+                    profileDirty |= progress.RecordAchievements(run);
+                    StoreProfile();
+                }
                 break;
             }
         }
@@ -107,6 +114,11 @@ sealed class City : Game
     void RecordVictory()
     {
         profileDirty |= progress.RecordVictory(cityIndex, run);
+        StoreProfile();
+    }
+
+    void StoreProfile()
+    {
         if (!profileDirty) return;
         try
         {
@@ -135,21 +147,30 @@ sealed class City : Game
                 using var file = File.OpenRead(SavePath);
                 using var copy = new MemoryStream();
                 file.CopyTo(copy);
-                string rulesId = Stonko.Run.SavedRulesId(copy);
+                var config = Stonko.Run.SavedConfiguration(copy);
+                if ((uint)config.Board > boards.Boards.Length || (uint)config.Figure > loadouts.Figures.Length
+                    || (uint)config.Die > loadouts.Dice.Length || (config.Figure == 0) != (config.Die == 0)
+                    || config.Figure > 0 && config.Board == 0)
+                    throw new InvalidDataException("Unbekannte Ausstattung.");
                 for (int index = 0; progress.Available(index); index++)
                 for (int board = -1; board < boards.Boards.Length; board++)
                 {
+                    if (config.Board > 0 && board != config.Board - 1) continue;
                     var candidate = Configuration(index, board);
-                    if (!Stonko.Run.MatchesRules(candidate, rulesId))
+                    if (config.Figure > 0) candidate = loadouts.Apply(candidate, config.Figure - 1, config.Die - 1);
+                    if (!Stonko.Run.MatchesRules(candidate, config.RulesId))
                     {
                         candidate = Configuration(index, board, legacyShop: true);
-                        if (!Stonko.Run.MatchesRules(candidate, rulesId)) continue;
+                        if (!Stonko.Run.MatchesRules(candidate, config.RulesId)) continue;
                     }
                     copy.Position = 0;
                     run = Stonko.Run.Load(candidate, copy, out seed);
                     cityIndex = index;
                     rules = candidate;
                     choosingCity = choosingBoard = false;
+                    setupPage = 0;
+                    streetChoice = 0;
+                    moldSide = -1;
                     notice = "Spielstand geladen";
                     RecordVictory();
                     return true;
@@ -173,7 +194,7 @@ sealed class City : Game
     }
 
     bool BoardAvailable(int index) => (uint)index < boards.Boards.Length
-        && index <= progress.Cleared + (progress.Cleared == CityProgress.Cities.Count ? 1 : 0);
+        && progress.Unlocked(RewardCategory.Board, index);
 
     bool Act(Keys key)
     {
@@ -203,16 +224,31 @@ sealed class City : Game
             }
             int index = (int)key - (int)Keys.D1;
             if (!BoardAvailable(index)) return false;
-            rules = Configuration(cityIndex, index);
-            run = new(rules, seed);
-            streetChoice = 0;
+            boardIndex = index;
+            choice = 0;
+            setupPage = 1;
             choosingBoard = false;
             return true;
         }
+        if (setupPage != 0) return ChooseLoadout(key);
         if (key == Keys.F6) return SaveOrLoad(true);
         int n = (int)key - (int)Keys.D1;
         if (run.State is Phase.Won or Phase.Lost)
         {
+            if (run.State == Phase.Won && (uint)n < 3 && progress.CanClaim((RewardCategory)n))
+            {
+                int reward = progress.Claim((RewardCategory)n);
+                profileDirty = true;
+                StoreProfile();
+                notice = n switch
+                {
+                    0 => boards.Boards[reward].Name,
+                    1 => loadouts.Figures[reward].Name,
+                    _ => loadouts.Dice[reward].Name
+                };
+                return true;
+            }
+            if (run.State == Phase.Won && progress.Pending > 0) return false;
             if (key == Keys.M)
             {
                 choosingCity = true;
@@ -229,6 +265,13 @@ sealed class City : Game
             streetChoice = 0;
             return true;
         }
+        if (rules.Figure == 9 && key is (Keys.PageDown or Keys.PageUp))
+        {
+            prototypeSide = (prototypeSide + (key == Keys.PageDown ? 1 : 5)) % 6;
+            return true;
+        }
+        if (rules.Figure == 9 && key is (Keys.OemPlus or Keys.OemMinus))
+            return run.SchedulePrototype(prototypeSide, key == Keys.OemPlus ? 1 : -1);
         if (run.State == Phase.Shop)
         {
             if (key == Keys.Enter) { run.Leave(); return true; }
@@ -245,13 +288,41 @@ sealed class City : Game
             }
             if (key == Keys.F8) return run.UpgradeSite(5 + siteChoice * 5);
             if (key == Keys.R) return run.Refresh();
-            if (key >= Keys.F1 && key <= Keys.F5) return run.Drop(key - Keys.F1);
+            if (key >= Keys.F1 && key <= Keys.F5)
+                return IsShift ? run.Refine(key - Keys.F1) : run.Drop(key - Keys.F1);
+            if (IsShift && (uint)n < 9) return run.SwapFigureOffer(n);
             return run.Buy(n);
         }
+        if (run.CanChooseDieUpgrade) return n is 0 or 1 && run.UpgradeDie(n + 1);
+        if (rules.Die == 8 && run.NeedsDieSetup && (uint)n < 6) return run.AnnounceFace(n + 1);
+        if (rules.Die == 7 && key == Keys.G) { moldSide = -2; return true; }
+        if (moldSide != -1 && (uint)n < 6)
+        {
+            if (moldSide == -2) { moldSide = n; return true; }
+            int side = moldSide;
+            moldSide = -1;
+            return run.SetMold(side, n + 1);
+        }
         if (key == Keys.Tab)
-            return run.PendingFace == 0 ? run.PreviewCampusRoll() : run.RerollCampus();
+            return run.PendingFace == 0 ? run.PreviewDie() : run.RerollCampus();
+        if (key == Keys.D) return run.UseDiePerk();
+        if (key == Keys.Q) return run.BuyViaSideDoor(run.Position - 1);
+        if (key == Keys.E) return run.BuyViaSideDoor(run.Position + 1);
+        if (key == Keys.T && rules.Figure == 3) return run.ToggleCourier(streetChoice);
+        if (key == Keys.T && rules.Figure == 6) return run.StopAtSite(siteChoice * 5 + 5);
+        if (rules.Figure == 6 && key is Keys.PageDown or Keys.PageUp)
+        {
+            siteChoice = (siteChoice + (key == Keys.PageDown ? 1 : 2)) % 3;
+            return true;
+        }
+        if (key is Keys.OemPlus or Keys.OemMinus)
+        {
+            int change = key == Keys.OemPlus ? 1 : -1;
+            return run.ShiftByFigure(change);
+        }
         if (key == Keys.Space)
         {
+            if (run.NeedsDieSetup) return false;
             int ante = run.Ante;
             run.Roll();
             if (run.State == Phase.Won) RecordVictory();
@@ -274,6 +345,67 @@ sealed class City : Game
         if (key >= Keys.F1 && key <= Keys.F3)
             return run.Use(key - Keys.F1, streetChoice == 0 ? run.Position : streetChoice);
         return rules.Map[run.Position] < 0 && run.Build(n);
+    }
+
+    bool IsShift => Keyboard.GetState().IsKeyDown(Keys.LeftShift) || Keyboard.GetState().IsKeyDown(Keys.RightShift);
+
+    bool ChooseLoadout(Keys key)
+    {
+        if (key == Keys.Back)
+        {
+            if (--setupPage == 0) choosingBoard = true;
+            choice = 0;
+            return true;
+        }
+        int count = setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length;
+        if (key is Keys.Left or Keys.Up or Keys.Right or Keys.Down)
+        {
+            int step = key is Keys.Right or Keys.Down ? 1 : -1;
+            choice = (choice + count + step) % count;
+            return true;
+        }
+        if (key != Keys.Enter || !progress.Unlocked(setupPage == 1 ? RewardCategory.Figure : RewardCategory.Die, choice))
+            return false;
+        if (setupPage == 1)
+        {
+            figureIndex = choice;
+            setupPage++;
+            choice = 0;
+        }
+        else
+        {
+            dieIndex = choice;
+            rules = loadouts.Apply(Configuration(cityIndex, boardIndex), figureIndex, dieIndex);
+            run = new(rules, seed);
+            streetChoice = siteChoice = prototypeSide = 0;
+            moldSide = -1;
+            setupPage = 0;
+        }
+        return true;
+    }
+
+    void DrawLoadout()
+    {
+        bool figures = setupPage == 1;
+        int count = figures ? loadouts.Figures.Length : loadouts.Dice.Length;
+        Label(24, 130, figures ? "Figur waehlen" : "Wuerfel waehlen", mint, 4);
+        for (int i = 0; i < count; i++)
+        {
+            int x = 24 + i / 6 * 565, y = 210 + i % 6 * 46;
+            bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
+            string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
+            Label(x, y, $"{(i == choice ? ">" : " ")} {name}{(open ? "" : "  /  GESPERRT")}",
+                i == choice ? mint : open ? white : gray);
+        }
+        if (figures) Label(24, 510, loadouts.Figures[choice].Description, white, 1);
+        else
+        {
+            var die = loadouts.Dice[choice];
+            Label(24, 501, $"Seiten {string.Join(" ", die.Faces)}  {die.Description}", white, 1);
+            Label(24, 528, die.UpgradeA, white, 1);
+            Label(24, 555, die.UpgradeB, white, 1);
+        }
+        Label(24, 626, "[PFEILE] Auswahl   [ENTER] Bestaetigen   [BACKSPACE] Zurueck", gray);
     }
 
     void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
@@ -327,6 +459,12 @@ sealed class City : Game
             batch.End();
             return;
         }
+        if (setupPage != 0)
+        {
+            DrawLoadout();
+            batch.End();
+            return;
+        }
         Label(260, 32, run.Endless ? $"ENDLESS {run.Ante}" : $"ANTE {run.Ante}/7", white, 3);
         Label(480, 32, run.Round == 3 ? "BOSS" : $"EQUIP {run.Round}/2", gold, 3);
         Label(852, 26, $"${run.Money}", mint, 4);
@@ -359,7 +497,7 @@ sealed class City : Game
     {
         Label(24, 112, "Katalog", white, 4);
         for (int i = 0; i < catalog.Length; i++)
-            Label(24 + 164 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
+            Label(24 + 126 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
 
         var entries = catalog[catalogSection].Entries;
         int first = catalogPage * CatalogPageSize;
@@ -410,13 +548,42 @@ sealed class City : Game
             Label(166, 324, $"Bossgewinn {run.Profit} / {run.Target}", white);
             if (run.State == Phase.Won) Label(166, 370, "[ENTER] Endless spielen", mint);
             Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
+            if (progress.Pending > 0 && run.State == Phase.Won)
+                Label(166, 450, $"Praemie  {(progress.CanClaim(RewardCategory.Board) ? "[1] Brett  " : "")}" +
+                    $"{(progress.CanClaim(RewardCategory.Figure) ? "[2] Figur  " : "")}" +
+                    (progress.CanClaim(RewardCategory.Die) ? "[3] Wuerfel" : ""), gold);
+            return;
+        }
+        if (run.CanChooseDieUpgrade)
+        {
+            var die = loadouts.Dice[rules.Die - 1];
+            Label(160, 232, "Wuerfelupgrade waehlen", mint, 3);
+            Label(160, 290, $"[1] {die.UpgradeA}", white, 1);
+            Label(160, 329, $"[2] {die.UpgradeB}", white, 1);
             return;
         }
         Label(160, 210, $"Wurf {run.LastRoll}    +{run.LastIncome}    {run.Next}", gray);
-        if (run.CanUseCampus || run.PendingFace > 0)
+        if (rules.Die == 8 && run.NeedsDieSetup)
+            Label(160, 238, "[1-6] Auftragszahl waehlen", gold);
+        else if (rules.Die == 7 && (moldSide != -1 || run.NeedsDieSetup))
+            Label(160, 238, moldSide == -2 ? "[1-6] Seite waehlen" : moldSide >= 0
+                ? "[1-6] Neuen Wert waehlen" : "[G] Seite umformen", gold);
+        else if (run.CanUseCampus || run.PendingFace > 0)
             Label(160, 238, run.PendingFace == 0 ? "[TAB] Campus-Wurf zeigen" :
                 $"Vorschau {run.PendingFace}   {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}", mint);
         else if (run.Direction < 0) Label(160, 238, "Richtung 19 bis 1", mint);
+        if (rules.Die > 0)
+            Label(160, 430, $"{loadouts.Dice[rules.Die - 1].Name}   [TAB] Vorschau   [D] Wuerfelperk" +
+                (rules.Die == 6 && run.DieUpgrade == 2 ? "   [Q/E] Nachbar kaufen" : rules.Die == 7 ? "   [G] Form" : ""), gray, 1);
+        if (rules.Figure > 0)
+            Label(160, 447, $"{loadouts.Figures[rules.Figure - 1].Name}   " + (rules.Figure switch
+            {
+                3 => "[T] Ziel markieren",
+                6 => $"[BILD] Anlage {5 + siteChoice * 5}   [T] Halt",
+                9 => $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp",
+                11 => "[+/-] Weg aendern",
+                _ => ""
+            }), gray, 1);
         Label(160, 270, "[LEER] Wuerfeln", white, 3);
         if (rules.CatalogShop)
         {
@@ -463,7 +630,9 @@ sealed class City : Game
             Label(675, y + 6, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
             Label(34, y + 27, item.Hint, color, 1);
         }
-        Label(24, 620, "[F1-F5] Lizenz ablegen ohne Erstattung", gray);
+        Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln $70", gray);
+        if (rules.Figure == 4) Label(24, 635, "[SHIFT+1-9] Angebot tauschen", mint, 1);
+        if (rules.Figure == 9) Label(24, 635, $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp", mint, 1);
         int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
         if (type > 0 || run.SiteType(5) > 0 || run.SiteType(10) > 0 || run.SiteType(15) > 0)
             Label(24, 650, type == 0 ? "[F7] Anlage waehlen" : run.SiteUpgraded(tile)

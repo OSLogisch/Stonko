@@ -22,7 +22,15 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         new("Strassen", BoardCatalog.Standard.Streets.Select((street, index) =>
             new CatalogEntry($"S{index + 1:00} {street.Name}", street.Description)).ToArray()),
         new("Bretter", BoardCatalog.Standard.Boards.Select((board, index) =>
-            new CatalogEntry($"B{index + 1:00} {board.Name}", board.Description)).ToArray())
+            new CatalogEntry($"B{index + 1:00} {board.Name}", board.Description)).ToArray()),
+        new("Figuren", LoadoutCatalog.Standard.Figures.Select((figure, index) =>
+            new CatalogEntry($"F{index + 1:00} {figure.Name}", figure.Description)).ToArray()),
+        new("Wuerfel", LoadoutCatalog.Standard.Dice.SelectMany((die, index) => new[]
+        {
+            new CatalogEntry($"W{index + 1:00} {die.Name}", $"Seiten {string.Join(" ", die.Faces)}  {die.Description}"),
+            new CatalogEntry($"W{index + 1:00} A", die.UpgradeA),
+            new CatalogEntry($"W{index + 1:00} B", die.UpgradeB)
+        }).ToArray())
     ];
 
     static string SiteUpgrade(int type) => type switch

@@ -11,19 +11,24 @@ public sealed partial class Run
         int Version, string RulesId, int Seed, int RandomDraws, Phase State,
         bool Endless, int Money, int Profit, int Position, int Ante, int Round,
         int LastRoll, int LastIncome, int FixedRoll, int Extra, int[] Levels,
-        bool[] Sold, int[] Licenses, int[] Bag, BoardState? BoardState);
+        bool[] Sold, int[] Licenses, int[] Bag, BoardState? BoardState, int Board, int Figure, int Die);
 
     static string RulesId(Rules rules) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)));
 
     public static bool MatchesRules(Rules rules, string id) => RulesId(rules) == id;
 
-    public static string SavedRulesId(Stream source)
+    public static (string RulesId, int Board, int Figure, int Die) SavedConfiguration(Stream source)
     {
         using var document = JsonDocument.Parse(source);
-        if (!document.RootElement.TryGetProperty("RulesId", out var id) || id.ValueKind != JsonValueKind.String)
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("RulesId", out var id)
+            || id.ValueKind != JsonValueKind.String)
             throw new InvalidDataException("Spielregeln fehlen.");
-        return id.GetString()!;
+        return (id.GetString()!, Choice("Board"), Choice("Figure"), Choice("Die"));
+
+        int Choice(string name) => root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int choice)
+            ? choice : 0;
     }
 
     public void Save(Stream destination)
@@ -32,7 +37,7 @@ public sealed partial class Run
             SaveVersion, RulesId(rules), seed, randomDraws, State, Endless, Money,
             Profit, Position, Ante, Round, LastRoll, LastIncome, fixedRoll, extra,
             levels, sold, licenses.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(),
-            bag.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(), boardState));
+            bag.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(), boardState, rules.Board, rules.Figure, rules.Die));
     }
 
     public static Run Load(Rules rules, Stream source, out int seed)
@@ -47,6 +52,8 @@ public sealed partial class Run
             || (save.BoardState is null) != (rules.Streets is null)
             || (save.BoardState is { } board && (board.Flat?.Length != rules.Map.Length
                 || board.ArticlePercent?.Length != rules.Map.Length || board.ArticleTransit?.Length != rules.Map.Length
+                || board.FacesOverride is { } faces && (faces.Length != rules.Faces.Length || faces.Any(face => face < 1 || face > 6))
+                || board.DieUpgrade is < 0 or > 2 || board.RefinedCodes is null
                 || board.Amplifiers is < 0 or > 3
                 || board.Offers is null
                 || (rules.CatalogShop && (board.Offers.Length is not (0 or 8 or 9)

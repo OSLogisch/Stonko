@@ -39,6 +39,7 @@ public sealed partial class Run
         }
         foreach (var license in licenses)
         {
+            long previousRent = rent;
             switch (license.Code)
             {
                 case "L01": rent += 2 * OwnedCount(); break;
@@ -49,7 +50,7 @@ public sealed partial class Run
                 case "L09" when level == 1: factors[count++] = 240; break;
                 case "L10" when level == 3: factors[count++] = 175; break;
                 case "L11": percent += 12 * DistrictCount(); break;
-                case "L15" when landing && LastRoll <= 3: percent += 60; break;
+                case "L15" when landing && board.RolledMove && LastRoll <= 3: percent += 60; break;
                 case "L21": percent += 20 * SiteTypes(); break;
                 case "L22":
                     if (SiteType(tile - 1) == 1) rent += 35;
@@ -64,6 +65,8 @@ public sealed partial class Run
                     foreach (var item in licenses) rarityMask |= 1 << RarityIndex(item.Rarity);
                     percent += 20 * System.Numerics.BitOperations.PopCount((uint)rarityMask);
                     break;
+                case "L51" when Refined(license): rent += 8; break;
+                case "L54" when level > 1 && Refined(license): rent += 8; break;
                 case "L56":
                     if (OwnsStreet(tile - 1) && levels[tile - 1] == 3)
                         rent += 4 * rules.Districts[rules.Map[tile - 1] - 1].Rent * 40 / 100;
@@ -84,6 +87,7 @@ public sealed partial class Run
                     break;
                 case "L94" when level is 1 or 3: percent += 12 * CountStreets(level == 1 ? 3 : 1); break;
             }
+            if (rent > previousRent && Refined(license)) rent += 8;
         }
         return count;
     }
@@ -91,8 +95,10 @@ public sealed partial class Run
     int LicensePrice(int tile, int price)
     {
         var board = boardState!;
+        if (levels[tile] == 0 && rules.Figure == 1 && !board.FounderUsed) return 0;
         if (levels[tile] == 0 && !board.BoughtStreet && Has("L32")) price -= 24;
         if (levels[tile] > 0 && !board.Built && Has("L06")) price -= 30;
+        if (levels[tile] > 0 && rules.Figure == 2 && !board.FirstAnteBuild) price /= 2;
         return Math.Max(0, price);
     }
 
@@ -105,7 +111,14 @@ public sealed partial class Run
             return;
         }
         if (!board.Built && Has("L07")) Earn(45);
-        if (levels[tile] != 2 || board.BuiltHouse) return;
+        if (levels[tile] != 2) return;
+        int mask = 1 << tile;
+        if (rules.Figure == 12 && (board.RenovatedTiles & mask) == 0)
+        {
+            board.RenovatedTiles |= mask;
+            Earn(25);
+        }
+        if (board.BuiltHouse) return;
         board.BuiltHouse = true;
         if (Has("L59")) Earn(RentPayment(tile, 50));
     }
@@ -138,25 +151,31 @@ public sealed partial class Run
     void LicenseLanded(int tile, int rent)
     {
         var board = boardState!;
+        int district = 1 << rules.Map[tile];
+        if (rules.Figure == 5 && (board.FigureDistricts & district) == 0)
+        {
+            board.FigureDistricts |= district;
+            Earn(10 * DistrictCount());
+        }
         if (rent <= 0) return;
         board.Amplifiers = 0;
         if (board.MirrorTile == tile) board.MirrorFlat = 0;
     }
 
-    int LicenseTransit(int tile, int share)
+    int LicenseTransit(int tile, int share, bool rolled)
     {
         var board = boardState!;
         if (OwnsSite(tile))
         {
             if (Has("L27")) Earn(25);
-            if (LastRoll >= 4 && Has("L16")) Earn(30);
+            if (rolled && LastRoll >= 4 && Has("L16")) Earn(30);
         }
         if (!OwnsStreet(tile)) return share;
         if (board.PassedCount++ % 3 == 2 && Has("L13")) Earn(30);
         if (Has("L23") && (Complete(6) || rules.Districts[rules.Map[tile] - 1].Commercial))
             Earn(12 * CountSites(2));
         if (Has("L28") && SiteTypes() == 3) share += 50;
-        if (Has("L66") && tile % 2 == 1 && LastRoll % 2 == 0) share += 55;
+        if (rolled && Has("L66") && tile % 2 == 1 && LastRoll % 2 == 0) share += 55;
         if (Has("L88") && levels[tile] == 2) share += 25;
         if (Has("L97")) share += 100;
         return share + board.ArticleTransit[tile];

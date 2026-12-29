@@ -53,6 +53,11 @@ public record Rules(int Capital, int Step, int[] Faces, int[] Targets, string[] 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool CatalogShop { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Figure { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Die { get; init; }
+
     public static Rules Load() => JsonSerializer.Deserialize<Rules>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "rules.json")),
         new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } })!;
@@ -115,6 +120,7 @@ public sealed partial class Run(Rules rules, int seed)
         Span<int> factors = stackalloc int[32];
         int count = StreetRent(i, landing, ref rent, ref percent, factors);
         count += LicenseRent(i, landing, ref rent, ref percent, factors[count..]);
+        if (landing) count += DieRent(i, ref rent, factors[count..]);
         return modifiers.RentPayment(context, rent, percent, share, factors[..count]);
     }
 
@@ -126,6 +132,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public int SitePrice(int site) => Math.Max(0, rules.Sites[site].Cost
         - (rules.Board == 2 ? 15 : 0)
+        - (site == 1 && rules.Figure == 7 && boardState?.FirstHarbor == false ? 40 : 0)
         - (site == 1 && boardState?.HarborDiscount == true ? 30 : 0));
     bool Pay(int price)
     {
@@ -143,22 +150,32 @@ public sealed partial class Run(Rules rules, int seed)
             if (levels[Position] != 0 || (uint)site >= rules.Sites.Length || !Pay(SitePrice(site))) return false;
             levels[Position] = site + 1;
             modifiers.Add(rules.Sites[site]);
-            if (boardState is { } board && site == 1) board.HarborDiscount = false;
+            if (boardState is { } board)
+            {
+                if (site == 1)
+                {
+                    board.HarborDiscount = false;
+                    board.FirstHarbor = true;
+                }
+                board.FirstAnteBuild = true;
+            }
         }
         else
         {
             if (levels[Position] >= rules.Levels.Length || !Pay(Price(Position))) return false;
-            if (levels[Position]++ == 0)
-            {
-                holdings[id - 1]++;
-            }
-            if (boardState is not null)
-            {
-                LicenseBuilt(Position);
-                StreetBuilt(Position);
-            }
+            AcquireStreet(Position);
         }
         return true;
+    }
+
+    void AcquireStreet(int tile)
+    {
+        if (levels[tile]++ == 0) holdings[rules.Map[tile] - 1]++;
+        if (boardState is null) return;
+        LicenseBuilt(tile);
+        StreetBuilt(tile);
+        if (levels[tile] == 1) boardState.FounderUsed = true;
+        else boardState.FirstAnteBuild = true;
     }
 
     public bool Available(int i) => State == Phase.Shop && Offer(i) is { } item &&
@@ -191,7 +208,11 @@ public sealed partial class Run(Rules rules, int seed)
         var item = licenses[i];
         modifiers.Remove(item);
         licenses.RemoveAt(i);
-        if (item.Code == "L34" && boardState is { } board) board.WonWithGrowth = 0;
+        if (boardState is { } board)
+        {
+            if (item.Code == "L34") board.WonWithGrowth = 0;
+            if (Refined(item)) board.RefinedCodes = board.RefinedCodes.Where(code => item.Code != code).ToArray();
+        }
         return true;
     }
 
@@ -235,26 +256,58 @@ public sealed partial class Run(Rules rules, int seed)
 
     public void Roll()
     {
-        if (State != Phase.Play) return;
+        if (State != Phase.Play || CanChooseDieUpgrade || NeedsDieSetup) return;
         int before = Money;
         LastRoll = fixedRoll > 0 ? fixedRoll : boardState?.PendingFace is int face and > 0 ? face : DrawFace();
+        int distance = Math.Max(1, LastRoll + extra);
+        fixedRoll = extra = 0;
         if (boardState is { } board)
         {
+            if (board.FigureStop > 0)
+            {
+                int origin = Position == 0 && Direction < 0 ? levels.Length : Position;
+                int stop = (board.FigureStop - origin) * Direction;
+                if (stop >= 1 && stop <= distance)
+                {
+                    distance = stop;
+                    board.FigureActionUsed = true;
+                    board.FigureArrival = board.FigureStop;
+                }
+            }
+            distance = Math.Max(1, distance + board.FigureDistance);
+            board.FigureDistance = 0;
+            board.FigureStop = 0;
             board.PendingFace = 0;
             board.WheelArticle = false;
-            board.LastLandingTile = board.LastLandingRent = 0;
+            DieRolled();
             LicenseRolled();
             board.Faces |= 1 << LastRoll;
-            board.PassedStreets = board.PassedSites = 0;
             if (LastRoll == 6 && Complete(12)) Earn(35);
         }
         LoadDirectFlight(LastRoll);
+        Move(distance, true);
+        LastIncome = Money - before;
+        if (boardState is { } played)
+            played.ExtraLanding = rules.Die == 2 && DieUpgrade == 2 && Position != 0 && LastRoll == 3;
+    }
+
+    void Move(int distance, bool rolled)
+    {
+        int before = Money;
+        if (boardState is { } board)
+        {
+            board.RolledMove = rolled;
+            board.LastLandingTile = board.LastLandingRent = 0;
+            board.PassedStreets = board.PassedSites = 0;
+        }
         int start = Position == 0 && Direction < 0 ? levels.Length : Position;
-        int end = Math.Clamp(start + Direction * Math.Max(1, LastRoll + extra), 0, levels.Length);
-        fixedRoll = extra = 0;
+        int end = Math.Clamp(start + Direction * distance, 0, levels.Length);
         for (int tile = start + Direction; tile != end + Direction; tile += Direction)
             Earn(rules.Step + Bonus(Effect.Step, tile % levels.Length));
-        LicenseStepped(Math.Abs(end - start));
+        int steps = Math.Abs(end - start);
+        if (rolled && rules.Figure == 8 && LastRoll >= 5)
+            Earn(steps * (CountSites(3) > 0 ? 6 : 3));
+        LicenseStepped(steps);
 
         for (int tile = start + Direction; tile != end; tile += Direction)
         {
@@ -262,7 +315,8 @@ public sealed partial class Run(Rules rules, int seed)
             if (boardState is not null)
             {
                 share = StreetTransit(tile, share);
-                share = LicenseTransit(tile, share);
+                share = LicenseTransit(tile, share, rolled);
+                share = DieTransit(tile, share);
             }
             Earn(RentPayment(tile, share));
         }
@@ -280,6 +334,7 @@ public sealed partial class Run(Rules rules, int seed)
         else
         {
             Position = end;
+            if (rules.Figure == 6 && boardState?.FigureArrival == end && SiteType(end) == 1) Earn(30);
             LicenseArrived(end);
             if (levels[end] > 0 && rules.Map[end] > 0)
             {
@@ -288,18 +343,24 @@ public sealed partial class Run(Rules rules, int seed)
                 Earn(rent);
                 if (boardState is not null)
                 {
+                    DieLanded(end, rent);
                     LicenseLanded(end, rent);
                     StreetLanded(end, rent, cashBefore);
                 }
             }
         }
         LastIncome = Money - before;
-        if (boardState is { } completed) completed.Rerolled = false;
+        if (boardState is { } completed)
+        {
+            completed.Rerolled = false;
+            completed.FigureArrival = 0;
+        }
     }
 
     int DrawFace()
     {
-        return rules.Faces[DrawIndex(rules.Faces.Length)];
+        var faces = CurrentFaces;
+        return faces[DrawIndex(faces.Count)];
     }
 
     void Finish()
@@ -313,6 +374,7 @@ public sealed partial class Run(Rules rules, int seed)
                 board.Shops++;
                 board.ShopPurchased = false;
                 board.BoughtArticle = false;
+                board.RefinedThisShop = board.FigureOfferUsed = false;
                 OpenShop();
             }
         }
@@ -321,6 +383,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             if (boardState is { } board)
             {
+                if (Profit >= 3L * Target) board.TripleTarget = true;
                 if (Has("L34")) board.WonWithGrowth++;
                 for (int i = 1; i < levels.Length; i++)
                     if (levels[i] > 0 && StreetId(i) == 40) board.Flat[i] += 10;
@@ -336,7 +399,7 @@ public sealed partial class Run(Rules rules, int seed)
         Round = 1;
         Profit = 0;
         State = Phase.Play;
-        if (boardState is { } board) board.BasarActive = false;
+        if (boardState is { } board) board.BasarActive = board.FirstAnteBuild = false;
         StartBoardRound();
     }
 }

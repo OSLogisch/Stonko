@@ -1,0 +1,190 @@
+{
+  "Figures": [
+    {
+      "Name": "Gründer",
+      "Appearance": "Aktentasche",
+      "Description": "Eröffnungsangebot. Die erste Straße des Runs ist kostenlos.",
+      "Starter": "Standard + Schlüsselbund"
+    },
+    {
+      "Name": "Architektin",
+      "Appearance": "Planrolle",
+      "Description": "Fertighaus. Der erste Bau je Ante kostet die Hälfte.",
+      "Starter": "Kurzstrecke + Reinvestition"
+    },
+    {
+      "Name": "Kurier",
+      "Appearance": "Fahrradtasche",
+      "Description": "Hauslieferung. Markiere bis zu zwei eigene Straßen für 40 % Überfahrtsmiete.",
+      "Starter": "Express + Wegerecht"
+    },
+    {
+      "Name": "Händlerin",
+      "Appearance": "Kassenbuch",
+      "Description": "Hinterzimmer. Einmal pro Shop ein Angebot kostenlos gegen eines derselben Art austauschen. Der erste Artikel kostet 10 weniger.",
+      "Starter": "Standard + Treuepunkte"
+    },
+    {
+      "Name": "Verwalter",
+      "Appearance": "Schlüsselring",
+      "Description": "Mietermix. Bei der ersten eigenen Landung je Bezirk und Runde +10 Kasse pro eigenem Bezirk.",
+      "Starter": "Seitenschritt + Mischnutzung"
+    },
+    {
+      "Name": "Lokführerin",
+      "Appearance": "Dienstmütze",
+      "Description": "Sonderhalt. Einmal pro Runde auf einem Bauplatz des Wegs anhalten. Auf einem eigenen Bahnhof zusätzlich 30 Kasse.",
+      "Starter": "Express + Gleisanschluss"
+    },
+    {
+      "Name": "Hafenmeister",
+      "Appearance": "Anker am Revers",
+      "Description": "Zollfrei. Erster Hafen kostet 40 weniger. Jede eigene Straßenüberfahrt zahlt zusätzlich 5 % je Hafen.",
+      "Starter": "Express + Frachtbrief"
+    },
+    {
+      "Name": "Pilotin",
+      "Appearance": "Fliegerbrille",
+      "Description": "Reiseflughöhe. Bei 5 oder 6 pro tatsächlichem Schritt +3 Kasse, mit Flughafen +6 statt +3.",
+      "Starter": "Kontrast + Luftfracht"
+    },
+    {
+      "Name": "Tüftler",
+      "Appearance": "Werkzeugkoffer",
+      "Description": "Prototyp. Die erste Veredelung des Runs ist gratis. Einmal pro Ante eine Würfelseite für die nächste Runde um ±1 ändern, innerhalb 1–6.",
+      "Starter": "Formwandler + Gleichlauf"
+    },
+    {
+      "Name": "Buchhalterin",
+      "Appearance": "Rechenmaschine",
+      "Description": "Zinsstaffel. Pro volle 50 Startguthaben zu Rundenbeginn +6 Miete für diese Runde, maximal +36.",
+      "Starter": "Standard + Sparbrief"
+    },
+    {
+      "Name": "Freigeist",
+      "Appearance": "Rollschuhe",
+      "Description": "Bordsteinkante. Einmal je Runde nach dem Wurf ±1 Schritt, mindestens 1.",
+      "Starter": "Doppeltakt + Präzisionspass"
+    },
+    {
+      "Name": "Saniererin",
+      "Appearance": "Farbrolle",
+      "Description": "Altbauliebe. Unbebaute Straßen erhalten +14 Miete. Beim ersten Hausbau je Straße 25 Kasse.",
+      "Starter": "Kurzstrecke + Denkmalschutz"
+    }
+  ],
+  "Dice": [
+    {
+      "Name": "Standard",
+      "Faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "Description": "Ø 3,5 · Freie Fahrt ohne Sonderregel.",
+      "UpgradeA": "Tempomat – einmal eine 3 wählen.",
+      "UpgradeB": "Trinkgeld – jedes erstmals gewürfelte Ergebnis der Runde gibt 8 Kasse."
+    },
+    {
+      "Name": "Kurzstrecke",
+      "Faces": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3
+      ],
+      "Description": "Ø 2 · Viele Kaufchancen. Landemieten ×0,75 als Ausgleich.",
+      "UpgradeA": "Hausbesuch – bei Häusern entfällt der Abschlag.",
+      "UpgradeB": "Bremsprobe – nach einer 3 einmal eine zusätzliche Landung 1 Feld voraus."
+    },
+    {
+      "Name": "Express",
+      "Faces": [
+        4,
+        4,
+        5,
+        5,
+        6,
+        6
+      ],
+      "Description": "Ø 5 · Lange Wege. +10 Prozentpunkte auf schon bezahlte Überfahrtsanteile.",
+      "UpgradeA": "Schnellzug – einmal eine 6 wählen.",
+      "UpgradeB": "Panoramafenster – erste eigene Überfahrt der Runde zahlt 50 Prozentpunkte extra."
+    },
+    {
+      "Name": "Kontrast",
+      "Faces": [
+        1,
+        1,
+        2,
+        5,
+        6,
+        6
+      ],
+      "Description": "Ø 3,5 · Bei Wechsel zwischen niedrig und hoch +10 Kasse.",
+      "UpgradeA": "Pendel – einmal den Wurf auf 7 minus Augenwert drehen.",
+      "UpgradeB": "Spitze – nach 1 direkt gefolgt von 6 oder umgekehrt +40 Kasse."
+    },
+    {
+      "Name": "Doppeltakt",
+      "Faces": [
+        2,
+        2,
+        4,
+        4,
+        6,
+        6
+      ],
+      "Description": "Ø 4 · Gerade Ziele. Erste gerade eigene Landung je Runde +20 Miete.",
+      "UpgradeA": "Spurwechsel – einmal einen Schritt kürzer ziehen.",
+      "UpgradeB": "Durchmarsch – ungerade eigene Straßen zahlen 15 % bei Überfahrt."
+    },
+    {
+      "Name": "Seitenschritt",
+      "Faces": [
+        1,
+        1,
+        3,
+        3,
+        5,
+        5
+      ],
+      "Description": "Ø 3 · Wechselt bei jedem normalen Zug die Feldparität.",
+      "UpgradeA": "Zickzack – jede zweite eigene Landung der Runde ×1,5.",
+      "UpgradeB": "Seitentür – einmal beim Kauf die direkte Nachbarstraße stattdessen kaufen."
+    },
+    {
+      "Name": "Formwandler",
+      "Faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "Description": "Ø 3,5 vor Umbau · Vor jeder Runde eine Seite vorübergehend durch eine andere vorhandene Zahl ersetzen.",
+      "UpgradeA": "Gussform – eine zweite Seite ändern.",
+      "UpgradeB": "Ausschuss – einmal eine doppelt vorhandene Zahl neu würfeln."
+    },
+    {
+      "Name": "Auftragswürfel",
+      "Faces": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "Description": "Ø 3,5 · Vor Rundenstart eine Zahl ansagen. Erster Treffer bringt 35 Kasse.",
+      "UpgradeA": "Großauftrag – stattdessen ×2,5 auf die nächste Miete inklusive Trefferzug.",
+      "UpgradeB": "Abonnement – jeder Treffer bringt 25 Kasse."
+    }
+  ]
+}

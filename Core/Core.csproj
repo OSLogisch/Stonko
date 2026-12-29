@@ -4,5 +4,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-  <ItemGroup><None Update="rules.json;boards.json;shop.json" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
+  <ItemGroup><None Update="rules.json;boards.json;shop.json;loadouts.json" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
 </Project>
