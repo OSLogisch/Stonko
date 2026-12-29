@@ -46,13 +46,35 @@ for n in range(5):
  for k in range(16):
   x=k*25;y=48+(k*17+n*5)%17
   r(x,y,25,75-y,shadow)
-  if n==0:p(shadow,x,y,x+12,y-15,x+24,y)
+  if n==0:
+   p(shadow,x,y,x+12,y-10-k%3*4,x+24,y)
+   if k%5==2:
+    r(x+6,y-25,12,26,shadow);p(shadow,x+4,y-25,x+12,y-40,x+20,y-25)
+    ball(x+12,y-19,3,haze)
   if n==1:r(x+4,y-10,15,12,shadow);r(x+9,y-20,3,14,shadow)
   if n==2:ball(x+10,y,10,shadow)
   if n==3:
    for t in range(3):r(x+3*t,y-7*t,24-6*t,8,shadow)
   if n==4:p(shadow,x-4,y,x+12,y-9,x+29,y);r(x+9,y-16,6,12,shadow)
   for u in range(3):r(x+4+6*u,y+4,3,5,haze if (k+u)%3 else lit)
+ if n==1:
+  for x in [60,245]:
+   r(x,22,5,48,shadow);r(x-9,22,48,4,shadow)
+   line(shadow,x,22,x+6,12,x+36,22,w=2);r(x+28,25,2,11,shadow)
+ if n==2:
+  for x in [63,254]:
+   p(shadow,x-8,70,x,30,x+8,70)
+   for dx,dy in [(8,17),(-17,8),(-8,-17),(17,-8)]:line(shadow,x,35,x+dx,35+dy,w=4)
+ if n==3:
+  for x in [175,320]:
+   r(x,20,21,48,shadow);r(x+5,13,11,12,shadow);r(x+9,4,3,11,haze)
+   for u in range(3):r(x+3+6*u,24,3,30,lit)
+ if n==4:
+  for x in [94,338]:
+   for t in range(3):
+    y=56-t*17
+    r(x-10,y,20,18,shadow);p(shadow,x-19,y,x,y-12,x+19,y)
+    r(x-12,y,24,2,haze)
  for i in range(58):r(i*67%400,77+i*19%170,7+i%24,3,[mid,deep,water][i%3])
  for i in range(9):r(cx-23+i*17%29,75+6*i,38-3*i,3,haze)
  preview=a.copy()

@@ -101,9 +101,9 @@ sealed partial class City
         if (motion > 0) { motion--; dirty = true; }
     }
 
-    int LoadoutRows => setupPage == 1 ? 6 : 4;
+    int LoadoutRows => setupPage == 1 ? 3 : 2;
     int LoadoutHeight => 276 / LoadoutRows;
-    int LoadoutIndex(int x, int y) => (x-24)/565*LoadoutRows + (y-198)/LoadoutHeight;
+    int LoadoutIndex(int x, int y) => (x-24)/282 + 4*((y-198)/LoadoutHeight);
 
     static int OfferSlot(int x, int y) => (x-24)/264 + 3*((y-145)/135);
 
@@ -131,7 +131,8 @@ sealed partial class City
             if (screen != Screen.Game) return -1;
             if (choosingCity) return px >= 0 && px < 760 && py >= 198 && py < 348 ? (py-198)/50 : -1;
             if (choosingBoard) return py >= 202 && py < 562 ? (py-202)/72 : -1;
-            if (setupPage != 0) return px >= 24 && px < 1154 && py >= 198 && py < 474 ? LoadoutIndex(px,py) : -1;
+            if (setupPage != 0) return px >= 24 && px < 1152 && py >= 198 && py < 474 ? LoadoutIndex(px,py) : -1;
+            if (run.State == Phase.Shop && py >= 90 && py < 132 && px >= 420 && px < 830) return px < 592 ? 10 : 11;
             if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return OfferSlot(px,py);
             return -1;
         }
@@ -164,7 +165,7 @@ sealed partial class City
                 keys = new((Keys)((int)Keys.D1 + (y-198)/50));
             else if (choosingBoard && y >= 202 && y < 562)
                 keys = new((Keys)((int)Keys.D1 + (y-202)/72));
-            else if (setupPage != 0 && y >= 198 && y < 474 && x >= 24 && x < 1154)
+            else if (setupPage != 0 && y >= 198 && y < 474 && x >= 24 && x < 1152)
             {
                 int index = LoadoutIndex(x,y);
                 if (index < (setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length))
@@ -178,6 +179,7 @@ sealed partial class City
             else if (!choosingCity && !choosingBoard && setupPage == 0 && run.State == Phase.Shop && !run.AwaitingTrade)
             {
                 if (x >= 420 && x < 592 && y >= 90 && y < 132) keys = new(Keys.Enter);
+                if (run.CanRefresh && x >= 602 && x < 832 && y >= 90 && y < 132) keys = new(Keys.R);
                 if (x >= 24 && x < 814 && y >= 145 && y < 550)
                     keys = new((Keys)((int)Keys.D1 + OfferSlot(x,y)));
             }
@@ -185,7 +187,7 @@ sealed partial class City
         if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
         int slot = y >= 570 && y < 686 && x >= 450 && x < 1020 ? (x - 450) / 114 :
             x >= 1040 && y >= 368 && y < 668 ? 5 + (y - 368) / 100 : -1;
-        if (slot != hover) { hover = slot; dirty = true; }
+        if (slot != hover) { hover = slot; pulse = animate ? 8 : 0; dirty = true; }
         if (overlay != 0 && (click || keys.IsKeyDown(Keys.Escape)))
         {
             overlay = 0; dirty = true;
@@ -320,7 +322,7 @@ sealed partial class City
         Sprite(32, 876, 32, 32, 20, 178, 1);
         Label(56, 186, $"${run.Money}", white, 3);
         Frame(8, 234, 214, 145, panel, white);
-        Label(22, 250, "Einnahmen", gold);
+        Label(22, 250, "Einnahmen", gold, 3);
         Label(22, 284, $"Zug +{run.LastIncome}", white);
         Label(22, 312, $"Runde {run.Profit}", mint);
         Box(22, 345, 184, 8, ink);
@@ -331,7 +333,7 @@ sealed partial class City
         for (int i = 0; i < 4; i++)
         {
             int x = 8 + i % 2 * 110, y = 530 + i / 2 * 90;
-            Frame(x, y, 104, 80, panel, white);
+            Frame(x, y, 104, 80, i == 1 ? blue : panel, i == 1 ? mint : blue);
             Sprite(i * 32, 844, 32, 32, x + 35, y + 7, 1);
             Label(x + 10, y + 47, HudButtons[i], white);
         }
@@ -361,7 +363,7 @@ sealed partial class City
         Frame(1036, 322, 158, 378, ink, white);
         Label(1046, 340, $"Artikel {run.Bag.Count}/3", white);
         Frame(236, 530, 788, 170, ink, white);
-        Frame(246, 542, 190, 146, panel, white);
+        Frame(246, 542, 190, 146, ruby, gold);
         Sprite(Math.Max(0, rules.Die - 1) * 32, 812, 32, 32, 292, 548, 3);
         int face = motion > 0 ? motion % 6 + 1 : run.PendingFace > 0 ? run.PendingFace : run.LastRoll;
         if (face is >= 1 and <= 6)
@@ -379,6 +381,7 @@ sealed partial class City
         {
             bool bag = i >= 5;
             int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 570;
+            if (hover == i) y -= 7 - pulse*pulse/10;
             int width = bag ? 142 : 106;
             var item = bag ? run.Bag.ElementAtOrDefault(j) : run.Licenses.ElementAtOrDefault(j);
             Color background = item?.Rarity switch

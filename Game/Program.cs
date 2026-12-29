@@ -473,7 +473,7 @@ sealed partial class City : Game
         int count = setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length;
         if (key is Keys.Left or Keys.Up or Keys.Right or Keys.Down)
         {
-            int step = key is Keys.Right or Keys.Down ? 1 : -1;
+            int step = key switch { Keys.Down => 4, Keys.Up => -4, Keys.Right => 1, _ => -1 };
             choice = (choice + count + step) % count;
             return true;
         }
@@ -504,15 +504,15 @@ sealed partial class City : Game
         Label(24, 130, figures ? "Figur wählen" : "Würfel wählen", mint, 4);
         for (int i = 0; i < count; i++)
         {
-            int x = 24 + i / LoadoutRows * 565, y = 198 + i % LoadoutRows * LoadoutHeight;
+            int x = 24 + i%4 * 282, y = 198 + i/4 * LoadoutHeight;
             bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
             string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
-            Frame(x, y, 556, LoadoutHeight-4, Over(x, y, 565, LoadoutHeight) || i == choice ? blue : panel, i == choice ? gold : ink);
-            int inset = figures ? 44 : 80;
-            if (!figures) Label(x+inset, y+40, string.Join("  ", loadouts.Dice[i].Faces), gray);
-            Sprite(i * 32, figures ? 780 : 812, 32, 32, x + 6, y + (figures ? 5 : 0), figures ? 1 : 2);
-            Label(x + inset, y+12, $"{name}{(open ? "" : "  /  GESPERRT")}",
-                i == choice ? mint : open ? white : gray);
+            bool focus = Over(x,y,282,LoadoutHeight);
+            Frame(x,y,274,LoadoutHeight-8,focus || i == choice ? blue : panel,i == choice ? gold : ink);
+            Sprite(i*32,figures ? 780 : 812,32,32,x+8,y+(figures ? 8 : 24),2);
+            Label(x+78,y+18,name,open ? white : gray,name.Length <= 15 ? 2 : 1);
+            if (!figures) Label(x+78,y+54,string.Join(" ",loadouts.Dice[i].Faces),gold);
+            Label(x+78,y+LoadoutHeight-37,open ? i == choice ? "Ausgewählt" : "Frei" : "Gesperrt",open ? mint : gray,1);
         }
         Frame(22, 480, 1156, 138, panel, blue);
         Sprite(choice*32, figures ? 780 : 812, 32, 32, 36, 498, 3);
@@ -582,7 +582,8 @@ sealed partial class City : Game
                 string status = i < progress.Cleared ? " - BESIEGT" :
                     progress.Available(i) ? "" : " - GESPERRT";
                 Frame(20, 198 + 50 * i, 740, 46, Over(0, 198 + 50*i, 760, 50) ? blue : panel, progress.Available(i) ? gold : gray);
-                Label(34, 212 + 50 * i,
+                Sprite(i*32,812,32,32,31,205+50*i,1);
+                Label(76, 210 + 50 * i,
                     $"{i + 1}  {difficulty.Name}   {difficulty.TargetPercent}% BOSSZIEL{status}",
                     progress.Available(i) ? mint : gray, 3);
             }
@@ -623,9 +624,9 @@ sealed partial class City : Game
                 bool available = BoardAvailable(i);
                 Frame(18, 200 + 72*i, 1164, 70, Over(0, 202 + 72*i, 1200, 72) ? blue : panel, available ? blue : ink);
                 Scene(24, 202 + 72 * i, 132, 66, i);
-                Label(170, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
+                Label(170, 207 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
                     available ? mint : gray, 3);
-                Paragraph(170, 239 + 72 * i, board.Description, gray, 82);
+                Paragraph(170, 231 + 72 * i, board.Description, gray, 82);
             }
             Label(24, 620, "[BACKSPACE] Staedte   [K] Katalog", gray);
             Label(24, 660, notice, gold);
@@ -870,20 +871,27 @@ sealed partial class City : Game
     void Shop()
     {
         Label(24, 98, "MARKT", gold, 3);
-        Label(420, 102, "[ENTER] Weiter", mint);
+        Frame(418,88,178,46,Over(420,90,172,42) ? blue : panel,mint);
+        Label(424, 103, "[ENTER] Weiter", white);
         if (run.AwaitingTrade)
         {
             Label(24, 165, "Wechselstube", mint, 3);
             for (int i = 0; i < run.TradeCount; i++)
             {
                 var item = run.TradeItem(i);
-                Label(24, 220 + i * 60, $"[{i + 1}] {item.Name}", gold);
-                Label(24, 244 + i * 60, item.Hint, gray, 1);
+                Frame(24,204+i*74,790,68,panel,mint);
+                Card(item,30,206+i*74,2);
+                Label(100,215+i*74,$"[{i+1}] {item.Name}",gold);
+                Hint(100,239+i*74,item.Hint,white,114);
             }
             Label(24, 450, "[BACKSPACE] Tausch abbrechen", gray);
             return;
         }
-        if (run.CanRefresh) Label(600, 102, "[R] Neu ziehen $20", mint);
+        if (run.CanRefresh)
+        {
+            Frame(602,88,230,46,Over(600,90,230,42) ? blue : panel,gold);
+            Label(610,103,"[R] Neu ziehen $20",gold);
+        }
         int first = shopPage * 9, count = Math.Min(9, run.OfferCount - first);
         for (int i = 0; i < count; i++)
         {
@@ -932,6 +940,18 @@ sealed partial class City : Game
         if (run.BossRestriction.Length > 0) Label(856, 215, run.BossRestriction, gold, 1);
         Box(856, 230, 300, 8, ink);
         Box(856, 230, (int)Math.Min(300, 300L * run.Profit / run.Target), 8, run.Round == 3 ? mint : gray);
+        if (!run.AwaitingTrade && Over(24,145,790,405))
+        {
+            int slot = OfferSlot(pointerX,pointerY) + shopPage*9;
+            if (slot < run.OfferCount && run.Offer(slot) is { } offer)
+            {
+                Frame(850,249,316,394,ink,offer.Single ? gold : mint);
+                Card(offer,928,267,5);
+                Label(864,441,offer.Name,gold,offer.Name.Length <= 23 ? 2 : 1);
+                Paragraph(864,476,offer.Hint,white,24,8);
+                return;
+            }
+        }
         if (run.Licenses.Count == 0) Sprite(800, 260, 160, 82, 848, 296, 2);
         Label(856, 266, $"Lizenzen {run.Licenses.Count}/5", mint);
         for (int i = 0; i < run.Licenses.Count; i++)

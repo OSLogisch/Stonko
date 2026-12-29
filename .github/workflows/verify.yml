@@ -28,6 +28,8 @@ jobs:
           python3 -m pip install Pillow==13.0.0
           cp Game/Harbor.png /tmp/original.png
           python3 Art/paint.py
+          python3 Art/matrix.py
+          git diff --exit-code -- Art/Matrix.csv
           python3 -c "from PIL import Image; assert Image.open('/tmp/original.png').tobytes() == Image.open('Game/Harbor.png').tobytes()"
       - name: Install desktop test dependencies
         shell: bash

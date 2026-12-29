@@ -88,6 +88,10 @@ sealed partial class City
         Capture("setup-board");
         Navigate(Keys.D1);
         if (setupPage != 1) throw new InvalidOperationException("Figure selection");
+        for (int i = 0; i < 12; i++)
+            if (LoadoutIndex(32+i%4*282,210+i/4*92) != i) throw new InvalidOperationException("Figure hit area");
+        for (int i = 0; i < 9; i++)
+            if (OfferSlot(30+i%3*264,150+i/3*135) != i) throw new InvalidOperationException("Market hit area");
         for (choice = 0; choice < loadouts.Figures.Length; choice++) Capture($"setup-figure-{choice}");
         choice = 0;
         Navigate(Keys.Enter);

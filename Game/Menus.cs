@@ -112,14 +112,15 @@ sealed partial class City
                 {
                     var (type, id, task) = Awards[i];
                     bool open = progress.Unlocked(type, id);
-                    int y = 220 + 62 * i;
-                    if (type == RewardCategory.Board) Scene(92, y, 48, 40, id);
-                    else Sprite(id*32, type == RewardCategory.Die ? 812 : 780, 32, 32, 100, y, 1);
+                    int x = 78 + i%2 * 520, y = 212 + i/2 * 126;
+                    Frame(x,y,510,116,panel,open ? mint : blue);
+                    if (type == RewardCategory.Board) Scene(x+10,y+18,80,80,id);
+                    else Sprite(id*32,type == RewardCategory.Die ? 812 : 780,32,32,x+16,y+22,2);
                     string name = type == RewardCategory.Board ? boards.Boards[id].Name :
                         type == RewardCategory.Die ? loadouts.Dice[id].Name : loadouts.Figures[id].Name;
-                    Label(166, y+10, task, white);
-                    Label(646, y+10, name, gold);
-                    Label(964, y+10, open ? "Frei" : "Gesperrt", open ? mint : gray);
+                    Label(x+102,y+16,name,gold,3);
+                    Label(x+102,y+53,task,white);
+                    Label(x+102,y+82,open ? "Frei" : "Gesperrt",open ? mint : gray);
                 }
             }
             if (screen == Screen.Stats)
@@ -131,8 +132,12 @@ sealed partial class City
                 {
                     int count = Enumerable.Range(0, totals[i]).Count(j => progress.Unlocked((RewardCategory)i,j));
                     Label(104, 321+i*62, $"{labels[i]}  {count}/{totals[i]}", gold);
-                    Box(384,321+i*62,660,14,panel);
-                    Box(384,321+i*62,660*count/totals[i],14,mint);
+                    Frame(376,310+i*62,678,38,panel,blue);
+                    for (int slot = 0; slot < totals[i]; slot++)
+                    {
+                        int width = 660 / totals[i];
+                        Box(386+slot*width,321+i*62,width-4,14,slot < count ? mint : ink);
+                    }
                 }
                 if (parent == Screen.Pause) Label(104,528,$"Ante {run.Ante}    Kapital {run.Money}    Gewinn {run.Profit}    Seed {seed}",white);
             }
