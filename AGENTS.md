@@ -36,6 +36,13 @@
 - Keep user-facing updates brief and meaningful; follow any required progress-reporting cadence.
 - Use additional agents only when explicitly authorized and when independent parallel work provides a clear net benefit.
 
+## GitHub Actions — runner-first execution
+
+- Offload all suitable automated work to GitHub Actions runners whenever feasible: builds, unit/integration/regression tests, simulations, benchmarks, static analysis, packaging and artifact generation. Prefer CI over consuming agent tokens/time on routine execution.
+- Reuse or add focused, reproducible workflows; batch checks, cache dependencies, and parallelize independent jobs where useful. Respect runner quotas, costs, credentials and approval requirements.
+- Push the relevant changes to the appropriate branch and trigger or rely on the corresponding workflow. Continue independent work while runners execute; inspect concise job summaries and only relevant failure logs or artifacts.
+- Avoid duplicating CI work locally unless needed for focused debugging, faster feedback or verification unavailable in CI. Verify results against the exact commit; never treat queued/running jobs as passed. Report pending, failed or unavailable checks honestly.
+
 ## Engineering
 
 - Favor simple, maintainable, data-driven designs and reusable game systems over hardcoded per-item logic.
@@ -47,7 +54,7 @@
 
 ## Verification and completion
 
-- Run the relevant build, tests and checks after coherent implementation batches; use focused checks during debugging and broader regression checks before completion.
+- Run relevant builds, tests and checks through GitHub Actions wherever possible after coherent implementation batches; use focused local checks only when justified. Require broader regression checks before completion.
 - Add or update tests for changed behavior, especially game rules, economy, deterministic randomness and progression.
 - Fix failures caused by the work. Never claim tests passed if they were not run or did not pass.
 - Review the final diff for correctness, unintended changes and missing integration. Do not overwrite unrelated user changes.
