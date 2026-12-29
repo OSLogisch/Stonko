@@ -18,7 +18,7 @@ static class Pixel
         "7815141578 3845444538 3C4140413C";
 
     // Use the free strip between HUD icons and cards so every sprite can share one batch.
-    const int GlyphRow = 900;
+    const int GlyphRow = 910;
     public static readonly Rectangle Solid = new(319, GlyphRow, 1, 1);
 
     public static SpriteFont Create(Texture2D atlas)

@@ -439,7 +439,7 @@ for i in range(4):
  if i==3:
   for y in (6,14,22):r(3,y,26,4,cream)
  save(i*32,844)
-assert not sheet.crop((0,900,1024,907)).getbbox()  # Reserved for the runtime font and fill pixel.
+assert not sheet.crop((0,910,1024,917)).getbbox()  # Reserved for the runtime font and fill pixel.
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):
