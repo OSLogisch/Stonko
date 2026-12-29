@@ -85,6 +85,12 @@ sealed partial class City : Game
 
     protected override void Update(GameTime time)
     {
+#if GALLERY
+        Gallery();
+        Exit();
+        SuppressDraw();
+        return;
+#else
         var keys = Keyboard.GetState();
         int from = run.Position, previousRound = run.Round, previousMoney = run.Money;
         var oldRun = run;
@@ -123,6 +129,7 @@ sealed partial class City : Game
         }
         previous = keys;
         if (!dirty) SuppressDraw();
+#endif
     }
 
     static bool StorageError(Exception error) =>

@@ -95,6 +95,10 @@ jobs:
           assert state["Board"] == state["Figure"] == state["Die"] == 1, state
           assert state["Position"] > 0 and state["LastRoll"] > 0, state
           PY
+      - name: Render board, catalog and outcome gallery
+        run: |
+          dotnet build Game -c Release -p:Gallery=true
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 xvfb-run -a dotnet Game/bin/Release/net8.0/Game.dll 77
       - uses: actions/upload-artifact@v4
         with:
           name: desktop
