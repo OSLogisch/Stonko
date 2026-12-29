@@ -3,8 +3,8 @@
 | Anforderung | Stand | Offene Arbeit |
 | --- | --- | --- |
 | Originalkatalog als `CONTENT.md` | Katalog liegt auf `work` vor | Einträge einzeln zuordnen |
-| 100 Lizenzen | Prototyp mit sechs Shop-Lizenzen und fünf Slots | Katalogeffekte, Synergien und vollständige Integration |
-| 40 Consumables | Prototyp mit drei Shop-Consumables und drei Slots | Katalogeffekte, Auslösebedingungen und vollständige Integration |
+| 100 Lizenzen | Sechs Shop-Lizenzen und fünf Slots; bestehende Effekte L49–L54 mit Katalogwerten | Katalogeffekte, Synergien und vollständige Integration |
+| 40 Consumables | Drei Shop-Consumables und drei Slots; bestehende Effekte C02, C29 und C30 mit Katalogwerten | Katalogeffekte, Auslösebedingungen und vollständige Integration |
 | 48 Straßen und 12 Bezirke | Drei Gruppen mit Kauf, Haus, Hotel und Mieten | Einzelstraßen, Bezirke und Katalogregeln |
 | 12 Figuren mit Perks | Eine Spielfigur | Auswahl, Perks und Progression |
 | Acht Würfel und 16 Upgradevarianten | Ein W6, veränderbar durch Consumables | Würfelkatalog, Varianten und Progression |

@@ -17,9 +17,9 @@ public record Item(string Name, int Cost, Effect Effect, int Value)
         Effect.Transit => $"{Value}% im Vorbeizug",
         Effect.Flat => $"+{Value} Miete",
         Effect.Boost => $"+{Value}% Miete",
-        Effect.Passive => $"+{Value}/Besitz am Ziel",
+        Effect.Passive => $"{Value}% je eigener Strasse am Rundenende",
         Effect.Building => $"+{Value}/Baustufe",
-        Effect.Move => $"+{Value} naechster Wurf",
+        Effect.Move => $"+{Value} Schritt beim naechsten Zug",
         Effect.Fixed => $"Wurf auf {Value}",
         _ => $"+{Value} sofort"
     };
@@ -41,7 +41,7 @@ public sealed partial class Run(Rules rules, int seed)
     readonly Modifiers modifiers = new();
     readonly List<Item> licenses = new(5), bag = new(3);
     readonly bool[] sold = new bool[rules.Stock.Length];
-    int owned, fixedRoll, extra, randomDraws;
+    int fixedRoll, extra, randomDraws;
 
     public IReadOnlyList<Item> Licenses => licenses;
     public IReadOnlyList<Item> Bag => bag;
@@ -108,7 +108,6 @@ public sealed partial class Run(Rules rules, int seed)
             if (levels[Position]++ == 0)
             {
                 holdings[id - 1]++;
-                owned++;
             }
         }
         return true;
@@ -168,10 +167,10 @@ public sealed partial class Run(Rules rules, int seed)
     {
         if (State != Phase.Play) return;
         int before = Money;
-        LastRoll = fixedRoll > 0 ? fixedRoll : DrawFace() + extra;
-        fixedRoll = extra = 0;
+        LastRoll = fixedRoll > 0 ? fixedRoll : DrawFace();
         int start = Position;
-        int end = Math.Min(start + LastRoll, levels.Length);
+        int end = Math.Min(start + LastRoll + extra, levels.Length);
+        fixedRoll = extra = 0;
         for (int tile = start + 1; tile <= end; tile++)
             Earn(rules.Step + Bonus(Effect.Step, tile % levels.Length));
 
@@ -181,7 +180,9 @@ public sealed partial class Run(Rules rules, int seed)
         if (end == levels.Length)
         {
             Position = 0;
-            Earn(owned * Bonus(Effect.Passive, Position));
+            for (int tile = 1; tile < levels.Length; tile++)
+                if (rules.Map[tile] > 0 && levels[tile] > 0)
+                    Earn(RentPayment(tile, Bonus(Effect.Passive, tile)));
             Finish();
         }
         else

@@ -21,7 +21,7 @@ Check(r.Buy(6) && r.Buy(7) && r.Buy(8), "inventory");
 r.Leave();
 Check(r.Use(0) && !r.Use(0), "pending");
 r.Roll();
-Check(r.Position == 2 && r.Profit == 12 + r.Rent(1) / 4 + r.Rent(2), "pass");
+Check(r.Position == 2 && r.LastRoll == 1 && r.Profit == 12 + r.Rent(1) / 4 + r.Rent(2), "pass");
 Check(r.Use(0) && r.Use(0) && !r.Use(0), "consume");
 while (r.State == Phase.Play) r.Roll();
 Check(r.Buy(6) && r.Buy(7) && r.Buy(8), "restock");
@@ -202,6 +202,17 @@ Check(settlement.Rent(1) == 39, "rent rounds only after all factors");
 Check(settlement.Use(0), "transit setup");
 settlement.Roll();
 Check(settlement.Profit == 57, "120% transit rounds once after all factors");
+
+var lease = new Run(fixedRules with { Stock = [rules.Stock.Single(item => item.Name == "Pacht")] }, 5);
+lease.Roll();
+Check(lease.Build() && lease.Build() && lease.Build(), "lease hotel setup");
+lease.Roll();
+Check(lease.Build(), "lease second property setup");
+while (lease.State == Phase.Play) lease.Roll();
+Check(lease.Buy(0), "buy lease");
+lease.Leave();
+while (lease.State == Phase.Play) lease.Roll();
+Check(lease.Profit == 100 + 70 + 17 + 4 + 1, "lease settles 6% of each property's rent");
 
 void PlayLapFromCurrentPosition()
 {

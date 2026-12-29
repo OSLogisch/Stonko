@@ -52,7 +52,6 @@ public sealed partial class Run
             else
             {
                 run.holdings[tile - 1]++;
-                run.owned++;
             }
         }
         foreach (int index in save.Licenses)
