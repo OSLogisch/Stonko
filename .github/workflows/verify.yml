@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1 imagemagick
           export XDG_DATA_HOME
           XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a bash -euo pipefail -c '
@@ -39,17 +39,23 @@ jobs:
             window="$(head -n 1 "$XDG_DATA_HOME/window")"
             timeout 10 xdotool windowactivate --sync "$window"
             press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
+            sleep .4; import -window "$window" "setup-$RANDOM.png"
             press 1
+            sleep .4; import -window "$window" "setup-$RANDOM.png"
             press 1
             press Return
             press Return
+            sleep .6; import -window "$window" board.png
             press space
+            sleep .9; import -window "$window" landed.png
             press F6
             press F9
             press k
+            sleep .4; import -window "$window" catalog.png
             press slash
             press l
             press 5
+            sleep .4; import -window "$window" "setup-$RANDOM.png"
             press 1
             press Return
             press Escape
@@ -65,3 +71,8 @@ jobs:
           assert state["Board"] == state["Figure"] == state["Die"] == 1, state
           assert state["Position"] > 0 and state["LastRoll"] > 0, state
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop
+          path: '*.png'
+          retention-days: 3
