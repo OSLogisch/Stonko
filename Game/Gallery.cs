@@ -6,6 +6,39 @@ using Microsoft.Xna.Framework.Input;
 
 sealed partial class City
 {
+    void ProfileBoard(RenderTarget2D target)
+    {
+        GraphicsDevice.SetRenderTarget(target);
+        var time = new GameTime();
+        Draw(time);
+        var idle = GraphicsDevice.Metrics;
+        for (int i = 0; i < 300; i++)
+        {
+            TickAnimation();
+            if (dirty) throw new InvalidOperationException("Idle board requested redraw");
+        }
+        travel = 3;
+        motion = 18;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 18; i++)
+        {
+            TickAnimation();
+            if (!dirty) throw new InvalidOperationException("Missing motion frame");
+            Draw(time);
+        }
+        allocated = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(started);
+        var end = GraphicsDevice.Metrics;
+        GraphicsDevice.SetRenderTarget(null);
+        TickAnimation();
+        if (dirty || motion != 0 || end.DrawCount <= idle.DrawCount)
+            throw new InvalidOperationException("Camera did not settle");
+        Console.WriteLine($"Board {rules.Board}: 300 idle ticks, 0 redraws; 18 frames, " +
+            $"{end.DrawCount - idle.DrawCount} draw calls, {end.PrimitiveCount - idle.PrimitiveCount} primitives, " +
+            $"{allocated / 18} managed bytes/frame, {elapsed.TotalMilliseconds / 18:F2} ms/frame submission");
+    }
+
     // Built only for CI. Render the production draw path without touching player saves.
     void Gallery()
     {
@@ -65,6 +98,7 @@ sealed partial class City
             run = new(rules, seed);
             distance = 0;
             Capture($"district-{i+1}");
+            ProfileBoard(target);
             travel = 3;
             motion = 9;
             Capture($"motion-{i+1}");

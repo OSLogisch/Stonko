@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 from math import sin,pi
 import json
-sheet=Image.new('RGBA',(1024,2988))
+sheet=Image.new('RGBA',(1024,2388))
 ink='#171938'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffbd43'; red='#ed4654'; rose='#a82d52'; sea='#328dec'; navy='#29437c'; mint='#49c896'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
@@ -38,7 +38,11 @@ for n in range(5):
  for i in range(95):r((i*67)%400,89+i*19%170,4+i%15,1,[mid,deep,water][i%3])
  preview=a.copy()
  def layer(j):
-  save(400*(j%2),1088+n*380+(260 if j>=2 else 0))
+  # Stack city, trees and pier beside the sky. Ignore only fully transparent rows.
+  x,offset,top,bottom=[(0,0,0,260),(400,180,200,260),(400,0,0,120),(400,120,60,120)][j]
+  bounds=a.getbbox()
+  assert bounds and top<=bounds[1] and bounds[3]<=bottom
+  sheet.paste(a.crop((0,top,400,bottom)),(x,1088+n*260+offset))
   preview.alpha_composite(a)
  layer(0)
  start(400,120)

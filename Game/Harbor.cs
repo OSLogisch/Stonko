@@ -75,10 +75,16 @@ sealed partial class City
         if (section is 7 or 8) Sprite(entry.Index * 32, section == 7 ? 780 : 812, 32, 32, x, y, 1);
     }
 
+    void TickAnimation()
+    {
+        if (screen != Screen.Game || !Playing) return;
+        if (payout > 0) { payout--; dirty = true; }
+        if (motion > 0) { motion--; dirty = true; }
+    }
+
     void UpdateHud(ref KeyboardState keys)
     {
-        if (screen == Screen.Game && !showingCatalog && payout > 0) { payout--; dirty = true; }
-        if (screen == Screen.Game && !showingCatalog && motion > 0) { motion--; dirty = true; }
+        TickAnimation();
         var mouse = Mouse.GetState();
         bool down = mouse.LeftButton == ButtonState.Pressed;
         bool click = down && !pressed && IsActive;
@@ -175,17 +181,16 @@ sealed partial class City
 
         double t = motion / 18.0;
         double offset = travel * t * t * (3 - 2 * t);
-        void Strip(int layer, int speed)
+        int sky = 1088 + n * 260;
+        void Strip(int speed, int u, int v, int y, int height)
         {
             int cut = ((int)Math.Round((distance - offset) * speed) % 400 + 400) % 400;
-            int u = layer % 2 * 400, v = 1088 + n * 380 + (layer >= 2 ? 260 : 0);
-            int height = layer >= 2 ? 120 : 260;
-            Sprite(u + cut, v, 400 - cut, height, 230, 0, 2);
-            if (cut > 0) Sprite(u, v, cut, height, 1030 - cut * 2, 0, 2);
+            Sprite(u + cut, v, 400 - cut, height, 230, y, 2);
+            if (cut > 0) Sprite(u, v, cut, height, 1030 - cut * 2, y, 2);
         }
-        Strip(0, 2);
-        Strip(2, 7);
-        Strip(3, 15);
+        Strip(2, 0, sky, 0, 260);
+        Strip(7, 400, sky, 0, 120);
+        Strip(15, 400, sky + 120, 120, 60);
         int center = (int)Math.Round(offset);
         for (int j = -4; j <= 4; j++)
         {
@@ -211,7 +216,7 @@ sealed partial class City
             if (x >= 230 && x + 136 <= 1030 && Math.Abs(j + offset - center) > .47)
                 Label(x + 38, y + 40, i == 0 ? "START" : run.DistrictAt(i) < 0 ? "INFRA" : level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", ink);
         }
-        Strip(1, 82);
+        Strip(82, 400, sky + 180, 400, 60);
         int lift = (int)(26 * Math.Abs(Math.Sin(offset * Math.PI)));
         Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 571, 272 - lift, 3);
     }

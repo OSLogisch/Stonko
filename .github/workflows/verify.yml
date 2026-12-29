@@ -97,8 +97,9 @@ jobs:
           PY
       - name: Render board, catalog and outcome gallery
         run: |
+          set -o pipefail
           dotnet build Game -c Release -p:Gallery=true
-          XDG_DATA_HOME="$(mktemp -d)" timeout 180 xvfb-run -a dotnet Game/bin/Release/net8.0/Game.dll 77
+          XDG_DATA_HOME="$(mktemp -d)" timeout 180 xvfb-run -a dotnet Game/bin/Release/net8.0/Game.dll 77 | tee -a "$GITHUB_STEP_SUMMARY"
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageChops

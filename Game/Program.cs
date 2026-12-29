@@ -124,6 +124,8 @@ sealed partial class City : Game
             distance = (distance + travel + 400) % 400;
             motion = animate ? 18 : 0;
         }
+        // A shop replaces the board. Never replay the last roll when leaving it.
+        if (run.State == Phase.Shop) motion = payout = 0;
         previous = keys;
         if (!dirty) SuppressDraw();
     }
