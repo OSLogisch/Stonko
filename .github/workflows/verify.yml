@@ -27,16 +27,17 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xdotool libopenal1
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1
           export XDG_DATA_HOME
           XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a bash -euo pipefail -c '
+            openbox --sm-disable >"$XDG_DATA_HOME/openbox.log" 2>&1 &
             dotnet Game/bin/Release/net8.0/Game.dll 77 >"$XDG_DATA_HOME/game.log" 2>&1 &
             pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
-            timeout 25 xdotool search --sync --pid "$pid" --name STONKO >"$XDG_DATA_HOME/window"
+            timeout 25 xdotool search --sync --onlyvisible --pid "$pid" --name "^STONKO$" >"$XDG_DATA_HOME/window"
             window="$(head -n 1 "$XDG_DATA_HOME/window")"
-            xdotool windowfocus --sync "$window"
+            timeout 10 xdotool windowactivate --sync "$window"
             press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
             press 1
             press 1
@@ -55,7 +56,7 @@ jobs:
             press Escape
             timeout 8 tail --pid="$pid" -f /dev/null
             wait "$pid"
-          ' || { cat "$XDG_DATA_HOME/game.log"; exit 1; }
+          ' || { cat "$XDG_DATA_HOME/openbox.log" "$XDG_DATA_HOME/game.log"; exit 1; }
           python3 - "$XDG_DATA_HOME/Stonko/run.json" <<'PY'
           import json
           import sys

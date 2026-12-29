@@ -100,11 +100,16 @@ public sealed partial class Run
             throw new InvalidDataException("Ungueltiger Spielstand.");
 
         var run = new Run(rules, save.Seed) { boardState = save.BoardState };
-        if (save.BoardState is { } restored && rules.CatalogShop)
+        if (save.BoardState is { } restored)
         {
-            restored.Offers = RemapOffers(restored.Offers);
-            restored.CreativeOptions = RemapOffers(restored.CreativeOptions);
-            restored.TradeOptions = RemapOffers(restored.TradeOptions);
+            restored.DirectSiteHundredths += 100L * restored.DirectSites;
+            restored.DirectSites = 0;
+            if (rules.CatalogShop)
+            {
+                restored.Offers = RemapOffers(restored.Offers);
+                restored.CreativeOptions = RemapOffers(restored.CreativeOptions);
+                restored.TradeOptions = RemapOffers(restored.TradeOptions);
+            }
         }
         for (int i = 0; i < save.Levels.Length; i++)
         {

@@ -70,6 +70,14 @@ internal static class CatalogRentCases
         Require(warehouse.Money - before == 204, "Wiederverwertung earns 54 separately");
         for (int i = 0; i < 3; i++) warehouse.Roll();
         Require(warehouse.LastIncome == 105, "documented Lichtpassage rent plus step money");
+        var shadow = new Run(scenario with { Stock = [catalog["L91"], catalog["L56"], catalog["L52"]] }, 1);
+        shadow.Roll();
+        Require(shadow.Build(), "buy road adjacent to hotel");
+        shadow.Roll();
+        Require(shadow.Build() && shadow.Build() && shadow.Build(), "build adjacent hotel");
+        while (shadow.State == Phase.Play) shadow.Roll();
+        for (int i = 0; i < 3; i++) Require(shadow.Buy(i), "buy fractional rent combination");
+        Require(shadow.Rent(1) == 107, "two fractional Schattenwurf bonuses round only after Fonds");
         Console.WriteLine("Katalogproben: Mietfaktoren, Baulücke, Durchschrift und Echoreihenfolge geprüft.");
     }
 

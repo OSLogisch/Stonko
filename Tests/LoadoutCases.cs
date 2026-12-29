@@ -22,6 +22,34 @@ internal static class LoadoutCases
         Require(architect.Build() && architect.Price(1) == 32 && architect.Build() && architect.Price(1) == 96,
             "first building discount");
 
+        var digitalShop = new Run(ShopCatalog.Apply(catalog.Apply(board, 3, 0)) with { Faces = [1] }, 5);
+        while (digitalShop.State == Phase.Play) digitalShop.Roll();
+        var firstItem = digitalShop.Offer(4)!;
+        Require(digitalShop.OfferPrice(4) == Math.Max(0, firstItem.Cost - 10), "Haendlerin first article discount");
+        Require(digitalShop.SwapFigureOffer(4) && digitalShop.Offer(4) is { Single: true } swapped &&
+            swapped != firstItem && !digitalShop.SwapFigureOffer(4), "Haendlerin swaps once within category");
+        Require(digitalShop.Buy(4) && digitalShop.OfferPrice(5) == digitalShop.Offer(5)!.Cost,
+            "Haendlerin discount expires after the first article");
+
+        var steward = Start(5, 1, [1, 1, 1, 1, 1, 1]);
+        for (int i = 0; i < 2; i++) { steward.Roll(); Require(steward.Build(), "buy steward properties"); }
+        while (steward.State == Phase.Play) steward.Roll();
+        steward.Leave();
+        steward.Roll();
+        Require(steward.LastIncome == 32, "Verwalter pays on first district landing");
+        steward.Roll();
+        Require(steward.LastIncome == 52, "Verwalter does not pay twice in same district");
+
+        var engineer = Start(6, 3, [6, 6, 6, 6, 6, 6]);
+        Require(engineer.PreviewDie() && engineer.StopAtSite(5), "Lokfuehrerin selects a stop");
+        engineer.Roll();
+        Require(engineer.Position == 5 && engineer.Build(), "Lokfuehrerin interrupts movement at the site");
+        while (engineer.State == Phase.Play) engineer.Roll();
+        engineer.Leave();
+        Require(engineer.PreviewDie() && engineer.StopAtSite(5), "Lokfuehrerin resets per round");
+        engineer.Roll();
+        Require(engineer.LastIncome == 55, "Lokfuehrerin pays 30 Kasse at an own station");
+
         var freight = Start(7, 3, [5, 5, 5, 5, 5, 5]);
         freight.Roll();
         Require(freight.SitePrice(1) == 45 && freight.Build(1) && freight.SitePrice(1) == 85, "first harbor discount");
@@ -31,6 +59,16 @@ internal static class LoadoutCases
         Require(pilot.LastIncome == 40 && pilot.Build(2), "pilot with high face");
         pilot.Roll();
         Require(pilot.LastIncome == 65, "pilot with airport");
+
+        var stock = ShopCatalog.Items.ToDictionary(item => item.Code!);
+        var tinkerer = new Run(catalog.Apply(board, 8, 0) with { Faces = [1, 1, 1, 1, 1, 1],
+            Stock = [stock["L51"], stock["L49"]] }, 1);
+        while (tinkerer.State == Phase.Play) tinkerer.Roll();
+        Require(tinkerer.Buy(0) && tinkerer.RefinementPrice(0) == 0 && tinkerer.Refine(0),
+            "Tueftler first refinement free");
+        Require(tinkerer.SchedulePrototype(0, 1) && !tinkerer.SchedulePrototype(1, 1), "one prototype per ante");
+        tinkerer.Leave();
+        Require(tinkerer.CurrentFaces[0] == 2, "prototype applies next round");
 
         var bookkeeper = Start(10, 1, [1, 1, 1, 1, 1, 1]);
         bookkeeper.Roll();

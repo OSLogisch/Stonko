@@ -35,12 +35,14 @@ internal sealed class Modifiers
     }
 
     public int RentPayment(EffectContext context, long basis, long percent, int share,
-        ReadOnlySpan<int> factors = default)
+        ReadOnlySpan<int> factors = default, int basisHundredths = 0)
     {
-        if (basis <= 0 || percent <= 0 || share <= 0) return 0;
+        if ((basis <= 0 && basisHundredths == 0) || percent <= 0 || share <= 0) return 0;
 
-        Int128 scaled = (Int128)basis * percent * share;
-        Int128 divisor = 10_000;
+        Int128 scaledBasis = basisHundredths == 0 ? basis : (Int128)basis * 100 + basisHundredths;
+        if (scaledBasis <= 0) return 0;
+        Int128 scaled = scaledBasis * percent * share;
+        Int128 divisor = basisHundredths == 0 ? 10_000 : 1_000_000;
         BigInteger numerator = default;
         BigInteger denominator = default;
         foreach (int factor in factors)

@@ -126,7 +126,7 @@ public sealed partial class Run(Rules rules, int seed)
         count += LicenseRent(i, landing, ref rent, ref percent, factors[count..]);
         count += AdvancedRent(i, landing, ref rent, ref percent, factors[count..]);
         if (landing) count += DieRent(i, ref rent, factors[count..]);
-        return modifiers.RentPayment(context, rent, percent, share, factors[..count]);
+        return modifiers.RentPayment(context, rent, percent, share, factors[..count], ShadowHundredths(i));
     }
 
     public int Price(int i)
@@ -445,7 +445,7 @@ public sealed partial class Run(Rules rules, int seed)
             if (rolled && rules.Figure == 8 && LastRoll >= 5)
                 stepCash += steps * (CountSites(3) > 0 ? 6 : 3);
             if (boardState is { } direct && Has("L26"))
-                direct.DirectSites += steps * (CountSites(3) * 2 + ExtraSiteBonus(Effect.Step));
+                direct.DirectSiteHundredths += 100L * steps * (CountSites(3) * 2 + ExtraSiteBonus(Effect.Step));
             Earn(stepCash);
         }
         if (boardState is { } rate && Has("L93")) rate.TripPercent += (int)Math.Min(100, stepCash / 10 * 10);

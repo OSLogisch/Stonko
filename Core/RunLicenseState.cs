@@ -214,7 +214,7 @@ public sealed partial class Run
         int siteShare = transit ? Math.Min(share, CountSites(2) * 12 + ExtraSiteBonus(Effect.Transit) + board.SiteTransitShare) : 0;
         if (landing) siteShare += board.FlightCharges * 25;
         long basis = (long)rules.Districts[DistrictAt(tile) - 1].Rent * (1 << (levels[tile] - 1));
-        board.DirectSites += (int)((station * (long)share + basis * siteShare) / 100);
+        board.DirectSiteHundredths += station * (long)share + basis * siteShare;
     }
 
     void CloseAdvancedLicenses()
@@ -233,7 +233,8 @@ public sealed partial class Run
     {
         var board = boardState!;
         board.HighestRent = board.OldRoll = board.Alternations = board.LowStreak = board.OwnDistricts =
-            board.TransitBonus = board.TripPercent = board.DirectSites = 0;
+            board.TransitBonus = board.TripPercent = 0;
+        board.DirectSiteHundredths = 0;
         board.SameCharge = board.PrecisionUsed = board.AirFreightUsed = board.RewardUsed = board.Domino =
             board.RedWave = board.FirstTransit = board.ArchiveUsed = board.TwinUsed = board.BookingError =
             board.ShortcutUsed = board.TransferReady = board.PfandUsed = false;

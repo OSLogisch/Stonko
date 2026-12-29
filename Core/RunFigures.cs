@@ -47,7 +47,7 @@ public sealed partial class Run
 
     public bool SwapFigureOffer(int slot)
     {
-        if (rules.Figure != 4 || !Available(slot) || boardState is not { FigureOfferUsed: false } board) return false;
+        if (rules.Figure != 4 || !rules.CatalogShop || !Available(slot) || boardState is not { FigureOfferUsed: false } board) return false;
         var offer = Offer(slot)!;
         int next = -1, matches = 0;
         for (int i = 0; i < rules.Stock.Length; i++)
@@ -96,7 +96,7 @@ public sealed partial class Run
     void ResetFigureRound()
     {
         var board = boardState!;
-        board.CourierTiles = board.FigureDistance = board.FigureStop = board.FigureDistricts = 0;
+        board.FigureDistance = board.FigureStop = board.FigureDistricts = 0;
         board.FigureActionUsed = false;
         board.FigureArrival = 0;
         board.BankFlat = rules.Figure == 10 ? Math.Min(36, Money / 50 * 6) : 0;

@@ -7,6 +7,7 @@ BoardCases.Verify(rules);
 ShopCases.Verify(rules);
 LoadoutCases.Verify(rules);
 DiceVariantCases.Verify(rules);
+ProgressCases.Verify(rules);
 ArticleCases.Verify(rules);
 CatalogRentCases.Verify(rules);
 SpecialCases.Verify(rules);

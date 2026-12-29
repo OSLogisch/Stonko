@@ -61,12 +61,6 @@ public sealed partial class Run
                     foreach (var item in licenses) rarityMask |= 1 << RarityIndex(item.Rarity);
                     percent += 20 * System.Numerics.BitOperations.PopCount((uint)rarityMask);
                     break;
-                case "L56":
-                    if (OwnsStreet(tile - 1) && levels[tile - 1] == 3)
-                        rent += 4 * rules.Districts[DistrictAt(tile - 1) - 1].Rent * 40 / 100;
-                    if (OwnsStreet(tile + 1) && levels[tile + 1] == 3)
-                        rent += 4 * rules.Districts[DistrictAt(tile + 1) - 1].Rent * 40 / 100;
-                    break;
                 case "L57" when level == 2 && CountStreets(2) == 1: factors[count++] = 300; break;
                 case "L62" when landing: percent += 25 * board.Ones; break;
                 case "L65" when landing && tile % 2 == 0: factors[count++] = 170; break;
@@ -75,6 +69,24 @@ public sealed partial class Run
             }
         }
         return count;
+    }
+
+    int ShadowHundredths(int tile)
+    {
+        int sources = 0;
+        for (int i = 0; i < licenses.Count; i++)
+        {
+            if (licenses[i].Code != "L56") continue;
+            sources = i > 0 && licenses[i - 1].Code == "L91" ? 2 : 1;
+            break;
+        }
+        if (sources == 0) return 0;
+        int hundredths = 0;
+        if (OwnsStreet(tile - 1) && levels[tile - 1] == 3)
+            hundredths += 160 * rules.Districts[DistrictAt(tile - 1) - 1].Rent;
+        if (OwnsStreet(tile + 1) && levels[tile + 1] == 3)
+            hundredths += 160 * rules.Districts[DistrictAt(tile + 1) - 1].Rent;
+        return hundredths * sources;
     }
 
     long DirectFlat(Item license, int tile, bool landing, bool includeBase)
@@ -219,7 +231,7 @@ public sealed partial class Run
         {
             switch (license.Code)
             {
-                case "L26": Echo(board.DirectSites, 50); break;
+                case "L26": Echo(board.DirectSiteHundredths, 50, 100); break;
                 case "L29": Earn(Math.Min(60, Money / 10)); break;
                 case "L47": Echo(board.LastRent, 80); break;
                 case "L84" when board.Landed == 0: Earn(65); break;

@@ -29,6 +29,7 @@ public sealed partial class Run
         public int ReinvestLast { get; set; }
         public int InvestRemainder { get; set; }
         public int DirectSites { get; set; }
+        public long DirectSiteHundredths { get; set; }
         public int HighestRent { get; set; }
         public int ArchiveRent { get; set; }
         public int NightShopPercent { get; set; }
@@ -382,9 +383,9 @@ public sealed partial class Run
         }
     }
 
-    void Echo(int rent, int share)
+    void Echo(long rent, int share, int unit = 1)
     {
-        long payout = (long)rent * share / 100;
+        long payout = rent * share / (100 * unit);
         if (payout <= 0 || BlockBossEffect(BossRule.FirstEcho)) return;
         var board = boardState!;
         if (board.Echoes++ == 0 && Has("L86")) payout *= 2;
