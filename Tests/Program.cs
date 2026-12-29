@@ -30,9 +30,9 @@ var poor = new Run(rules with { Capital = 0, Faces = [1] }, 1);
 poor.Roll();
 Check(!poor.Build() && poor.Money == 5, "no debt");
 
-(int shops, int laps, Phase result, int money) Sim(int seed, bool invest)
+(int shops, int laps, Phase result, int money) Sim(Rules scenario, int seed, bool invest)
 {
-    var run = new Run(rules, seed);
+    var run = new Run(scenario, seed);
     int shops = 0, laps = 0;
     for (int i = 0; i < 500; i++)
     {
@@ -59,20 +59,36 @@ Check(!poor.Build() && poor.Money == 5, "no debt");
     }
     throw new Exception("stalled");
 }
-Check(Sim(42, false) == (2, 3, Phase.Lost, 480), "capital cannot win");
-int wins = 0;
-for (int i = 0; i < 1000; i++)
+Check(Sim(rules, 42, false) == (2, 3, Phase.Lost, 480), "capital cannot win");
+Console.WriteLine("| Stadt | Siege | Niederlagen nach Ante 1–7 |");
+Console.WriteLine("| --- | ---: | --- |");
+int? previousWins = null;
+foreach (var difficulty in CityProgress.Cities)
 {
-    var outcome = Sim(i, true);
-    Check(outcome == Sim(i, true), "determinism");
-    if (outcome.result == Phase.Won)
+    var scenario = difficulty.Apply(rules);
+    int wins = 0;
+    var lostByAnte = new int[scenario.Targets.Length];
+    for (int i = 0; i < 1000; i++)
     {
-        Check(outcome.shops == 14 && outcome.laps == 21, "cadence");
-        wins++;
+        var outcome = Sim(scenario, i, true);
+        Check(outcome == Sim(scenario, i, true), $"determinism in {difficulty.Name}");
+        if (outcome.result == Phase.Won)
+        {
+            Check(outcome.shops == 14 && outcome.laps == 21, "cadence");
+            wins++;
+        }
+        else
+        {
+            Check(outcome.result == Phase.Lost && outcome.laps % 3 == 0,
+                "simulation ends at a boss boundary");
+            lostByAnte[outcome.laps / 3 - 1]++;
+        }
     }
+    Console.WriteLine($"| {difficulty.Name} | {wins}/1000 | {string.Join(", ", lostByAnte)} |");
+    if (previousWins is null) Check(wins > 0, "starting city is reachable");
+    else Check(wins <= previousWins, "raising targets cannot increase wins for a fixed strategy");
+    previousWins = wins;
 }
-Console.WriteLine($"Wins {wins}/1000");
-Check(wins > 0, "reachable");
 var infra = new Run(fixedRules, 10);
 for (int i = 0; i < 5; i++) infra.Roll();
 Check(infra.Build(2) && !infra.Build(1), "permanent infrastructure");

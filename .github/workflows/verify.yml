@@ -17,4 +17,6 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet build Stonko.sln -c Release
-      - run: dotnet run --project Tests -c Release --no-build
+      - name: Regression tests and city simulations
+        shell: bash
+        run: dotnet run --project Tests -c Release --no-build | tee -a "$GITHUB_STEP_SUMMARY"
