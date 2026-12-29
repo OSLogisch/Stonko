@@ -1,0 +1,86 @@
+using Stonko;
+
+var rules = Rules.Load();
+void Check(bool ok, string label)
+{
+    if (!ok) throw new Exception(label);
+}
+var fixedRules = rules with { Faces = [1], Capital = 5000 };
+var r = new Run(fixedRules, 1);
+r.Roll();
+Check(r.Build() && r.Rent(1) == 16 && r.Money == 4973, "purchase");
+Check(r.Build() && r.Build() && !r.Build() && r.Rent(1) == 64, "hotel");
+r.Roll();
+Check(r.Build() && r.Rent(1) == 70, "district");
+while (r.State == Phase.Play) r.Roll();
+Check(r.Build() == false && r.Profit == 100, "shop");
+for (int i = 0; i < 5; i++) Check(r.Buy(i) && !r.Buy(i), "license");
+Check(!r.Buy(5) && r.Drop(4) && r.Buy(5), "swap");
+Check(r.Buy(6) && r.Buy(7) && r.Buy(8), "inventory");
+r.Leave();
+Check(r.Use(0) && !r.Use(0), "pending");
+r.Roll();
+Check(r.Position == 2 && r.Profit == 12 + r.Rent(1) / 4 + r.Rent(2), "pass");
+Check(r.Use(0) && r.Use(0) && !r.Use(0), "consume");
+while (r.State == Phase.Play) r.Roll();
+Check(r.Buy(6) && r.Buy(7) && r.Buy(8), "restock");
+r.Leave();
+Check(r.Profit == 0, "boss reset");
+var poor = new Run(rules with { Capital = 0, Faces = [1] }, 1);
+poor.Roll();
+Check(!poor.Build() && poor.Money == 5, "no debt");
+
+(int shops, int laps, Phase result, int money) Sim(int seed, bool invest)
+{
+    var run = new Run(rules, seed);
+    int shops = 0, laps = 0;
+    for (int i = 0; i < 500; i++)
+    {
+        if (run.State == Phase.Shop)
+        {
+            shops++;
+            if (invest)
+            {
+                foreach (int index in new[] { 1, 0, 4, 3, 2, 8 }) run.Buy(index);
+            }
+            run.Leave();
+        }
+        else if (run.State == Phase.Play)
+        {
+            if (invest)
+            {
+                if (run.Round == 3) while (run.Use(0)) { }
+                run.Build(2);
+            }
+            run.Roll();
+            if (run.Position == 0) laps++;
+        }
+        else return (shops, laps, run.State, run.Money);
+    }
+    throw new Exception("stalled");
+}
+Check(Sim(42, false) == (2, 3, Phase.Lost, 480), "capital cannot win");
+int wins = 0;
+for (int i = 0; i < 1000; i++)
+{
+    var outcome = Sim(i, true);
+    Check(outcome == Sim(i, true), "determinism");
+    if (outcome.result == Phase.Won)
+    {
+        Check(outcome.shops == 14 && outcome.laps == 21, "cadence");
+        wins++;
+    }
+}
+Console.WriteLine($"Wins {wins}/1000");
+Check(wins > 0, "reachable");
+var infra = new Run(fixedRules, 10);
+for (int i = 0; i < 5; i++) infra.Roll();
+Check(infra.Build(2) && !infra.Build(1), "permanent infrastructure");
+infra.Roll();
+Check(infra.LastIncome == 7, "airport");
+var full = new Run(fixedRules, 5);
+while (full.State == Phase.Play) full.Roll();
+foreach (int i in new[] { 6, 7, 8 }) Check(full.Buy(i), "fill bag");
+full.Leave();
+while (full.State == Phase.Play) full.Roll();
+Check(!full.Buy(6) && full.Bag.Count == 3, "bag limit");

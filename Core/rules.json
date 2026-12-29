@@ -1,0 +1,27 @@
+{
+ "Capital":180, "Step":5, "Faces":[1,2,3,4,5,6],
+ "Targets":[145,230,385,600,900,1300,1800],
+ "Levels":["Kauf","Haus","Hotel"],
+ "Map":[0,1,1,2,3,-1,2,3,1,2,-1,3,1,2,3,-1,1,2,3,1],
+ "Districts":[
+  {"Name":"Kai","Cost":32,"Rent":16},
+  {"Name":"Park","Cost":48,"Rent":26},
+  {"Name":"Turm","Cost":64,"Rent":38}
+ ],
+ "Sites":[
+  {"Name":"Bahnhof","Cost":65,"Effect":"Flat","Value":8},
+  {"Name":"Hafen","Cost":85,"Effect":"Transit","Value":12},
+  {"Name":"Flughafen","Cost":95,"Effect":"Step","Value":2}
+ ],
+ "Stock":[
+  {"Name":"Dividende","Cost":80,"Effect":"Step","Value":1},
+  {"Name":"Wegerecht","Cost":115,"Effect":"Transit","Value":25},
+  {"Name":"Makler","Cost":95,"Effect":"Flat","Value":12},
+  {"Name":"Fonds","Cost":145,"Effect":"Boost","Value":50},
+  {"Name":"Pacht","Cost":155,"Effect":"Passive","Value":6},
+  {"Name":"Ausbau","Cost":90,"Effect":"Building","Value":14},
+  {"Name":"Plus eins","Cost":10,"Effect":"Move","Value":1},
+  {"Name":"Kurzfahrt","Cost":15,"Effect":"Fixed","Value":1},
+  {"Name":"Praemie","Cost":35,"Effect":"Cash","Value":50}
+ ]
+}
