@@ -8,10 +8,10 @@ public sealed partial class Run
         var board = boardState!;
         switch (licenses[slot].Code)
         {
-            case "L12": board.SpecialistDistrict = rules.Map[tile]; break;
+            case "L12": board.SpecialistDistrict = DistrictAt(tile); break;
             case "L19": board.PrecisionTile = tile; break;
             case "L35": board.RiskTile = tile; break;
-            case "L48": board.TwinDistrict = rules.Map[tile]; break;
+            case "L48": board.TwinDistrict = DistrictAt(tile); break;
             case "L67": board.ExitTile = tile; break;
             default: return false;
         }
@@ -63,7 +63,7 @@ public sealed partial class Run
                 {
                     if (++count == 4) return count;
                 }
-                else if (bridge && !usedBridge && rules.Map[i] > 0 && OwnsStreet(i + direction))
+                else if (bridge && !usedBridge && DistrictAt(i) > 0 && OwnsStreet(i + direction))
                     usedBridge = true;
                 else break;
             }
@@ -75,7 +75,7 @@ public sealed partial class Run
     {
         var board = boardState!;
         int count = 0;
-        int level = levels[tile], district = rules.Map[tile];
+        int level = levels[tile], district = DistrictAt(tile);
         percent += board.NightShopPercent + board.ReinvestThis + board.ReinvestLast + board.TripPercent;
         foreach (var license in licenses)
         {
@@ -141,7 +141,7 @@ public sealed partial class Run
     void AdvancedLanded(int tile, int rent)
     {
         var board = boardState!;
-        int district = rules.Map[tile], mask = 1 << district;
+        int district = DistrictAt(tile), mask = 1 << district;
         bool first = board.Landed == 0;
         bool firstDistrict = (board.OwnDistricts & mask) == 0;
         board.OwnDistricts |= mask;
@@ -166,7 +166,7 @@ public sealed partial class Run
                 case "L60": board.ProgressiveRent[tile] += 12; break;
                 case "L82" when firstDistrict && holdings[district - 1] == 2:
                     for (int i = 1; i < levels.Length; i++)
-                        if (i != tile && OwnsStreet(i) && rules.Map[i] == district) EarnRent(RentPayment(i, 60));
+                        if (i != tile && OwnsStreet(i) && DistrictAt(i) == district) EarnRent(RentPayment(i, 60));
                     break;
                 case "L83" when Round == 3 && levels[tile] == 3 && !board.ArchiveUsed:
                     board.ArchiveUsed = true;
@@ -176,7 +176,7 @@ public sealed partial class Run
                 case "L89" when first && rent > 0 && licenses.Count <= 3: Echo(rent, 125); break;
                 case "L98" when first:
                     for (int i = 1; i < levels.Length; i++)
-                        if (i != tile && OwnsStreet(i) && rules.Map[i] == district) EarnRent(RentPayment(i, 80));
+                        if (i != tile && OwnsStreet(i) && DistrictAt(i) == district) EarnRent(RentPayment(i, 80));
                     break;
             }
         }
@@ -209,7 +209,7 @@ public sealed partial class Run
         if (share <= 0 || !OwnsStreet(tile) || !Has("L26")) return;
         int station = CountSites(1) * 8 + ExtraSiteBonus(Effect.Flat);
         int harbor = Math.Min(share, CountSites(2) * 12 + ExtraSiteBonus(Effect.Transit));
-        long basis = (long)rules.Districts[rules.Map[tile] - 1].Rent * (1 << (levels[tile] - 1));
+        long basis = (long)rules.Districts[DistrictAt(tile) - 1].Rent * (1 << (levels[tile] - 1));
         boardState!.DirectSites += (int)((station * (long)share + basis * harbor) / 100);
     }
 

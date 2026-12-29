@@ -170,6 +170,16 @@
     "Value": 0
   },
   {
+    "Code": "C18",
+    "Name": "Grundstückstausch",
+    "HintText": "Tausche die Positionen zweier eigener Straßen für den Rest des Runs. Bezirk und Ausbau reisen mit.",
+    "Partner": "Kettenbesitz",
+    "Effect": "None",
+    "Value": 0,
+    "Consumable": true,
+    "Cost": 40
+  },
+  {
     "Code": "C19",
     "Name": "Rabattmarke",
     "HintText": "Das nächste Lizenzangebot kostet beim Kauf 45 weniger.",
@@ -178,6 +188,16 @@
     "Cost": 15,
     "Effect": "None",
     "Value": 0
+  },
+  {
+    "Code": "C20",
+    "Name": "Kataloganfrage",
+    "HintText": "Zeige zwei weitere Angebote deiner Wahlkategorie für diesen Shop.",
+    "Partner": "Patentpool",
+    "Effect": "None",
+    "Value": 0,
+    "Consumable": true,
+    "Cost": 12
   },
   {
     "Code": "C21",
@@ -330,6 +350,16 @@
     "Value": 0
   },
   {
+    "Code": "C36",
+    "Name": "Wechselstube",
+    "HintText": "Tausche einen anderen Artikel gegen einen von drei zufälligen Artikeln. Der neue hat Kaufwert 0.",
+    "Partner": "Lagerhalle",
+    "Effect": "None",
+    "Value": 0,
+    "Consumable": true,
+    "Cost": 10
+  },
+  {
     "Code": "C37",
     "Name": "Kreidepfeil",
     "HintText": "Markiere eine eigene Straße neu. Alle auf dieselbe alte Straße gesetzten eigenen Zielmarken wandern mit.",
@@ -468,6 +498,16 @@
     "Cost": 135,
     "Effect": "None",
     "Value": 0
+  },
+  {
+    "Code": "L100",
+    "Name": "Letzte Instanz",
+    "HintText": "Vor der Bossprüfung darfst du eine andere Lizenz abgeben. Dafür erhältst du ein 100 % Echo deiner höchsten Landemiete dieser Runde.",
+    "Partner": "Wagniskapital",
+    "Effect": "None",
+    "Value": 0,
+    "Rarity": "L",
+    "Cost": 250
   },
   {
     "Code": "L11",
@@ -1280,6 +1320,16 @@
     "Cost": 180
   },
   {
+    "Code": "L92",
+    "Name": "Kreisverkehr",
+    "HintText": "Einmal je Runde darfst du nach der Landung 2 Felder zurückspringen. Nur das neue Ziel löst aus. Start darf nicht erreicht werden.",
+    "Partner": "Renovierungsrecht",
+    "Effect": "None",
+    "Value": 0,
+    "Rarity": "S",
+    "Cost": 170
+  },
+  {
     "Code": "L93",
     "Name": "Wechselkurs",
     "HintText": "Jeder volle Zehner Schrittgeld im Zug gibt +10 % Miete für diesen Zug, maximal +100 %.",
@@ -1308,6 +1358,16 @@
     "Value": 0,
     "Rarity": "S",
     "Cost": 175
+  },
+  {
+    "Code": "L96",
+    "Name": "Bebauungsplan",
+    "HintText": "Vor Rundenstart darfst du zwei eigene Straßen samt Gebäuden und Effekten für die Runde die Plätze tauschen lassen.",
+    "Partner": "Doppeltakt",
+    "Effect": "None",
+    "Value": 0,
+    "Rarity": "L",
+    "Cost": 225
   },
   {
     "Code": "L97",

@@ -8,6 +8,15 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public int[]? TileOrder { get; set; }
+        public int SwapFirst { get; set; }
+        public int SwapSecond { get; set; }
+        public int JunctionDistance { get; set; }
+        public int JunctionDirection { get; set; }
+        public int JunctionSkip { get; set; }
+        public int JunctionIncomeStart { get; set; }
+        public bool JunctionUsed { get; set; }
+        public bool PendingVerdict { get; set; }
         public int[] PaidLicenses { get; set; } = new int[5];
         public int[] PaidItems { get; set; } = new int[3];
         public int[] ProgressiveRent { get; set; } = new int[20];
@@ -110,6 +119,11 @@ public sealed partial class Run
         public bool EvenLanding { get; set; }
         public bool ExtraLanding { get; set; }
         public int[] Offers { get; set; } = [];
+        public bool[] OfferKinds { get; set; } = [];
+        public int[] CreativeOptions { get; set; } = [];
+        public int[] TradeOptions { get; set; } = [];
+        public int TradeSource { get; set; }
+        public int TradeTarget { get; set; }
         public int[] ArticlePercent { get; set; } = new int[20];
         public int[] ArticleTransit { get; set; } = new int[20];
         public int Amplifiers { get; set; }
@@ -168,7 +182,7 @@ public sealed partial class Run
         get
         {
             for (int tile = 1; tile < levels.Length; tile++)
-                if (OwnsStreet(tile) && levels[tile] == 3 && Complete(rules.Map[tile])) return true;
+                if (OwnsStreet(tile) && levels[tile] == 3 && Complete(DistrictAt(tile))) return true;
             return false;
         }
     }
@@ -207,10 +221,11 @@ public sealed partial class Run
         return true;
     }
 
-    int StreetId(int tile) => rules.Streets?[tile] ?? 0;
+    public int DistrictAt(int tile) => rules.Map[boardState?.TileOrder?[tile] ?? tile];
+    int StreetId(int tile) => rules.Streets?[boardState?.TileOrder?[tile] ?? tile] ?? 0;
     bool Complete(int district) => holdings[district - 1] == 4;
-    bool OwnsStreet(int tile) => tile > 0 && tile < levels.Length && rules.Map[tile] > 0 && levels[tile] > 0;
-    bool OwnsSite(int tile) => tile > 0 && tile < levels.Length && rules.Map[tile] < 0 && levels[tile] > 0;
+    bool OwnsStreet(int tile) => tile > 0 && tile < levels.Length && DistrictAt(tile) > 0 && levels[tile] > 0;
+    bool OwnsSite(int tile) => tile > 0 && tile < levels.Length && DistrictAt(tile) < 0 && levels[tile] > 0;
 
     int CountSites(int type = 0)
     {
@@ -241,7 +256,7 @@ public sealed partial class Run
     int StreetRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
     {
         var board = boardState!;
-        int id = StreetId(tile), level = levels[tile], district = rules.Map[tile], count = 0;
+        int id = StreetId(tile), level = levels[tile], district = DistrictAt(tile), count = 0;
         rent += board.Flat[tile] + board.BankFlat;
         if (rules.Figure == 12 && level == 1) rent += 14;
         if (landing) percent += 25 * board.FlightCharges;
@@ -354,7 +369,7 @@ public sealed partial class Run
         for (int n = 1; n < levels.Length; n++)
         {
             int tile = (start + boardState!.LastDirection * n + levels.Length) % levels.Length;
-            if (!OwnsStreet(tile) || (house ? levels[tile] != 2 : rules.Map[tile] != 7)) continue;
+            if (!OwnsStreet(tile) || (house ? levels[tile] != 2 : DistrictAt(tile) != 7)) continue;
             EarnRent(RentPayment(tile, share));
             break;
         }
@@ -391,7 +406,7 @@ public sealed partial class Run
         {
             if (id == 1) Money = (int)Math.Min(int.MaxValue, (long)Money + 12);
             if (id == 25) board.HarborDiscount = true;
-            int district = rules.Map[tile], mark = 1 << district;
+            int district = DistrictAt(tile), mark = 1 << district;
             if (rules.Board == 3 && Complete(district) && (board.AwardedDistricts & mark) == 0)
             {
                 board.AwardedDistricts |= mark;
@@ -424,6 +439,7 @@ public sealed partial class Run
         board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
             board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
         board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
+        board.JunctionUsed = false;
         board.Built = board.Rerolled = board.CampusUsed = board.BuiltHouse = board.BoughtStreet = false;
         board.Throws = board.Ones = board.Steps = board.PassedCount = board.VisitedDistricts =
             board.LastLandingTile = board.LastLandingRent = board.Amplifiers = 0;

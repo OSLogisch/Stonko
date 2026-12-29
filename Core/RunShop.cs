@@ -24,7 +24,8 @@ public sealed partial class Run
         return index < 0 ? null : rules.Stock[index];
     }
 
-    public bool CanRefresh => State == Phase.Shop && rules.CatalogShop && boardState is { Refreshed: false };
+    public bool CanRefresh => State == Phase.Shop && rules.CatalogShop && !AwaitingTrade &&
+        boardState is { Refreshed: false };
 
     public bool Refresh()
     {
@@ -40,8 +41,11 @@ public sealed partial class Run
         var board = boardState!;
         board.Refreshed = false;
         board.Offers = new int[Complete(5) ? 9 : 8];
+        board.OfferKinds = new bool[board.Offers.Length];
+        Array.Fill(board.OfferKinds, true, 4, board.Offers.Length - 4);
         Array.Fill(board.Offers, -1);
         DrawOffers();
+        board.CreativeOptions = Round == 1 && Complete(4) && bag.Count < 3 ? RandomArticles(3) : [];
     }
 
     void DrawOffers()
@@ -54,7 +58,7 @@ public sealed partial class Run
         for (int slot = 0; slot < offers.Length; slot++)
         {
             if (sold[slot]) continue;
-            bool single = slot >= 4;
+            bool single = boardState.OfferKinds.Length == offers.Length ? boardState.OfferKinds[slot] : slot >= 4;
             bool starter = rules.Board == 1 && boardState.Shops == 1 && slot == 0;
             string? preferred = null;
             if (!single && slot == 0 && !starter)
@@ -63,6 +67,13 @@ public sealed partial class Run
                     .Where(partner => partner is not null && Array.Exists(rules.Stock, item => item.Name == partner
                         && !item.Single && item.Rarity != "L" && !licenses.Contains(item))).ToArray();
                 if (candidates.Length > 0) preferred = candidates[DrawIndex(candidates.Length)];
+                else if (rules.Die > 0)
+                {
+                    string die = LoadoutCatalog.Standard.Dice[rules.Die - 1].Name;
+                    var partners = rules.Stock.Where(item => !item.Single && item.Partner == die
+                        && (item.Rarity != "L" || Ante >= 3) && !licenses.Contains(item)).ToArray();
+                    if (partners.Length > 0) preferred = partners[DrawIndex(partners.Length)].Name;
+                }
             }
             int desired = -1;
             if (!single && preferred is null)
@@ -79,7 +90,7 @@ public sealed partial class Run
             {
                 var item = rules.Stock[index];
                 if ((starter && item.Code is not ("L01" or "L02" or "L03" or "L11" or "L51" or "L54" or "L72"))
-                    || item.Single != single || item.Rarity == "L" && Ante < 3 ||
+                    || item.Single != single || item.Rarity == "L" && Ante < 3 || !CanOffer(item) ||
                     (!single && licenses.Contains(item)) || Array.IndexOf(offers, index) >= 0) continue;
                 int rating = preferred is not null ? (item.Name == preferred ? 0 : 1)
                     : desired < 0 ? 0 : Math.Abs(RarityIndex(item.Rarity) - desired);
@@ -96,4 +107,98 @@ public sealed partial class Run
             offers[slot] = match;
         }
     }
+
+    bool CanOffer(Item item) => item.Code switch
+    {
+        "L23" or "C39" when rules.Sites.Length == 0 => false,
+        "L23" when !rules.Map.Any(tile => tile > 0 && rules.Districts[tile - 1].Commercial) => false,
+        "L28" when rules.Map.Count(tile => tile < 0) < 3 => false,
+        "C17" when rules.Sites.Length < 2 => false,
+        _ => true
+    };
+
+    int[] RandomArticles(int count, int exclude = -1)
+    {
+        var indices = new List<int>(rules.Stock.Length);
+        for (int i = 0; i < rules.Stock.Length; i++)
+            if (i != exclude && rules.Stock[i].Single && CanOffer(rules.Stock[i])) indices.Add(i);
+        if (indices.Count < count) return [];
+        var result = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            int chosen = DrawIndex(indices.Count);
+            result[i] = indices[chosen];
+            indices[chosen] = indices[^1];
+            indices.RemoveAt(indices.Count - 1);
+        }
+        return result;
+    }
+
+    public bool AwaitingTrade => boardState is { TradeOptions.Length: > 0 };
+    public int TradeCount => boardState?.TradeOptions.Length ?? 0;
+    public int CreativeCount => boardState?.CreativeOptions.Length ?? 0;
+    public Item TradeItem(int index) => rules.Stock[boardState!.TradeOptions[index]];
+    public Item CreativeItem(int index) => rules.Stock[boardState!.CreativeOptions[index]];
+
+    public bool TakeCreativeItem(int index)
+    {
+        if (State != Phase.Shop || AwaitingTrade || boardState is not { } board ||
+            (uint)index >= CreativeCount || bag.Count >= 3) return false;
+        board.PaidItems[bag.Count] = 0;
+        bag.Add(CreativeItem(index));
+        board.CreativeOptions = [];
+        return true;
+    }
+
+    bool ExtraOffers(bool single)
+    {
+        if (!rules.CatalogShop) return false;
+        var board = boardState!;
+        int before = board.Offers.Length;
+        var indices = new List<int>();
+        for (int i = 0; i < rules.Stock.Length; i++)
+        {
+            var item = rules.Stock[i];
+            if (item.Single != single || Array.IndexOf(board.Offers, i) >= 0 || licenses.Contains(item)
+                || (item.Rarity == "L" && Ante < 3) || !CanOffer(item)) continue;
+            indices.Add(i);
+        }
+        if (indices.Count < 2) return false;
+        int first = DrawIndex(indices.Count);
+        int second = DrawIndex(indices.Count - 1);
+        if (second >= first) second++;
+        if (board.OfferKinds.Length != before) board.OfferKinds = board.Offers.Select((_, index) => index >= 4).ToArray();
+        board.Offers = [..board.Offers, indices[first], indices[second]];
+        board.OfferKinds = [..board.OfferKinds, single, single];
+        return true;
+    }
+
+    bool BeginTrade(int source, int target)
+    {
+        if ((uint)target >= bag.Count || target == source || AwaitingTrade) return false;
+        var board = boardState!;
+        var options = RandomArticles(3, Array.IndexOf(rules.Stock, bag[target]));
+        if (options.Length < 3) return false;
+        board.TradeSource = source;
+        board.TradeTarget = target;
+        board.TradeOptions = options;
+        return true;
+    }
+
+    public bool ResolveTrade(int index)
+    {
+        if (State != Phase.Shop || !AwaitingTrade || index < -1 || index >= TradeCount) return false;
+        var board = boardState!;
+        if (index >= 0)
+        {
+            bag[board.TradeTarget] = TradeItem(index);
+            board.PaidItems[board.TradeTarget] = 0;
+            bag.RemoveAt(board.TradeSource);
+            RemovePrice(board.PaidItems, board.TradeSource);
+            if (Has("L40")) Earn(18);
+        }
+        board.TradeOptions = [];
+        return true;
+    }
+
 }

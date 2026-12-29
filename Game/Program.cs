@@ -15,7 +15,8 @@ sealed class City : Game
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
-    int catalogSection, catalogPage, siteChoice, streetChoice, firstTarget, articleChoice = -1;
+    int catalogSection, catalogPage, siteChoice, streetChoice, firstTarget, articleChoice = -1, shopPage;
+    bool swapping;
     bool marking;
     bool showingCatalog;
     CityProgress progress = new();
@@ -173,6 +174,7 @@ sealed class City : Game
                     setupPage = 0;
                     streetChoice = 0;
                     articleChoice = -1;
+                    shopPage = 0;
                     moldSide = -1;
                     notice = "Spielstand geladen";
                     RecordVictory();
@@ -236,6 +238,19 @@ sealed class City : Game
         if (setupPage != 0) return ChooseLoadout(key);
         if (key == Keys.F6) return SaveOrLoad(true);
         int n = (int)key - (int)Keys.D1;
+        if (run.AwaitingTrade)
+            return key == Keys.Back ? run.ResolveTrade(-1) : n is >= 0 and < 3 && run.ResolveTrade(n);
+        if (run.AwaitingVerdict)
+            return key == Keys.Enter ? run.ResolveVerdict() : n is >= 0 and < 5 && run.ResolveVerdict(n);
+        if (run.AwaitingJunction)
+            return (key is Keys.Y or Keys.Enter) && run.ResolveJunction(key == Keys.Y);
+        if (swapping)
+        {
+            if (MoveTarget(key)) return true;
+            swapping = false;
+            if (key == Keys.Back) return true;
+            return key == Keys.Enter && run.SwapForRound(firstTarget, ArticleTarget);
+        }
         if (marking)
         {
             marking = false;
@@ -297,7 +312,11 @@ sealed class City : Game
             return run.SchedulePrototype(prototypeSide, key == Keys.OemPlus ? 1 : -1);
         if (run.State == Phase.Shop)
         {
-            if (key == Keys.Enter) { run.Leave(); return true; }
+            if (key == Keys.Enter) { run.Leave(); shopPage = 0; return true; }
+            if (MoveTarget(key)) return true;
+            if (key == Keys.Left && shopPage > 0) { shopPage--; return true; }
+            if (key == Keys.Right && (shopPage + 1) * 9 < run.OfferCount) { shopPage++; return true; }
+            if (key is (Keys.D1 or Keys.D2 or Keys.D3) && IsControl) return run.TakeCreativeItem(n);
             if (key == Keys.F7)
             {
                 for (int offset = 1; offset <= 3; offset++)
@@ -314,8 +333,8 @@ sealed class City : Game
             if (key >= Keys.F1 && key <= Keys.F5)
                 return IsShift ? run.Refine(key - Keys.F1) : run.Drop(key - Keys.F1);
             if (key is Keys.Z or Keys.X or Keys.C) return UseArticle(key == Keys.Z ? 0 : key == Keys.X ? 1 : 2);
-            if (IsShift && (uint)n < 9) return run.SwapFigureOffer(n);
-            return run.Buy(n);
+            if (IsShift && (uint)n < 9) return run.SwapFigureOffer(n + 9 * shopPage);
+            return n >= 0 && run.Buy(n + 9 * shopPage);
         }
         if (run.CanChooseDieUpgrade) return n is 0 or 1 && run.UpgradeDie(n + 1);
         if (rules.Die == 8 && run.NeedsDieSetup && (uint)n < 6) return run.AnnounceFace(n + 1);
@@ -333,6 +352,7 @@ sealed class City : Game
         if (key == Keys.U) return run.ToggleOverdraft();
         if (key == Keys.V) return run.UseTransfer();
         if (key == Keys.M) { marking = true; return true; }
+        if (key == Keys.H) { firstTarget = ArticleTarget; swapping = true; return true; }
         if (key == Keys.Q) return run.BuyViaSideDoor(run.Position - 1);
         if (key == Keys.E) return run.BuyViaSideDoor(run.Position + 1);
         if (key == Keys.T && rules.Figure == 3) return run.ToggleCourier(streetChoice);
@@ -352,15 +372,14 @@ sealed class City : Game
             if (run.NeedsDieSetup) return false;
             int ante = run.Ante;
             run.Roll();
-            if (run.State == Phase.Won) RecordVictory();
             if (run.Ante != ante) notice = $"Boss {ante} besiegt!";
             return true;
         }
-        if (key == Keys.B && rules.Map[run.Position] > 0) return run.Build();
+        if (key == Keys.B && run.DistrictAt(run.Position) > 0) return run.Build();
         if (MoveTarget(key)) return true;
         if (key >= Keys.F1 && key <= Keys.F3)
             return UseArticle(key - Keys.F1);
-        return rules.Map[run.Position] < 0 && run.Build(n);
+        return run.DistrictAt(run.Position) < 0 && run.Build(n);
     }
 
     int ArticleTarget => streetChoice == 0 ? run.Position : streetChoice;
@@ -385,6 +404,7 @@ sealed class City : Game
         return run.Use(slot, ArticleTarget);
     }
 
+    bool IsControl => Keyboard.GetState().IsKeyDown(Keys.LeftControl) || Keyboard.GetState().IsKeyDown(Keys.RightControl);
     bool IsShift => Keyboard.GetState().IsKeyDown(Keys.LeftShift) || Keyboard.GetState().IsKeyDown(Keys.RightShift);
 
     bool ChooseLoadout(Keys key)
@@ -562,7 +582,7 @@ sealed class City : Game
         {
             int col = i < 7 ? i : i < 11 ? 6 : i < 17 ? 16 - i : 0;
             int row = i < 7 ? 0 : i < 11 ? i - 6 : i < 17 ? 4 : 20 - i;
-            int x = 24 + col * 114, y = 90 + row * 114, id = rules.Map[i], level = run.Level(i);
+            int x = 24 + col * 114, y = 90 + row * 114, id = run.DistrictAt(i), level = run.Level(i);
             bool here = i == run.Position;
             var color = id > 0 ? accents[(id - 1) % accents.Length] : id == 0 ? mint : gold;
             if (here) Box(x - 3, y - 3, 114, 114, mint);
@@ -590,6 +610,20 @@ sealed class City : Game
                 Label(166, 450, $"Praemie  {(progress.CanClaim(RewardCategory.Board) ? "[1] Brett  " : "")}" +
                     $"{(progress.CanClaim(RewardCategory.Figure) ? "[2] Figur  " : "")}" +
                     (progress.CanClaim(RewardCategory.Die) ? "[3] Wuerfel" : ""), gold);
+            return;
+        }
+        if (run.AwaitingVerdict)
+        {
+            Label(160, 246, "Letzte Instanz", mint, 3);
+            Label(160, 300, $"Bossgewinn {run.Profit} / {run.Target}", white);
+            Label(160, 336, "[1-5] Lizenz fuer letztes Echo opfern", gold);
+            Label(160, 385, "[ENTER] Ohne Opfer pruefen", gray);
+            return;
+        }
+        if (run.AwaitingJunction)
+        {
+            Label(160, 246, $"Kreisverkehr / geplantes Feld {run.JunctionTarget:00}", mint);
+            Label(160, 305, "[Y] Zwei Felder zurueck   [ENTER] Landen", gold);
             return;
         }
         if (run.CanChooseDieUpgrade)
@@ -628,12 +662,13 @@ sealed class City : Game
             int selected = ArticleTarget;
             string name = run.StreetAt(selected)?.Name ?? (run.SiteType(selected) > 0 ? rules.Sites[run.SiteType(selected) - 1].Name : "");
             Label(160, 468, $"[  ] Ziel {selected:00} {name}", gray);
-            if (marking) Label(160, 492, "[1-5] Lizenz fuer Zielmarke", gold);
+            if (swapping) Label(160, 492, "[  ] Zweite Strasse   [ENTER] Brettumbau", gold);
+            else if (marking) Label(160, 492, "[1-5] Lizenz fuer Zielmarke", gold);
             else if (articleChoice >= 0) Label(160, 492, $"[{(run.ArticleTargetKind(articleChoice) == "Neues Zielfeld" ? "ENTER" : "1-6")}] " +
                 $"{run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
-            else Label(160, 492, "[M] Marke   [U] Ueberziehung   [V] Umstieg   [SHIFT +/-] Abkuerzung", gray, 1);
+            else Label(160, 492, "[M] Marke   [H] Bebauungsplan   [U] Gebuehr   [V] Umstieg   [SHIFT +/-] Abkuerzung", gray, 1);
         }
-        int pos = run.Position, field = rules.Map[pos], lv = run.Level(pos);
+        int pos = run.Position, field = run.DistrictAt(pos), lv = run.Level(pos);
         if (field < 0 && lv == 0)
         {
             for (int i = 0; i < rules.Sites.Length; i++)
@@ -660,22 +695,46 @@ sealed class City : Game
     {
         Label(24, 98, "MARKT", gold, 3);
         Label(420, 102, "[ENTER] Weiter", mint);
-        if (run.CanRefresh) Label(600, 102, "[R] Neu ziehen $20", mint);
-        for (int i = 0; i < run.OfferCount; i++)
+        if (run.AwaitingTrade)
         {
-            if (run.Offer(i) is not { } item) continue;
-            int y = 150 + i * 50;
-            Box(24, y, 790, 46, panel);
-            var color = run.Available(i) ? item.Single ? gold : white : gray;
+            Label(24, 165, "Wechselstube", mint, 3);
+            for (int i = 0; i < run.TradeCount; i++)
+            {
+                var item = run.TradeItem(i);
+                Label(24, 220 + i * 60, $"[{i + 1}] {item.Name}", gold);
+                Label(24, 244 + i * 60, item.Hint, gray, 1);
+            }
+            Label(24, 450, "[BACKSPACE] Tausch abbrechen", gray);
+            return;
+        }
+        if (run.CanRefresh) Label(600, 102, "[R] Neu ziehen $20", mint);
+        int first = shopPage * 9, count = Math.Min(9, run.OfferCount - first);
+        for (int i = 0; i < count; i++)
+        {
+            int index = first + i;
+            if (run.Offer(index) is not { } item) continue;
+            int y = 145 + i * 45;
+            Box(24, y, 790, 41, panel);
+            var color = run.Available(index) ? item.Single ? gold : white : gray;
             Label(34, y + 6, $"[{i + 1}] {item.Name}", color);
             Label(490, y + 6, item.Single ? "Einmal" : $"Lizenz {item.Rarity}", color, 1);
-            Label(675, y + 6, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
-            Label(34, y + 27, item.Hint, color, 1);
+            Label(675, y + 6, run.Available(index) ? $"${run.OfferPrice(index)}" : "Belegt", color);
+            Label(34, y + 25, item.Hint, color, 1);
         }
+        if (run.OfferCount > 9) Label(24, 557, $"[PFEILE] Seite {shopPage + 1}/{(run.OfferCount + 8) / 9}", mint, 1);
+        if (run.CreativeCount > 0)
+        {
+            string choices = string.Join("   ", Enumerable.Range(0, run.CreativeCount)
+                .Select(i => $"[STRG+{i + 1}] {run.CreativeItem(i).Name}"));
+            Label(24, 578, $"Gratiswahl  {choices}", gold, 1);
+        }
+        if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) == "Neues Zielfeld")
+            Label(24, 595, $"[  ] Ziel {ArticleTarget:00}   [ENTER] Tauschen   [BACKSPACE] Zurueck", gold, 1);
+
         Label(24, 615, "[F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln   [Z/X/C] Artikel", gray);
         if (rules.Figure == 4) Label(24, 635, "[SHIFT+1-9] Angebot tauschen", mint, 1);
         if (rules.Figure == 9) Label(24, 635, $"[BILD] Seite {prototypeSide + 1}   [+/-] Prototyp", mint, 1);
-        if (articleChoice >= 0) Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
+        if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) != "Neues Zielfeld") Label(24, 635, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
         int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
         if (type > 0 || run.SiteType(5) > 0 || run.SiteType(10) > 0 || run.SiteType(15) > 0)
             Label(24, 650, type == 0 ? "[F7] Anlage waehlen" : run.SiteUpgraded(tile)

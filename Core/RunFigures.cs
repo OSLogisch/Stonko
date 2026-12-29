@@ -25,7 +25,7 @@ public sealed partial class Run
 
     public bool StopAtSite(int tile)
     {
-        if (rules.Figure != 6 || State != Phase.Play || tile <= 0 || tile >= levels.Length || rules.Map[tile] >= 0
+        if (rules.Figure != 6 || State != Phase.Play || tile <= 0 || tile >= levels.Length || DistrictAt(tile) >= 0
             || boardState is not { FigureActionUsed: false, PendingFace: > 0 } board) return false;
         int start = Position == 0 && Direction < 0 ? levels.Length : Position;
         int distance = (tile - start) * Direction;
@@ -64,11 +64,12 @@ public sealed partial class Run
     }
 
     static bool FlatLicense(string? code) => code is
-        "L01" or "L02" or "L03" or "L22" or "L42" or "L51" or "L54" or "L72" or "L76" or "L81";
+        "L01" or "L02" or "L03" or "L22" or "L36" or "L42" or "L51" or "L54" or "L60" or "L72" or
+        "L76" or "L77" or "L81" or "L85" or "L87";
 
     public int RefinementPrice(int slot)
     {
-        if (State != Phase.Shop || (uint)slot >= licenses.Count || boardState is not { RefinedThisShop: false } board)
+        if (State != Phase.Shop || AwaitingTrade || (uint)slot >= licenses.Count || boardState is not { RefinedThisShop: false } board)
             return -1;
         var item = licenses[slot];
         if (item.Rarity is not ("G" or "U") || !FlatLicense(item.Code) || Refined(item)

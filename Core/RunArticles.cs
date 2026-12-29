@@ -3,13 +3,16 @@ namespace Stonko;
 public sealed partial class Run
 {
     public bool ArticleNeedsTarget(int slot) => (uint)slot < bag.Count && bag[slot].Code is
-        "C06" or "C10" or "C11" or "C12" or "C13" or "C14" or "C15" or "C16" or "C17" or "C21"
+        "C06" or "C10" or "C11" or "C12" or "C13" or "C14" or "C15" or "C16" or "C17" or "C18" or "C20" or "C21" or "C36"
         or "C27" or "C31" or "C34" or "C37" or "C38";
     public string? ArticleTargetKind(int slot) => (uint)slot < bag.Count ? bag[slot].Code switch
     {
         "C06" or "C34" => "Wuerfelzahl",
         "C17" => "Anlagentyp",
+        "C20" => "Kategorie: 1 Lizenz / 2 Artikel",
         "C21" => "Lizenz",
+        "C36" => "Artikel zum Tauschen",
+        "C18" => "Neues Zielfeld",
         "C37" => "Neues Zielfeld",
         _ => null
     } : null;
@@ -43,9 +46,9 @@ public sealed partial class Run
 
     bool InvestAt(int tile, bool adjacent)
     {
-        if (!AtInvestment || tile <= 0 || tile >= levels.Length || rules.Map[tile] <= 0 || levels[tile] > 0
+        if (!AtInvestment || tile <= 0 || tile >= levels.Length || DistrictAt(tile) <= 0 || levels[tile] > 0
             || (adjacent && Math.Abs(tile - Position) != 1)) return false;
-        int price = rules.Districts[rules.Map[tile] - 1].Cost;
+        int price = rules.Districts[DistrictAt(tile) - 1].Cost;
         if (!Pay(price)) return false;
         AcquireStreet(tile, price);
         return true;
@@ -77,8 +80,8 @@ public sealed partial class Run
         return true;
     }
 
-    bool AtInvestment => State == Phase.Play && Position > 0 && boardState?.PendingFace == 0;
-    bool AtRoundStart => State == Phase.Play && boardState is { Throws: 0, PendingFace: 0 };
+    bool AtInvestment => !AwaitingDecision && State == Phase.Play && Position > 0 && boardState?.PendingFace == 0;
+    bool AtRoundStart => !AwaitingDecision && State == Phase.Play && boardState is { Throws: 0, PendingFace: 0 };
 
     void Refund(long amount) => Money = (int)Math.Min(int.MaxValue, Money + amount);
 
@@ -142,8 +145,8 @@ public sealed partial class Run
                 board.BuildVoucher += 55;
                 return true;
             case "C10": return UpgradeAt(target);
-            case "C13" when AtRoundStart && target > 0 && target < levels.Length && rules.Map[target] > 0:
-                board.FestivalDistricts[rules.Map[target] - 1]++;
+            case "C13" when AtRoundStart && target > 0 && target < levels.Length && DistrictAt(target) > 0:
+                board.FestivalDistricts[DistrictAt(target) - 1]++;
                 return true;
             case "C16" when OwnsSite(target) && board.ExpressSite == 0:
                 board.ExpressSite = target;
@@ -184,8 +187,8 @@ public sealed partial class Run
 
     void ArticleArrived(int tile)
     {
-        if (boardState is not { ContractDistricts: > 0 } board || rules.Map[tile] <= 0) return;
-        board.ContractDistricts |= 1 << rules.Map[tile];
+        if (boardState is not { ContractDistricts: > 0 } board || DistrictAt(tile) <= 0) return;
+        board.ContractDistricts |= 1 << DistrictAt(tile);
         if (System.Numerics.BitOperations.PopCount((uint)board.ContractDistricts) != 4) return;
         board.ContractDistricts = 0;
         Earn(75);

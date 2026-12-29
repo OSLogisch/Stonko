@@ -103,14 +103,14 @@ public sealed partial class Run(Rules rules, int seed)
     public int LastIncome { get; private set; }
     public string Next => fixedRoll > 0 ? $"Fix {fixedRoll}" : extra != 0 ? $"{extra:+0;-0}" : "";
     public int Level(int i) => levels[i];
-    EffectContext Context(int tile) => new(rules.Map[tile], levels[tile], Round, Endless);
+    EffectContext Context(int tile) => new(DistrictAt(tile), levels[tile], Round, Endless);
     int Bonus(Effect effect, int tile) => modifiers.Sum(effect, Context(tile)) + ExtraSiteBonus(effect);
 
     public int Rent(int i) => RentPayment(i, 100);
 
     int RentPayment(int i, int share, bool landing = false)
     {
-        int group = rules.Map[i] - 1, level = levels[i];
+        int group = DistrictAt(i) - 1, level = levels[i];
         if (group < 0 || level == 0) return 0;
         var context = Context(i);
         long rent = (long)rules.Districts[group].Rent * (1 << (level - 1))
@@ -127,7 +127,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public int Price(int i)
     {
-        int cost = rules.Districts[rules.Map[i] - 1].Cost * (levels[i] + 1);
+        int cost = rules.Districts[DistrictAt(i) - 1].Cost * (levels[i] + 1);
         return boardState is null ? cost : LicensePrice(i, StreetPrice(i, cost));
     }
 
@@ -144,8 +144,8 @@ public sealed partial class Run(Rules rules, int seed)
 
     public bool Build(int site = 0)
     {
-        int id = rules.Map[Position];
-        if (State != Phase.Play || id == 0) return false;
+        int id = DistrictAt(Position);
+        if (State != Phase.Play || id == 0 || AwaitingDecision) return false;
         if (id < 0)
         {
             if (levels[Position] != 0 || (uint)site >= rules.Sites.Length) return false;
@@ -185,7 +185,7 @@ public sealed partial class Run(Rules rules, int seed)
                 AdvancedBuilt(price);
             }
         }
-        if (levels[tile]++ == 0) holdings[rules.Map[tile] - 1]++;
+        if (levels[tile]++ == 0) holdings[DistrictAt(tile) - 1]++;
         if (boardState is null) return;
         LicenseBuilt(tile);
         StreetBuilt(tile);
@@ -193,7 +193,7 @@ public sealed partial class Run(Rules rules, int seed)
         else boardState.FirstAnteBuild = true;
     }
 
-    public bool Available(int i) => State == Phase.Shop && Offer(i) is { } item &&
+    public bool Available(int i) => State == Phase.Shop && !AwaitingTrade && Offer(i) is { } item &&
         !sold[i] && !licenses.Contains(item);
 
     public bool Buy(int i)
@@ -228,7 +228,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public bool Drop(int i)
     {
-        if (State != Phase.Shop || (uint)i >= licenses.Count) return false;
+        if (State != Phase.Shop || AwaitingTrade || (uint)i >= licenses.Count) return false;
         var item = licenses[i];
         modifiers.Remove(item);
         licenses.RemoveAt(i);
@@ -243,7 +243,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public bool Use(int i, int target = -1, int parameter = 0)
     {
-        if (State is not (Phase.Play or Phase.Shop) || (uint)i >= bag.Count || CanChooseDieUpgrade || NeedsDieSetup)
+        if (State is not (Phase.Play or Phase.Shop) || (uint)i >= bag.Count || CanChooseDieUpgrade || NeedsDieSetup || AwaitingDecision || AwaitingTrade)
             return false;
         bool shop = State == Phase.Shop;
         var item = bag[i];
@@ -251,12 +251,21 @@ public sealed partial class Run(Rules rules, int seed)
         {
             if (shop)
             {
-                if (code == "C19") board.LicenseCoupon += 45;
-                else if (code == "C21")
+                switch (code)
                 {
-                    if (!Refine(parameter - 1, discount: 45)) return false;
+                    case "C18":
+                        if (!SwapStreets(target, parameter)) return false;
+                        break;
+                    case "C19": board.LicenseCoupon += 45; break;
+                    case "C20":
+                        if (parameter is not (1 or 2) || !ExtraOffers(single: parameter == 2)) return false;
+                        break;
+                    case "C21":
+                        if (!Refine(parameter - 1, discount: 45)) return false;
+                        break;
+                    case "C36": return BeginTrade(i, parameter - 1);
+                    default: return false;
                 }
-                else return false;
             }
             else if (!UseCatalogItem(code, target, parameter)) return false;
             if (!shop && State == Phase.Play)
@@ -304,7 +313,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public void Leave()
     {
-        if (State != Phase.Shop) return;
+        if (State != Phase.Shop || AwaitingTrade) return;
         if (boardState is { } board)
         {
             board.BasarActive = !board.ShopPurchased;
@@ -318,7 +327,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public void Roll()
     {
-        if (State != Phase.Play || CanChooseDieUpgrade || NeedsDieSetup) return;
+        if (State != Phase.Play || CanChooseDieUpgrade || NeedsDieSetup || AwaitingDecision) return;
         int before = Money;
         LastRoll = fixedRoll > 0 ? fixedRoll : boardState?.PendingFace is int face and > 0 ? face : DrawFace();
         int distance = Math.Max(1, LastRoll + extra);
@@ -369,13 +378,19 @@ public sealed partial class Run(Rules rules, int seed)
             if (LastRoll == 6 && Complete(12)) Earn(35);
         }
         LoadDirectFlight(LastRoll);
+        if (PauseAtJunction(distance, direction, skip, before)) return;
         Move(distance, true, direction, skip);
+        FinishRoll(before);
+    }
+
+    void FinishRoll(int before)
+    {
         LastIncome = Money - before;
         if (boardState is { } played)
             played.ExtraLanding = rules.Die == 2 && DieUpgrade == 2 && Position != 0 && LastRoll == 3;
     }
 
-    void Move(int distance, bool rolled, int travel = 0, int skip = -1)
+    void Move(int distance, bool rolled, int travel = 0, int skip = -1, bool retreat = false)
     {
         int direction = travel == 0 ? Direction : travel;
         int before = Money;
@@ -406,9 +421,10 @@ public sealed partial class Run(Rules rules, int seed)
         if (boardState is { } rate && Has("L93")) rate.TripPercent += (int)Math.Min(100, stepCash / 10 * 10);
         LicenseStepped(steps);
 
+        int destination = retreat ? end - direction * 2 : end;
         for (int tile = start + direction; tile != end; tile += direction)
         {
-            if (tile == skip) continue;
+            if (tile == skip || tile == destination) continue;
             int share = Bonus(Effect.Transit, tile);
             if (boardState is not null)
             {
@@ -425,7 +441,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             Position = 0;
             for (int tile = 1; tile < levels.Length; tile++)
-                if (rules.Map[tile] > 0 && levels[tile] > 0)
+                if (DistrictAt(tile) > 0 && levels[tile] > 0)
                 {
                     int share = Bonus(Effect.Passive, tile);
                     EarnRent(RentPayment(tile, share));
@@ -434,10 +450,12 @@ public sealed partial class Run(Rules rules, int seed)
             CloseAdvancedLicenses();
             CloseLicenses();
             CloseBoardRound();
+            RestoreTemporarySwap();
             Finish();
         }
         else
         {
+            end = destination;
             Position = end;
             if (rules.Figure == 6 && boardState?.FigureArrival == end && SiteType(end) == 1) Earn(30);
             if (boardState is { NightBus: true } && OwnsSite(end))
@@ -449,11 +467,11 @@ public sealed partial class Run(Rules rules, int seed)
             ArticleArrived(end);
             if (boardState is { } route)
             {
-                if (!route.NightBus && rules.Map[end] < 0 && Has("L64")) route.TransferReady = true;
+                if (!route.NightBus && DistrictAt(end) < 0 && Has("L64")) route.TransferReady = true;
                 int mark = route.ExitTile != 0 ? route.ExitTile : route.PrecisionTile;
                 if (OwnsStreet(mark) && end - mark == direction && Has("L67")) EarnRent(RentPayment(mark, 90));
             }
-            if (levels[end] > 0 && rules.Map[end] > 0)
+            if (levels[end] > 0 && DistrictAt(end) > 0)
             {
                 var finance = boardState;
                 if (finance is { Overdraft: true, Landed: 0 } && !Has("L97"))
@@ -506,7 +524,14 @@ public sealed partial class Run(Rules rules, int seed)
                 OpenShop();
             }
         }
-        else if (Profit < Target) State = Phase.Lost;
+        else if (Has("L100") && licenses.Count > 1 && boardState is { HighestRent: > 0 } verdict)
+            verdict.PendingVerdict = true;
+        else ScoreBoss();
+    }
+
+    void ScoreBoss()
+    {
+        if (Profit < Target) State = Phase.Lost;
         else
         {
             if (boardState is { } board)

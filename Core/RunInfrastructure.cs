@@ -8,7 +8,7 @@ public sealed partial class Run
 
     public bool UpgradeSite(int tile)
     {
-        if (State != Phase.Shop || boardState is not { } board || !OwnsSite(tile)
+        if (State != Phase.Shop || AwaitingTrade || boardState is not { } board || !OwnsSite(tile)
             || SiteUpgraded(tile) || !Pay(SiteUpgradePrice)) return false;
         board.UpgradedSites |= 1 << tile;
         return true;
@@ -28,7 +28,7 @@ public sealed partial class Run
         int share = 0;
         if (SiteType(tile - 1) == 1 && SiteUpgraded(tile - 1)) share += 30;
         if (SiteType(tile + 1) == 1 && SiteUpgraded(tile + 1)) share += 30;
-        if (!Complete(6) && !rules.Districts[rules.Map[tile] - 1].Commercial) return share;
+        if (!Complete(6) && !rules.Districts[DistrictAt(tile) - 1].Commercial) return share;
 
         for (int site = 5; site < levels.Length; site += 5)
         {

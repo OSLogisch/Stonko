@@ -58,8 +58,17 @@ public sealed partial class Run
                 || board.FestivalDistricts?.Length != 12 || board.PaidLicenses?.Length != 5
                 || board.PaidItems?.Length != 3 || board.ProgressiveRent?.Length != 20
                 || board.MirrorFlats?.Length != 20
-                || board.Offers is null
-                || (rules.CatalogShop && (board.Offers.Length is not (0 or 8 or 9)
+                || board.TileOrder is { } order && (order.Length != rules.Map.Length
+                    || order.Distinct().Count() != order.Length
+                    || order.Where((tile, index) => (uint)tile >= order.Length
+                        || (rules.Map[tile] <= 0 || rules.Map[index] <= 0) && tile != index).Any())
+                || board.Offers is null || board.OfferKinds is null
+                || (board.OfferKinds.Length != 0 && board.OfferKinds.Length != board.Offers.Length)
+                || !ValidShopChoices(board.CreativeOptions) || !ValidShopChoices(board.TradeOptions)
+                || (board.TradeOptions.Length > 0 && (save.State != Phase.Shop || board.TradeSource < 0
+                    || board.TradeSource >= save.Bag.Length || board.TradeTarget < 0 || board.TradeTarget >= save.Bag.Length
+                    || board.TradeTarget == board.TradeSource))
+                || (rules.CatalogShop && (board.Offers.Length > 15
                     || (save.State == Phase.Shop && board.Offers.Length < 8)
                     || board.Offers.Any(i => i < -1 || i >= rules.Stock.Length)))))
             || save.Levels?.Length != rules.Map.Length || save.Sold?.Length != rules.Stock.Length
@@ -70,7 +79,7 @@ public sealed partial class Run
         for (int i = 0; i < save.Levels.Length; i++)
         {
             int level = save.Levels[i];
-            int tile = rules.Map[i];
+            int tile = run.DistrictAt(i);
             int maxLevel = tile < 0 ? rules.Sites.Length : tile > 0 ? rules.Levels.Length : 0;
             if (level < 0 || level > maxLevel)
                 throw new InvalidDataException("Ungueltige Baustufe.");
@@ -105,6 +114,9 @@ public sealed partial class Run
         run.extra = save.Extra;
         seed = save.Seed;
         return run;
+
+        bool ValidShopChoices(int[]? choices) => choices is not null && choices.Length is 0 or 3
+            && choices.All(index => (uint)index < rules.Stock.Length && rules.Stock[index].Single);
 
         bool ValidSlots(int[]? slots, bool single, int limit) =>
             slots is not null && slots.Length <= limit &&

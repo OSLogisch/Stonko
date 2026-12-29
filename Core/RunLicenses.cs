@@ -4,7 +4,7 @@ public sealed partial class Run
 {
     bool Has(string code)
     {
-        for (int slot = 0; slot < licenses.Count; slot++)
+        foreach (var license in licenses)
             if (license.Code == code) return true;
         return false;
     }
@@ -25,12 +25,12 @@ public sealed partial class Run
     }
 
     int Neighbors(int tile) => (OwnsStreet(tile - 1) ? 1 : 0) + (OwnsStreet(tile + 1) ? 1 : 0)
-        + (rules.Map[tile] == 2 && Complete(2) ? 1 : 0);
+        + (DistrictAt(tile) == 2 && Complete(2) ? 1 : 0);
 
     int LicenseRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
     {
         var board = boardState!;
-        int level = levels[tile], district = rules.Map[tile], count = 0;
+        int level = levels[tile], district = DistrictAt(tile), count = 0;
         percent += board.ArticlePercent[tile];
         if (landing)
         {
@@ -38,14 +38,14 @@ public sealed partial class Run
             rent += board.MirrorFlats[tile];
             for (int i = 0; i < board.Amplifiers; i++) factors[count++] = 200;
         }
-        foreach (var license in licenses)
+        for (int slot = 0; slot < licenses.Count; slot++)
         {
-            long previousRent = rent;
+            var license = licenses[slot];
+            if (license.Code == "L91" && slot + 1 < licenses.Count)
+                rent += DirectFlat(licenses[slot + 1], tile, landing, includeBase: true);
+            rent += DirectFlat(license, tile, landing, includeBase: false);
             switch (license.Code)
             {
-                case "L01": rent += 2 * OwnedCount(); break;
-                case "L02": rent += 16 * (level - 1); break;
-                case "L03": rent += 15 * Neighbors(tile); break;
                 case "L05" when Complete(district): factors[count++] = 180; break;
                 case "L08" when landing && (board.Landed & (1 << tile)) != 0: factors[count++] = 300; break;
                 case "L09" when level == 1: factors[count++] = 240; break;
@@ -53,42 +53,26 @@ public sealed partial class Run
                 case "L11": percent += 12 * DistrictCount(); break;
                 case "L15" when landing && board.RolledMove && LastRoll <= 3: percent += 60; break;
                 case "L21": percent += 20 * SiteTypes(); break;
-                case "L22":
-                    if (SiteType(tile - 1) == 1) rent += 35;
-                    if (SiteType(tile + 1) == 1) rent += 35;
-                    break;
                 case "L34": factors[count++] = 100 + 25 * board.WonWithGrowth; break;
                 case "L37" when landing && Money < 60: factors[count++] = 200; break;
                 case "L41": percent += 25 * (3 - bag.Count); break;
-                case "L42": rent += 20 * (5 - licenses.Count); break;
                 case "L44":
                     int rarityMask = 0;
                     foreach (var item in licenses) rarityMask |= 1 << RarityIndex(item.Rarity);
                     percent += 20 * System.Numerics.BitOperations.PopCount((uint)rarityMask);
                     break;
-                case "L51" when Refined(license): rent += 8; break;
-                case "L54" when level > 1 && Refined(license): rent += 8; break;
                 case "L56":
                     if (OwnsStreet(tile - 1) && levels[tile - 1] == 3)
-                        rent += 4 * rules.Districts[rules.Map[tile - 1] - 1].Rent * 40 / 100;
+                        rent += 4 * rules.Districts[DistrictAt(tile - 1) - 1].Rent * 40 / 100;
                     if (OwnsStreet(tile + 1) && levels[tile + 1] == 3)
-                        rent += 4 * rules.Districts[rules.Map[tile + 1] - 1].Rent * 40 / 100;
+                        rent += 4 * rules.Districts[DistrictAt(tile + 1) - 1].Rent * 40 / 100;
                     break;
                 case "L57" when level == 2 && CountStreets(2) == 1: factors[count++] = 300; break;
                 case "L62" when landing: percent += 25 * board.Ones; break;
                 case "L65" when landing && tile % 2 == 0: factors[count++] = 170; break;
                 case "L71": percent += 25 * board.Articles; break;
-                case "L72": rent += 10 * bag.Count; break;
-                case "L76": rent += board.StartCoin; break;
-                case "L81" when level == 2:
-                    int hotelDistricts = 0;
-                    for (int i = 1; i < levels.Length; i++)
-                        if (OwnsStreet(i) && levels[i] == 3) hotelDistricts |= 1 << rules.Map[i];
-                    rent += 18 * System.Numerics.BitOperations.PopCount((uint)hotelDistricts);
-                    break;
                 case "L94" when level is 1 or 3: percent += 12 * CountStreets(level == 1 ? 3 : 1); break;
             }
-            if (rent > previousRent && Refined(license)) rent += 8;
         }
         return count;
     }
@@ -118,7 +102,7 @@ public sealed partial class Run
             case "L81" when level == 2:
                 int hotelDistricts = 0;
                 for (int i = 1; i < levels.Length; i++)
-                    if (OwnsStreet(i) && levels[i] == 3) hotelDistricts |= 1 << rules.Map[i];
+                    if (OwnsStreet(i) && levels[i] == 3) hotelDistricts |= 1 << DistrictAt(i);
                 flat = 18 * System.Numerics.BitOperations.PopCount((uint)hotelDistricts);
                 break;
             case "L85" when landing: flat = board.TransitBonus; break;
@@ -180,8 +164,8 @@ public sealed partial class Run
 
     void LicenseArrived(int tile)
     {
-        if (boardState is not { } board || rules.Map[tile] <= 0) return;
-        int district = 1 << rules.Map[tile];
+        if (boardState is not { } board || DistrictAt(tile) <= 0) return;
+        int district = 1 << DistrictAt(tile);
         if ((board.VisitedDistricts & district) == 0 && Has("L20")) Earn(15);
         board.VisitedDistricts |= district;
     }
@@ -196,7 +180,7 @@ public sealed partial class Run
     void LicenseLanded(int tile, int rent)
     {
         var board = boardState!;
-        int district = 1 << rules.Map[tile];
+        int district = 1 << DistrictAt(tile);
         if (rules.Figure == 5 && (board.FigureDistricts & district) == 0)
         {
             board.FigureDistricts |= district;
@@ -219,7 +203,7 @@ public sealed partial class Run
         }
         if (!OwnsStreet(tile)) return share;
         if (board.PassedCount++ % 3 == 2 && Has("L13")) Earn(30);
-        if (Has("L23") && (Complete(6) || rules.Districts[rules.Map[tile] - 1].Commercial))
+        if (Has("L23") && (Complete(6) || rules.Districts[DistrictAt(tile) - 1].Commercial))
             Earn(12 * CountSites(2));
         if (Has("L28") && SiteTypes() == 3) share += 50;
         if (rolled && Has("L66") && tile % 2 == 1 && LastRoll % 2 == 0) share += 55;
