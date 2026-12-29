@@ -38,8 +38,7 @@ public sealed partial class Run
             || !ValidSlots(save.Licenses, false, 5) || !ValidSlots(save.Bag, true, 3))
             throw new InvalidDataException("Ungueltiger Spielstand.");
 
-        seed = save.Seed;
-        var run = new Run(rules, seed);
+        var run = new Run(rules, save.Seed);
         for (int i = 0; i < save.Levels.Length; i++)
         {
             int level = save.Levels[i];
@@ -77,6 +76,7 @@ public sealed partial class Run
         run.LastIncome = save.LastIncome;
         run.fixedRoll = save.FixedRoll;
         run.extra = save.Extra;
+        seed = save.Seed;
         return run;
 
         bool ValidSlots(int[]? slots, bool single, int limit) =>

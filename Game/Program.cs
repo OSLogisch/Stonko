@@ -83,7 +83,7 @@ sealed class City : Game
             else
             {
                 using var file = File.OpenRead(SavePath);
-                run = Run.Load(rules, file, out seed);
+                run = Stonko.Run.Load(rules, file, out seed);
                 notice = "Spielstand geladen";
             }
         }
