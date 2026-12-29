@@ -1,0 +1,18 @@
+# STONKO-Vollständigkeitsmatrix
+
+| Anforderung | Stand | Offene Arbeit |
+| --- | --- | --- |
+| Originalkatalog als `CONTENT.md` | Quelle fehlt im Checkout | Katalog importieren und Einträge einzeln zuordnen |
+| 100 Lizenzen | Prototyp mit sechs Shop-Lizenzen und fünf Slots | Katalogeffekte, Synergien und vollständige Integration |
+| 40 Consumables | Prototyp mit drei Shop-Consumables und drei Slots | Katalogeffekte, Auslösebedingungen und vollständige Integration |
+| 48 Straßen und 12 Bezirke | Drei Gruppen mit Kauf, Haus, Hotel und Mieten | Einzelstraßen, Bezirke und Katalogregeln |
+| 12 Figuren mit Perks | Eine Spielfigur | Auswahl, Perks und Progression |
+| Acht Würfel und 16 Upgradevarianten | Ein W6, veränderbar durch Consumables | Würfelkatalog, Varianten und Progression |
+| Fünf Bretter | Ein Spielbrett | Kataloglayouts, Auswahl und Progression |
+| Drei Infrastrukturtypen | Drei vorläufige Bauoptionen | Abgleich von Typen und Perks mit dem Katalog |
+| Gemeinsame Effektauswertung | Einfache additive Effektwerte | Bedingte Auslöser, Synergien, Multiplikatoren und Sonderregeln |
+| Regulärer Ante-Ablauf und Endless | Sieben reguläre Antes, danach optionaler Endless-Übergang | Katalogspezifische Boss- und Skalierungsregeln abgleichen |
+| Shop und Spieloberfläche | Tastaturbedienbarer Prototyp | Vollständige Angebote, Auswahl, Effekte und Katalogoberfläche |
+| Langzeitprogression | Offen | Reguläre Siegesprämien, Stadtschwierigkeiten, Achievements und Katalog |
+| Speicherstände | Offen | Aktiven Run und permanente Progression sichern und wiederherstellen |
+| Verifikation | Runner-Workflow für Build und vorhandene Regressionen | Einzelfälle aller Katalogeffekte, Kombinationen, Determinismus und Balancing |
