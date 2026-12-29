@@ -11,6 +11,10 @@ sealed class City : Game
     readonly GraphicsDeviceManager graphics;
     readonly Rules baseRules = Rules.Load();
     Rules rules;
+    readonly CatalogSection[] catalog;
+    const int CatalogPageSize = 9;
+    int catalogSection, catalogPage;
+    bool showingCatalog;
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
         gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(242, 249, 255);
@@ -37,6 +41,7 @@ sealed class City : Game
         Window.ClientSizeChanged += (_, _) => dirty = true;
         this.seed = seed;
         rules = baseRules;
+        catalog = CatalogSection.FromRules(baseRules);
         run = new(rules, seed);
         try
         {
@@ -75,7 +80,7 @@ sealed class City : Game
                 if (previous.IsKeyDown(key)) continue;
                 dirty = true;
                 notice = "";
-                if (key == Keys.Escape) Exit();
+                if (key == Keys.Escape && !showingCatalog) Exit();
                 else if (!Act(key)) notice = "Aktion nicht moeglich";
                 break;
             }
@@ -155,6 +160,12 @@ sealed class City : Game
 
     bool Act(Keys key)
     {
+        if (key == Keys.K || (showingCatalog && key == Keys.Escape))
+        {
+            showingCatalog = !showingCatalog;
+            return true;
+        }
+        if (showingCatalog) return BrowseCatalog(key);
         if (key == Keys.F9) return SaveOrLoad(false);
         if (choosingCity)
         {
@@ -216,6 +227,12 @@ sealed class City : Game
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
         batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateScale(scale, scale, 1));
         Label(24, 25, "STONKO", mint, 5);
+        if (showingCatalog)
+        {
+            DrawCatalog();
+            batch.End();
+            return;
+        }
         if (choosingCity)
         {
             Label(24, 130, "Stadt waehlen", white, 4);
@@ -228,7 +245,7 @@ sealed class City : Game
                     $"{i + 1}  {difficulty.Name}   {difficulty.TargetPercent}% BOSSZIEL{status}",
                     progress.Available(i) ? mint : gray, 3);
             }
-            Label(24, 420, "[F9] Spielstand laden   [ESC] Ende", gray);
+            Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Ende", gray);
             Label(24, 660, notice, gold);
             batch.End();
             return;
@@ -239,9 +256,51 @@ sealed class City : Game
         if (run.State == Phase.Shop) Shop();
         else Board();
         Sidebar();
-        Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    ESC ENDE", gray);
+        Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    K KATALOG    ESC ENDE", gray);
         Label(850, 680, notice, gold);
         batch.End();
+    }
+
+    bool BrowseCatalog(Keys key)
+    {
+        int section = (int)key - (int)Keys.D1;
+        if ((uint)section < catalog.Length)
+        {
+            catalogSection = section;
+            catalogPage = 0;
+            return true;
+        }
+
+        int lastPage = Math.Max(0, (catalog[catalogSection].Entries.Length - 1) / CatalogPageSize);
+        if (key == Keys.Left && catalogPage > 0) catalogPage--;
+        else if (key == Keys.Right && catalogPage < lastPage) catalogPage++;
+        else return false;
+        return true;
+    }
+
+    void DrawCatalog()
+    {
+        Label(24, 112, "Katalog", white, 4);
+        for (int i = 0; i < catalog.Length; i++)
+            Label(24 + 232 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
+
+        var entries = catalog[catalogSection].Entries;
+        int first = catalogPage * CatalogPageSize;
+        int count = Math.Min(CatalogPageSize, entries.Length - first);
+        for (int i = 0; i < count; i++)
+        {
+            int y = 235 + 42 * i;
+            Box(24, y, 1152, 36, panel);
+            Label(38, y + 10, entries[first + i].Name, white);
+            Label(360, y + 10, entries[first + i].Description, gray);
+        }
+
+        if (entries.Length > CatalogPageSize)
+        {
+            int pages = (entries.Length + CatalogPageSize - 1) / CatalogPageSize;
+            Label(24, 638, $"[PFEILE] Seite {catalogPage + 1}/{pages}", gray);
+        }
+        Label(24, 680, "[K / ESC] Zurueck", gray);
     }
 
     void Board()

@@ -14,6 +14,7 @@ Ohne `-- 42` startet ein zufälliger Seed. Das Fenster benötigt 1200 × 720 Pix
 
 Beim Start mit 1–3 eine freigeschaltete Stadt wählen. Leipzig nutzt die normalen Bossziele, Hamburg 115 % und Sydney 130 %. Ein regulärer Sieg schaltet die nächste Stadt dauerhaft frei. Nach dem Run öffnet M die Stadtauswahl.
 
+- K öffnet den Katalog der spielbaren Inhalte. Mit 1–5 zwischen den Kategorien wechseln, bei mehreren Seiten mit den Pfeiltasten blättern. K oder Esc kehren ins Spiel zurück.
 - Leertaste würfelt im Uhrzeigersinn. Vor dem nächsten Wurf mit B das aktuelle Grundstück kaufen oder ausbauen. Mehrere Stufen pro Besuch sind möglich.
 - Auf einem freien Bauplatz mit 1–3 eine dauerhafte Infrastruktur wählen. Ihre Boni gelten brettweit und addieren sich.
 - Im Shop mit 1–9 kaufen, mit F1–F5 Lizenzen ersatzlos ablegen und mit Enter weiter. Jedes Angebot ist einmal pro Shop verfügbar. Lizenzen sind einzigartig.
