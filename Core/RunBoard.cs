@@ -8,6 +8,26 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public int[] Offers { get; set; } = [];
+        public int[] ArticlePercent { get; set; } = new int[20];
+        public int[] ArticleTransit { get; set; } = new int[20];
+        public int Amplifiers { get; set; }
+        public int MirrorTile { get; set; }
+        public int MirrorFlat { get; set; }
+        public int LastLandingTile { get; set; }
+        public int LastLandingRent { get; set; }
+        public int WonWithGrowth { get; set; }
+        public int Throws { get; set; }
+        public int Ones { get; set; }
+        public int Steps { get; set; }
+        public int PassedCount { get; set; }
+        public int VisitedDistricts { get; set; }
+        public int StartCoin { get; set; }
+        public bool WheelArticle { get; set; }
+        public bool BuiltHouse { get; set; }
+        public bool BoughtStreet { get; set; }
+        public bool BoughtArticle { get; set; }
+        public bool Refreshed { get; set; }
         public int UpgradedSites { get; set; }
         public int FlightCharges { get; set; }
         public int UsedHarbors { get; set; }
@@ -38,8 +58,17 @@ public sealed partial class Run
     public int Direction => rules.Board == 5 && (((Ante - 1) ^ Round) & 1) == 0 ? -1 : 1;
     public Street? StreetAt(int tile) =>
         StreetId(tile) is int id and > 0 ? BoardCatalog.Standard.Streets[id - 1] : null;
-    public int OfferPrice(int index) => Math.Max(0, rules.Stock[index].Cost
-        - (rules.Stock[index].Single && boardState?.ArticleDiscount == true ? 15 : 0));
+    public int OfferPrice(int index)
+    {
+        if (Offer(index) is not { } item) return 0;
+        int price = item.Cost;
+        if (item.Single && boardState is { } board)
+        {
+            if (board.ArticleDiscount) price -= 15;
+            if (!board.BoughtArticle && Has("L39")) price -= 20;
+        }
+        return Math.Max(0, price);
+    }
 
     public int PendingFace => boardState?.PendingFace ?? 0;
     public bool CanUseCampus => State == Phase.Play && fixedRoll == 0
@@ -171,7 +200,9 @@ public sealed partial class Run
     void StreetLanded(int tile, int rent, int cashBefore)
     {
         var board = boardState!;
-        board.FlightCharges = 0;
+        if (rent > 0) board.FlightCharges = 0;
+        board.LastLandingTile = tile;
+        board.LastLandingRent = rent;
         int mark = 1 << tile;
         bool first = (board.Landed & mark) == 0;
         board.Landed |= mark;
@@ -267,6 +298,11 @@ public sealed partial class Run
         board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
             board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
         board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
-        board.Built = board.Rerolled = board.CampusUsed = false;
+        board.Built = board.Rerolled = board.CampusUsed = board.BuiltHouse = board.BoughtStreet = false;
+        board.Throws = board.Ones = board.Steps = board.PassedCount = board.VisitedDistricts =
+            board.LastLandingTile = board.LastLandingRent = board.Amplifiers = board.MirrorFlat = 0;
+        Array.Clear(board.ArticlePercent);
+        Array.Clear(board.ArticleTransit);
+        StartLicenses();
     }
 }

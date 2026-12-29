@@ -14,7 +14,7 @@ sealed class City : Game
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
-    int catalogSection, catalogPage, siteChoice;
+    int catalogSection, catalogPage, siteChoice, streetChoice;
     bool showingCatalog;
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
@@ -45,6 +45,7 @@ sealed class City : Game
         rules = baseRules;
         catalog = CatalogSection.FromRules(baseRules);
         run = new(rules, seed);
+        streetChoice = 0;
         try
         {
             using var file = File.OpenRead(ProfilePath);
@@ -139,7 +140,11 @@ sealed class City : Game
                 for (int board = -1; board < boards.Boards.Length; board++)
                 {
                     var candidate = Configuration(index, board);
-                    if (!Stonko.Run.MatchesRules(candidate, rulesId)) continue;
+                    if (!Stonko.Run.MatchesRules(candidate, rulesId))
+                    {
+                        candidate = Configuration(index, board, legacyShop: true);
+                        if (!Stonko.Run.MatchesRules(candidate, rulesId)) continue;
+                    }
                     copy.Position = 0;
                     run = Stonko.Run.Load(candidate, copy, out seed);
                     cityIndex = index;
@@ -159,10 +164,12 @@ sealed class City : Game
         return true;
     }
 
-    Rules Configuration(int city, int board)
+    Rules Configuration(int city, int board, bool legacyShop = false)
     {
         var difficulty = CityProgress.Cities[city].Apply(baseRules);
-        return board < 0 ? difficulty : boards.Apply(difficulty, board);
+        if (board < 0) return difficulty;
+        var configuration = boards.Apply(difficulty, board);
+        return legacyShop ? configuration : ShopCatalog.Apply(configuration);
     }
 
     bool BoardAvailable(int index) => (uint)index < boards.Boards.Length
@@ -198,6 +205,7 @@ sealed class City : Game
             if (!BoardAvailable(index)) return false;
             rules = Configuration(cityIndex, index);
             run = new(rules, seed);
+            streetChoice = 0;
             choosingBoard = false;
             return true;
         }
@@ -218,6 +226,7 @@ sealed class City : Game
             if (key != Keys.R && key != Keys.N) return false;
             if (key == Keys.N) seed = Random.Shared.Next();
             run = new(rules, seed);
+            streetChoice = 0;
             return true;
         }
         if (run.State == Phase.Shop)
@@ -235,6 +244,7 @@ sealed class City : Game
                 return false;
             }
             if (key == Keys.F8) return run.UpgradeSite(5 + siteChoice * 5);
+            if (key == Keys.R) return run.Refresh();
             if (key >= Keys.F1 && key <= Keys.F5) return run.Drop(key - Keys.F1);
             return run.Buy(n);
         }
@@ -249,13 +259,26 @@ sealed class City : Game
             return true;
         }
         if (key == Keys.B && rules.Map[run.Position] > 0) return run.Build();
-        if (key >= Keys.F1 && key <= Keys.F3) return run.Use(key - Keys.F1);
+        if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets)
+        {
+            int direction = key == Keys.OemOpenBrackets ? -1 : 1;
+            for (int distance = 1; distance < rules.Map.Length; distance++)
+            {
+                int tile = (streetChoice + direction * distance + rules.Map.Length) % rules.Map.Length;
+                if (rules.Map[tile] <= 0 || run.Level(tile) == 0) continue;
+                streetChoice = tile;
+                return true;
+            }
+            return false;
+        }
+        if (key >= Keys.F1 && key <= Keys.F3)
+            return run.Use(key - Keys.F1, streetChoice == 0 ? run.Position : streetChoice);
         return rules.Map[run.Position] < 0 && run.Build(n);
     }
 
     void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
     void Label(int x, int y, string text, Color color, int scale = 2) =>
-        batch.DrawString(font, text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE").Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS"), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        batch.DrawString(font, text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE").Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS").Replace("×", "X").Replace("–", "-"), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
 
     protected override void Draw(GameTime time)
     {
@@ -367,6 +390,7 @@ sealed class City : Game
             bool here = i == run.Position;
             var color = id > 0 ? accents[(id - 1) % accents.Length] : id == 0 ? mint : gold;
             if (here) Box(x - 3, y - 3, 114, 114, mint);
+            else if (i == streetChoice && i != 0) Box(x - 2, y - 2, 112, 112, gold);
             Box(x, y, 108, 108, panel);
             Box(x, y, 108, 5, color);
             Label(x + 7, y + 15, $"{i:00}", gray);
@@ -394,6 +418,12 @@ sealed class City : Game
                 $"Vorschau {run.PendingFace}   {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}", mint);
         else if (run.Direction < 0) Label(160, 238, "Richtung 19 bis 1", mint);
         Label(160, 270, "[LEER] Wuerfeln", white, 3);
+        if (rules.CatalogShop)
+        {
+            int selected = streetChoice == 0 ? run.Position : streetChoice;
+            string name = run.StreetAt(selected)?.Name ?? "";
+            Label(160, 468, $"[  ] Ziel fuer Artikel {name}", gray);
+        }
         int pos = run.Position, field = rules.Map[pos], lv = run.Level(pos);
         if (field < 0 && lv == 0)
         {
@@ -421,16 +451,17 @@ sealed class City : Game
     {
         Label(24, 98, "MARKT", gold, 3);
         Label(420, 102, "[ENTER] Weiter", mint);
-        for (int i = 0; i < rules.Stock.Length; i++)
+        if (run.CanRefresh) Label(600, 102, "[R] Neu ziehen $20", mint);
+        for (int i = 0; i < run.OfferCount; i++)
         {
-            var item = rules.Stock[i];
+            if (run.Offer(i) is not { } item) continue;
             int y = 150 + i * 50;
             Box(24, y, 790, 46, panel);
             var color = run.Available(i) ? item.Single ? gold : white : gray;
-            Label(34, y + 15, $"[{i + 1}] {item.Name}", color);
-            Label(245, y + 15, item.Single ? "Einmal" : "Lizenz", color);
-            Label(365, y + 15, item.Hint, color);
-            Label(675, y + 15, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
+            Label(34, y + 6, $"[{i + 1}] {item.Name}", color);
+            Label(490, y + 6, item.Single ? "Einmal" : $"Lizenz {item.Rarity}", color, 1);
+            Label(675, y + 6, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
+            Label(34, y + 27, item.Hint, color, 1);
         }
         Label(24, 620, "[F1-F5] Lizenz ablegen ohne Erstattung", gray);
         int tile = 5 + siteChoice * 5, type = run.SiteType(tile);
@@ -453,14 +484,14 @@ sealed class City : Game
         {
             var item = run.Licenses[i];
             Label(856, 300 + i * 34, $"F{i + 1} {item.Name}", white);
-            Label(1024, 304 + i * 34, item.Hint, gray, 1);
+            if (item.Code is { } code) Label(1120, 304 + i * 34, code, gray, 1);
         }
         Label(856, 482, $"Einmal {run.Bag.Count}/3", gold);
         for (int i = 0; i < run.Bag.Count; i++)
         {
             var item = run.Bag[i];
             Label(856, 518 + i * 34, $"{(run.State == Phase.Shop ? "  " : "F" + (i + 1))} {item.Name}", white);
-            Label(1024, 522 + i * 34, item.Hint, gray, 1);
+            if (item.Code is { } code) Label(1120, 522 + i * 34, code, gray, 1);
         }
     }
 }

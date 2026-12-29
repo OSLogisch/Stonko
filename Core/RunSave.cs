@@ -45,7 +45,13 @@ public sealed partial class Run
             || save.Endless != (save.Ante > rules.Targets.Length)
             || save.Money < 0 || save.Profit < 0 || save.RandomDraws < 0
             || (save.BoardState is null) != (rules.Streets is null)
-            || (save.BoardState is { } board && board.Flat?.Length != rules.Map.Length)
+            || (save.BoardState is { } board && (board.Flat?.Length != rules.Map.Length
+                || board.ArticlePercent?.Length != rules.Map.Length || board.ArticleTransit?.Length != rules.Map.Length
+                || board.Amplifiers is < 0 or > 3
+                || board.Offers is null
+                || (rules.CatalogShop && (board.Offers.Length is not (0 or 8 or 9)
+                    || (save.State == Phase.Shop && board.Offers.Length < 8)
+                    || board.Offers.Any(i => i < -1 || i >= rules.Stock.Length)))))
             || save.Levels?.Length != rules.Map.Length || save.Sold?.Length != rules.Stock.Length
             || !ValidSlots(save.Licenses, false, 5) || !ValidSlots(save.Bag, true, 3))
             throw new InvalidDataException("Ungueltiger Spielstand.");

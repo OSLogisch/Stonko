@@ -13,8 +13,8 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
             new("Spielfigur", "Startfigur"),
             new("Wuerfel", $"Augen: {string.Join(", ", rules.Faces)}")
         ]),
-        new("Lizenzen", rules.Stock.Where(item => !item.Single).Select(Describe).ToArray()),
-        new("Consumables", rules.Stock.Where(item => item.Single).Select(Describe).ToArray()),
+        new("Lizenzen", ShopCatalog.Items.Where(item => !item.Single).Select(Describe).ToArray()),
+        new("Consumables", ShopCatalog.Items.Where(item => item.Single).Select(Describe).ToArray()),
         new("Infrastruktur", rules.Sites.Select((item, index) =>
             new CatalogEntry(item.Name, $"${item.Cost} {item.Hint}. {SiteUpgrade(index + 1)}")).ToArray()),
         new("Bezirke", BoardCatalog.Standard.Districts.Select(district => new CatalogEntry(district.Name,

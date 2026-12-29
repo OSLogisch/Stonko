@@ -1,0 +1,70 @@
+using Stonko;
+
+internal static class ShopCases
+{
+    public static void Verify(Rules rules)
+    {
+        var scenario = ShopCatalog.Apply(BoardCatalog.Standard.Apply(rules, 0)) with
+        {
+            Faces = [1], Capital = 5000
+        };
+        Require(scenario.Stock.Select(item => item.Code).Distinct().Count() == scenario.Stock.Length,
+            "catalog IDs are unique");
+        var run = new Run(scenario, 8);
+        var duplicate = new Run(scenario, 8);
+        for (int step = 0; step < scenario.Map.Length; step++)
+        {
+            run.Roll();
+            duplicate.Roll();
+        }
+        Require(run.OfferCount == 8 && run.Offer(0)?.Rarity == "G" && run.Offer(0)?.Single == false,
+            "founder board guarantees a common rent license");
+        var offers = Enumerable.Range(0, 8).Select(run.Offer).ToArray();
+        Require(offers.Take(4).All(i => i is { Single: false } && i.Rarity != "L")
+            && offers.Skip(4).All(i => i is { Single: true }) && offers.Distinct().Count() == 8,
+            "shop composition");
+        Require(offers.SequenceEqual(Enumerable.Range(0, 8).Select(duplicate.Offer)), "deterministic catalog shop");
+        Require(run.Buy(0) && !run.Buy(0), "offer cannot be bought twice");
+        int money = run.Money;
+        Require(run.Refresh() && run.Money == money - 20 && !run.Refresh() &&
+            run.Offer(0) == offers[0] && !run.Available(0), "refresh retains sold slots");
+        using var stream = new MemoryStream();
+        run.Save(stream);
+        stream.Position = 0;
+        var restored = Run.Load(scenario, stream, out int seed);
+        Require(seed == 8 && !restored.CanRefresh &&
+            Enumerable.Range(0, 8).Select(run.Offer).SequenceEqual(Enumerable.Range(0, 8).Select(restored.Offer)),
+            "offers survive save and load");
+        run.Leave();
+        restored.Leave();
+        run.Roll();
+        restored.Roll();
+        Require(run.LastRoll == restored.LastRoll && run.Money == restored.Money, "shop replay is deterministic");
+
+        var license = scenario.Stock.First(item => item.Code == "L01");
+        var catalogItem = scenario.Stock.First(item => item.Code == "C25");
+        var fixture = BoardCatalog.Standard.Apply(rules, 0) with
+        {
+            Capital = 5000, Faces = [1], Stock = [license, catalogItem]
+        };
+        var player = new Run(fixture, 77);
+        player.Roll();
+        Require(player.Build(), "buy Kupfergasse");
+        player.Roll();
+        Require(player.Build(), "buy Marktsteg");
+        while (player.State == Phase.Play) player.Roll();
+        Require(player.Buy(0) && player.Buy(1) && player.Rent(1) == 22, "Schluesselbund applies per holding");
+        player.Leave();
+        Require(player.Use(0), "use Verstaerker");
+        player.Roll();
+        Require(player.LastIncome == 49, "Verstaerker doubles before rounding on one landing");
+        player.Roll();
+        Require(player.LastIncome == 57, "next landing has no Verstaerker and includes Marktsteg cash");
+        Console.WriteLine("Katalogshop: Auswahl, Neuziehung, Wechselwirkungen und Spielstand geprüft.");
+    }
+
+    static void Require(bool condition, string rule)
+    {
+        if (!condition) throw new Exception(rule);
+    }
+}

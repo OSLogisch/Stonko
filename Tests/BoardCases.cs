@@ -116,7 +116,7 @@ internal static class BoardCases
         for (int i = 0; i < 5; i++) harbor.Roll();
         Require(harbor.Use(0), "skip Schienenhof");
         harbor.Roll();
-        Require(harbor.Position == 7 && harbor.LastIncome == 54, "Freihafen payout with baseline");
+        Require(harbor.Position == 7 && harbor.LastIncome == 55, "Freihafen payout with baseline");
 
         var airportRules = catalog.Apply(baseRules, 0) with { Faces = [5], Capital = 5000 };
         var airport = new Run(airportRules, 2);

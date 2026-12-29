@@ -1,0 +1,672 @@
+[
+  {
+    "Code": "L01",
+    "Name": "Schlüsselbund",
+    "HintText": "Viele kleine Schlüssel. +2 Miete pro eigener Straße.",
+    "Partner": "Makler",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L02",
+    "Name": "Quadratmeter",
+    "HintText": "Jede Etage zählt. +16 Miete je Stufe der zahlenden Straße.",
+    "Partner": "Architektin",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L03",
+    "Name": "Nachbarschaftsvertrag",
+    "HintText": "Gemeinsamer Innenhof. +15 Miete je direkt benachbarter eigener Straße.",
+    "Partner": "Lindenbogen",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L05",
+    "Name": "Bezirkslizenz",
+    "HintText": "Das Viertel gehört dir. Komplette Bezirke zahlen ×1,8 Miete.",
+    "Partner": "Fernkauf",
+    "Rarity": "U",
+    "Cost": 125,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L06",
+    "Name": "Baustellenpass",
+    "HintText": "Frühbucher. Erster Bau jeder Runde kostet 30 weniger.",
+    "Partner": "Schnellbau",
+    "Rarity": "G",
+    "Cost": 75,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L07",
+    "Name": "Architektenkammer",
+    "HintText": "Richtfest. Erster Bau pro Runde bringt 45 Kasse nach Zahlung.",
+    "Partner": "Baugutschein",
+    "Rarity": "U",
+    "Cost": 105,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L08",
+    "Name": "Renovierungsrecht",
+    "HintText": "Stammkundschaft. Ab der zweiten Landung derselben Runde zahlt diese Straße ×3 Miete.",
+    "Partner": "Umkehrschein",
+    "Rarity": "U",
+    "Cost": 105,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L09",
+    "Name": "Denkmalschutz",
+    "HintText": "Die Fassade bleibt. Unbebaute Straßen zahlen ×2,4 Miete.",
+    "Partner": "Saniererin",
+    "Rarity": "U",
+    "Cost": 110,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L10",
+    "Name": "Hochbaugenehmigung",
+    "HintText": "Blick über die Stadt. Hotels zahlen ×1,75 Miete.",
+    "Partner": "Turmplatz",
+    "Rarity": "U",
+    "Cost": 135,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L11",
+    "Name": "Mischnutzung",
+    "HintText": "Bunter Bestand. +12 % Miete pro vertretenem eigenem Bezirk.",
+    "Partner": "Verwalter",
+    "Rarity": "G",
+    "Cost": 95,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L13",
+    "Name": "Schrittzähler",
+    "HintText": "Jede dritte eigene Straßenüberfahrt pro Runde zahlt 30 Kasse.",
+    "Partner": "Express",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L15",
+    "Name": "Niedriggang",
+    "HintText": "Schaufensterbummel. Bei niedrigem Wurf +60 % Landemiete.",
+    "Partner": "Kurzstrecke",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L16",
+    "Name": "Fernverkehr",
+    "HintText": "Auf der Überholspur. Bei hohem Wurf +30 Kasse je überquerter eigener Anlage.",
+    "Partner": "Express",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L20",
+    "Name": "Routenbuch",
+    "HintText": "Stadtführung. Erste Landung je Bezirk und Runde bringt 15 Kasse, auch auf freien Straßen.",
+    "Partner": "Seitenschritt",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L21",
+    "Name": "Verkehrsverbund",
+    "HintText": "Je verschiedener eigener Anlagenart +20 % Miete.",
+    "Partner": "Logistikzentrum",
+    "Rarity": "U",
+    "Cost": 110,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L22",
+    "Name": "Gleisanschluss",
+    "HintText": "An beiden Seiten eines eigenen Bahnhofs +35 Miete.",
+    "Partner": "Lokführerin",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L23",
+    "Name": "Frachtbrief",
+    "HintText": "Je eigenem Hafen und überquerter eigener Gewerbestraße +12 Kasse.",
+    "Partner": "Kranweg",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L25",
+    "Name": "Netzbetreiber",
+    "HintText": "Netzgebühr. Zum Start jeder Runde +18 Kasse je eigener Anlage.",
+    "Partner": "Hafenstadt",
+    "Rarity": "G",
+    "Cost": 100,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L27",
+    "Name": "Mautrecht",
+    "HintText": "Schranke. Jede überquerte eigene Anlage bringt 25 Kasse.",
+    "Partner": "Fernverkehr",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L28",
+    "Name": "Logistikzentrum",
+    "HintText": "Mit allen drei Anlagentypen zahlen sämtliche Straßen bei Überfahrt 50 % ihrer Miete, sofern sie dir gehören.",
+    "Partner": "Verkehrsverbund",
+    "Rarity": "S",
+    "Cost": 180,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L29",
+    "Name": "Sparbrief",
+    "HintText": "Am Rundenende 10 % des Guthabens als Kasse, maximal 60.",
+    "Partner": "Buchhalterin",
+    "Rarity": "G",
+    "Cost": 95,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L30",
+    "Name": "Startkapital",
+    "HintText": "Starthilfe. Zu Rundenbeginn +28 Kasse.",
+    "Partner": "Notreserve",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L32",
+    "Name": "Expansionsförderung",
+    "HintText": "Die erste Straße jeder Runde kostet 24 weniger.",
+    "Partner": "Gründer",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L34",
+    "Name": "Wachstumskapital",
+    "HintText": "Jeder besiegte Boss erhöht den eigenen Mietfaktor dauerhaft um 0,25 ab ×1.",
+    "Partner": "Langzeitvertrag",
+    "Rarity": "S",
+    "Cost": 160,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L37",
+    "Name": "Reservestrategie",
+    "HintText": "Unter 60 Guthaben direkt vor der Zahlung gilt ×2 auf Landemieten.",
+    "Partner": "Schlussverkauf",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L39",
+    "Name": "Großhandel",
+    "HintText": "Der erste Artikel jedes Shops kostet 20 weniger.",
+    "Partner": "Händlerin",
+    "Rarity": "G",
+    "Cost": 70,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L40",
+    "Name": "Wiederverwertung",
+    "HintText": "Jeder manuell verbrauchte Artikel bringt 18 Kasse, auch im Shop.",
+    "Partner": "Durchlaufposten",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L41",
+    "Name": "Restposten",
+    "HintText": "Je leerem Artikelplatz +25 % Miete.",
+    "Partner": "Wiederverwertung",
+    "Rarity": "U",
+    "Cost": 110,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L42",
+    "Name": "Minimalismus",
+    "HintText": "Pro leerem Lizenzplatz +20 Miete.",
+    "Partner": "Patentlücke",
+    "Rarity": "U",
+    "Cost": 125,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L44",
+    "Name": "Patentpool",
+    "HintText": "Pro verschiedener Seltenheit unter deinen Lizenzen +20 % Miete.",
+    "Partner": "Fonds",
+    "Rarity": "U",
+    "Cost": 120,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L47",
+    "Name": "Schlussauktion",
+    "HintText": "Am Ende 80 % Echo der letzten Landemiete der Runde.",
+    "Partner": "Turmplatz",
+    "Rarity": "U",
+    "Cost": 130,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L49",
+    "Name": "Dividende",
+    "HintText": "Schrittrendite. +1 Kasse je gelaufenem Schritt.",
+    "Partner": "Flughafen",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "Step",
+    "Value": 1
+  },
+  {
+    "Code": "L50",
+    "Name": "Wegerecht",
+    "HintText": "Beim Überqueren jeder eigenen Straße kassierst du 25 % ihrer Miete.",
+    "Partner": "Express",
+    "Rarity": "U",
+    "Cost": 115,
+    "Effect": "Transit",
+    "Value": 25
+  },
+  {
+    "Code": "L51",
+    "Name": "Makler",
+    "HintText": "Provision. +12 Miete.",
+    "Partner": "Denkmalschutz",
+    "Rarity": "G",
+    "Cost": 95,
+    "Effect": "Flat",
+    "Value": 12
+  },
+  {
+    "Code": "L52",
+    "Name": "Fonds",
+    "HintText": "Breit gestreut. +50 % Miete.",
+    "Partner": "Makler",
+    "Rarity": "U",
+    "Cost": 145,
+    "Effect": "Boost",
+    "Value": 50
+  },
+  {
+    "Code": "L53",
+    "Name": "Pacht",
+    "HintText": "Zum Rundenende 6 % jeder eigenen Straßenmiete kassieren.",
+    "Partner": "Wagniskapital",
+    "Rarity": "S",
+    "Cost": 155,
+    "Effect": "Passive",
+    "Value": 6
+  },
+  {
+    "Code": "L54",
+    "Name": "Ausbau",
+    "HintText": "Aufgewertet. +14 Miete pro Gebäudestufe der zahlenden Straße.",
+    "Partner": "Quadratmeter",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "Building",
+    "Value": 14
+  },
+  {
+    "Code": "L56",
+    "Name": "Schattenwurf",
+    "HintText": "Hotels geben den beiden direkten Nachbarstraßen je 40 % ihrer Grundmiete als festen Bonus.",
+    "Partner": "Nachbarschaftsvertrag",
+    "Rarity": "S",
+    "Cost": 155,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L57",
+    "Name": "Musterhaus",
+    "HintText": "Genau ein Haus im gesamten Besitz gibt diesem Haus ×3 Miete. Hotels zählen nicht als Haus.",
+    "Partner": "Expressumbau",
+    "Rarity": "U",
+    "Cost": 100,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L59",
+    "Name": "Rohbau",
+    "HintText": "Erstes Haus pro Runde zahlt sofort 50 % seiner neuen Miete als Fernzahlung.",
+    "Partner": "Architektin",
+    "Rarity": "G",
+    "Cost": 75,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L61",
+    "Name": "Blitzer",
+    "HintText": "Jede 6 bringt 35 Kasse, auch wenn der Weg am Start endet.",
+    "Partner": "Express",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L62",
+    "Name": "Bummelbahn",
+    "HintText": "Jede 1 erhöht alle weiteren Landemieten dieser Runde um +25 %, inklusive dieser Landung.",
+    "Partner": "Kurzfahrt",
+    "Rarity": "U",
+    "Cost": 115,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L63",
+    "Name": "Fahrkartenknipser",
+    "HintText": "Bei jedem zweiten Wurf der Runde +18 Kasse.",
+    "Partner": "Kurzstrecke",
+    "Rarity": "G",
+    "Cost": 80,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L65",
+    "Name": "Gerade Linie",
+    "HintText": "Gerade Feldnummern zahlen bei Landung ×1,7 Miete.",
+    "Partner": "Doppeltakt",
+    "Rarity": "U",
+    "Cost": 115,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L66",
+    "Name": "Tote Winkel",
+    "HintText": "Ungerade eigene Straßen zahlen bei geradem Wurf 55 % Miete bei Überfahrt.",
+    "Partner": "Doppeltakt",
+    "Rarity": "S",
+    "Cost": 155,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L68",
+    "Name": "Kilometerstein",
+    "HintText": "Jeder fünfte tatsächlich gelaufene Schritt bringt 12 Kasse. Zähler je Runde.",
+    "Partner": "Umkehrschein",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L71",
+    "Name": "Durchlaufposten",
+    "HintText": "Pro genutztem Artikel +25 % Miete bis Rundenende.",
+    "Partner": "Großhandel",
+    "Rarity": "U",
+    "Cost": 125,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L72",
+    "Name": "Lagerhalle",
+    "HintText": "Je belegtem Artikelplatz +10 Miete.",
+    "Partner": "Händlerin",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L76",
+    "Name": "Kleingeld",
+    "HintText": "Beim Rundenstart wird die Einerstelle des Guthabens als fester Mietbonus für diese Runde verdoppelt.",
+    "Partner": "Sparbrief",
+    "Rarity": "G",
+    "Cost": 75,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L81",
+    "Name": "Dachgarten",
+    "HintText": "Jeder eigene Bezirk mit Hotel gibt allen eigenen Häusern +18 Miete.",
+    "Partner": "Musterhaus",
+    "Rarity": "U",
+    "Cost": 110,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L84",
+    "Name": "Feierabend",
+    "HintText": "Ohne eigene Landung am Rundenende +65 Kasse.",
+    "Partner": "Express",
+    "Rarity": "G",
+    "Cost": 90,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L88",
+    "Name": "Baugerüst",
+    "HintText": "Jedes Haus zahlt bei Überfahrt 25 % Miete. Hotels verlieren den Effekt.",
+    "Partner": "Wegerecht",
+    "Rarity": "G",
+    "Cost": 85,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L94",
+    "Name": "Stille Teilhaber",
+    "HintText": "Pro unbebauter eigener Straße +12 % Hotelmiete. Pro Hotel +12 % unbebaute Miete.",
+    "Partner": "Denkmalschutz",
+    "Rarity": "S",
+    "Cost": 165,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "L97",
+    "Name": "Geisterstadt",
+    "HintText": "Eigene Straßen zahlen bei Überfahrt 100 % Miete. Direkte Landemieten entfallen, Käufe und Bau bleiben möglich.",
+    "Partner": "Express",
+    "Rarity": "L",
+    "Cost": 235,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C01",
+    "Name": "Würfelkorrektur",
+    "HintText": "Noch einmal würfeln. Das neue Ergebnis gilt.",
+    "Partner": "Gegengewicht",
+    "Consumable": true,
+    "Cost": 12,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C02",
+    "Name": "Plus eins",
+    "HintText": "Einen Schritt weiter gehen. Die Augenzahl bleibt gleich.",
+    "Partner": "Doppeltakt",
+    "Consumable": true,
+    "Cost": 10,
+    "Effect": "Move",
+    "Value": 1
+  },
+  {
+    "Code": "C03",
+    "Name": "Minus eins",
+    "HintText": "Einen Schritt früher stoppen. Mindestens einen Schritt gehen.",
+    "Partner": "Präzisionspass",
+    "Consumable": true,
+    "Cost": 10,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C11",
+    "Name": "Mietspiegel",
+    "HintText": "Eine gewählte eigene Straße gibt bei der nächsten Landung +60 Miete.",
+    "Partner": "Präzisionspass",
+    "Consumable": true,
+    "Cost": 20,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C12",
+    "Name": "Werbeplakat",
+    "HintText": "Eine eigene Straße bekommt bis Rundenende +80 % Miete.",
+    "Partner": "Wegerecht",
+    "Consumable": true,
+    "Cost": 22,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C14",
+    "Name": "Durchfahrtschein",
+    "HintText": "Eine eigene Straße zahlt diese Runde zusätzlich 75 % bei Überfahrt.",
+    "Partner": "Tote Winkel",
+    "Consumable": true,
+    "Cost": 22,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C15",
+    "Name": "Funkschalter",
+    "HintText": "Kassiere sofort 65 % der Miete einer eigenen Straße aus der Ferne.",
+    "Partner": "Wagniskapital",
+    "Consumable": true,
+    "Cost": 38,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C22",
+    "Name": "Notreserve",
+    "HintText": "Bei weniger als 50 Guthaben sofort 40 Kasse.",
+    "Partner": "Reservestrategie",
+    "Consumable": true,
+    "Cost": 12,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C25",
+    "Name": "Verstärker",
+    "HintText": "Die nächste Landemiete erhält ×2.",
+    "Partner": "Zwillingsbetrieb",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C29",
+    "Name": "Kurzfahrt",
+    "HintText": "Setzt den Wurf auf 1, auch ohne passende Seite.",
+    "Partner": "Bummelbahn",
+    "Consumable": true,
+    "Cost": 15,
+    "Effect": "Fixed",
+    "Value": 1
+  },
+  {
+    "Code": "C30",
+    "Name": "Prämie",
+    "HintText": "Sofort 50 Kasse. Auch im Boss einsetzbar.",
+    "Partner": "Erfolgsprämie",
+    "Consumable": true,
+    "Cost": 35,
+    "Effect": "Cash",
+    "Value": 50
+  },
+  {
+    "Code": "C33",
+    "Name": "Stimmgabel",
+    "HintText": "Übernimm den letzten Augenwert dieser Runde als neuen Wurf.",
+    "Partner": "Gleichlauf",
+    "Consumable": true,
+    "Cost": 25,
+    "Effect": "None",
+    "Value": 0
+  },
+  {
+    "Code": "C35",
+    "Name": "Pausentaste",
+    "HintText": "Wiederhole 75 % der aktuellen Landemiete als Echo.",
+    "Partner": "Schallwand",
+    "Consumable": true,
+    "Cost": 30,
+    "Effect": "None",
+    "Value": 0
+  }
+]

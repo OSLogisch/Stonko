@@ -41,14 +41,26 @@ internal sealed class Modifiers
 
         Int128 scaled = (Int128)basis * percent * share;
         Int128 divisor = 10_000;
-        foreach (int factor in factors)
-        {
-            scaled *= factor;
-            divisor *= 100;
-        }
-
         BigInteger numerator = default;
         BigInteger denominator = default;
+        foreach (int factor in factors)
+        {
+            if (denominator.IsZero && factor > 0 && scaled <= Int128.MaxValue / factor && divisor <= Int128.MaxValue / 100)
+            {
+                scaled *= factor;
+                divisor *= 100;
+            }
+            else
+            {
+                if (denominator.IsZero)
+                {
+                    numerator = (BigInteger)scaled;
+                    denominator = (BigInteger)divisor;
+                }
+                numerator *= factor;
+                denominator *= 100;
+            }
+        }
         foreach (var modifier in active)
         {
             if (modifier.Effect != Effect.RentMultiplier || !Matches(modifier, context)) continue;
