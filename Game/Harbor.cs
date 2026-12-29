@@ -74,6 +74,12 @@ sealed partial class City
             section = Array.FindIndex(catalog, s => Array.IndexOf(s.Entries, entry) >= 0);
             index = Array.IndexOf(catalog[section].Entries, entry);
         }
+        if (section == 0)
+        {
+            if (index == 0) Scene(x,y,32,32,0);
+            else Sprite(0,
+                index == 1 ? 780 : 812,32,32,x,y,1);
+        }
         if (section is 1 or 2)
             Card(ShopCatalog.Items.First(i => entry.Name.StartsWith(i.Code + " ")), x, y, 1);
         if (section is 3 or 4 or 5)
@@ -91,6 +97,10 @@ sealed partial class City
         if (payout > 0) { payout--; dirty = true; }
         if (motion > 0) { motion--; dirty = true; }
     }
+
+    int LoadoutRows => setupPage == 1 ? 6 : 4;
+    int LoadoutHeight => 276 / LoadoutRows;
+    int LoadoutIndex(int x, int y) => (x-24)/565*LoadoutRows + (y-198)/LoadoutHeight;
 
     void UpdateHud(ref KeyboardState keys)
     {
@@ -115,7 +125,7 @@ sealed partial class City
             if (screen != Screen.Game) return -1;
             if (choosingCity) return px >= 0 && px < 760 && py >= 198 && py < 348 ? (py-198)/50 : -1;
             if (choosingBoard) return py >= 202 && py < 562 ? (py-202)/72 : -1;
-            if (setupPage != 0) return px >= 24 && px < 1154 && py >= 198 && py < 474 ? (px-24)/565*6+(py-198)/46 : -1;
+            if (setupPage != 0) return px >= 24 && px < 1154 && py >= 198 && py < 474 ? LoadoutIndex(px,py) : -1;
             if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return (py-145)/45;
             return -1;
         }
@@ -150,7 +160,7 @@ sealed partial class City
                 keys = new((Keys)((int)Keys.D1 + (y-202)/72));
             else if (setupPage != 0 && y >= 198 && y < 474 && x >= 24 && x < 1154)
             {
-                int index = (x-24)/565*6 + (y-198)/46;
+                int index = LoadoutIndex(x,y);
                 if (index < (setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length))
                 {
                     if (choice == index) keys = new(Keys.Enter);
@@ -423,8 +433,9 @@ sealed partial class City
             if (item != null)
             {
                 Frame(242, 350, 775, 87, panel, gold);
+                Card(item, 928, 356, 2);
                 Label(260, 365, item.Name, gold);
-                Hint(260, 399, item.Hint, white, 119);
+                Hint(260, 399, item.Hint, white, 109);
             }
         }
     }

@@ -504,12 +504,14 @@ sealed partial class City : Game
         Label(24, 130, figures ? "Figur wählen" : "Würfel wählen", mint, 4);
         for (int i = 0; i < count; i++)
         {
-            int x = 24 + i / 6 * 565, y = 210 + i % 6 * 46;
+            int x = 24 + i / LoadoutRows * 565, y = 198 + i % LoadoutRows * LoadoutHeight;
             bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
             string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
-            Frame(x, y - 12, 548, 42, Over(x, y-12, 565, 46) || i == choice ? blue : panel, i == choice ? gold : ink);
-            Sprite(i * 32, figures ? 780 : 812, 32, 32, x + 6, y - 7, 1);
-            Label(x + 44, y, $"{name}{(open ? "" : "  /  GESPERRT")}",
+            Frame(x, y, 556, LoadoutHeight-4, Over(x, y, 565, LoadoutHeight) || i == choice ? blue : panel, i == choice ? gold : ink);
+            int inset = figures ? 44 : 80;
+            if (!figures) Label(x+inset, y+40, string.Join("  ", loadouts.Dice[i].Faces), gray);
+            Sprite(i * 32, figures ? 780 : 812, 32, 32, x + 6, y + (figures ? 5 : 0), figures ? 1 : 2);
+            Label(x + inset, y+12, $"{name}{(open ? "" : "  /  GESPERRT")}",
                 i == choice ? mint : open ? white : gray);
         }
         Frame(22, 480, 1156, 138, panel, blue);
@@ -547,7 +549,8 @@ sealed partial class City : Game
             Frame(6, 6, 1188, 708, ink, white);
             Box(12, 12, 1176, 72, panel);
             Logo(24, 22);
-            if (showingCatalog || choosingCity || choosingBoard || setupPage != 0) Scene(772, 12, 400, 72, 0);
+            if (showingCatalog || choosingCity || choosingBoard || setupPage != 0)
+                Scene(772, 12, 400, 72, showingCatalog ? Math.Max(0, rules.Board-1) : setupPage != 0 ? boardIndex : 0);
         }
         if (showingCatalog)
         {
@@ -716,6 +719,8 @@ sealed partial class City : Game
     void DrawCatalog()
     {
         Label(24, 112, "Katalog", white, 4);
+        Label(236, 119, catalogQuery.Length > 0 ? "Suche" : catalog[catalogSection].Name, mint, 3);
+        Label(1000, 119, $"{CatalogEntries.Length} Einträge", gray);
         for (int i = 0; i < catalog.Length; i++)
         {
             bool active = i == catalogSection || Over(24+126*i,164,126,36);

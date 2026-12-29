@@ -138,7 +138,12 @@ sealed partial class City
             if (screen == Screen.Options)
             {
                 Scene(704, 218, 400, 260, n);
-                Sprite(0, 780, 32, 32, 842, 324, 4);
+                for (int k = 0; k < 3; k++)
+                {
+                    Box(704+132*k, 406, 132, 28, ruby);
+                    Sprite(800,120,66,77,704+132*k,318,2);
+                }
+                Sprite(0, 780, 32, 32, 846, 288, 4);
                 Frame(90, 248, 556, 66, panel, animate ? mint : blue);
                 Label(104, 270, $"Animationen   {(animate ? "An" : "Aus")}", mint, 3);
                 Label(104, 344, "[Enter] Bewegung umschalten", white);

@@ -74,6 +74,13 @@ sealed partial class City
                 if (screen != expected) throw new InvalidOperationException($"Return to {expected}");
             }
         }
+        pointerX = 100;
+        pointerY = 338;
+        Capture("menu-hover");
+        pointerX = pointerY = -1;
+        transition = 6;
+        Capture("menu-transition");
+        transition = 0;
         CheckMenu(Screen.Home);
         Navigate(Keys.Enter);
         Capture("setup-city");
@@ -145,6 +152,10 @@ sealed partial class City
                     if (win && run.Ante == 1 && run.Round == 1)
                     {
                         Capture("market");
+                        pointerX = 100;
+                        pointerY = 210;
+                        Capture("market-hover");
+                        pointerX = pointerY = -1;
                         for (int i = 0; i < run.OfferCount; i++) run.Buy(i);
                     }
                     run.Leave();
@@ -152,6 +163,14 @@ sealed partial class City
                     {
                         if (run.Round == 3) screen = Screen.Boss;
                         Capture(run.Round == 3 ? "boss" : "inventory");
+                        if (screen == Screen.Game)
+                        {
+                            hover = 0;
+                            Capture("license-hover");
+                            hover = 5;
+                            Capture("article-hover");
+                            hover = -1;
+                        }
                         screen = Screen.Game;
                     }
                 }
