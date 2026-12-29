@@ -48,7 +48,19 @@ public sealed class Run(Rules rules, int seed)
     public int Position { get; private set; }
     public int Ante { get; private set; } = 1;
     public int Round { get; private set; } = 1;
-    public int Target => rules.Targets[Ante - 1];
+    public bool Endless { get; private set; }
+    public int Target => Ante <= rules.Targets.Length
+        ? rules.Targets[Ante - 1]
+        : (int)Math.Min(int.MaxValue,
+            rules.Targets[^1] + (long)(Ante - rules.Targets.Length) * Math.Max(1, rules.Targets[^1] / 4));
+
+    public bool StartEndless()
+    {
+        if (State != Phase.Won || Endless) return false;
+        Endless = true;
+        AdvanceAnte();
+        return true;
+    }
     public int LastRoll { get; private set; }
     public int LastIncome { get; private set; }
     public string Next => fixedRoll > 0 ? $"Fix {fixedRoll}" : extra > 0 ? $"+{extra}" : "";
@@ -133,8 +145,8 @@ public sealed class Run(Rules rules, int seed)
 
     void Earn(int amount)
     {
-        Money += amount;
-        Profit += amount;
+        Money = (int)Math.Min(int.MaxValue, (long)Money + amount);
+        Profit = (int)Math.Min(int.MaxValue, (long)Profit + amount);
     }
 
     public void Leave()
@@ -174,12 +186,15 @@ public sealed class Run(Rules rules, int seed)
             Array.Clear(sold);
         }
         else if (Profit < Target) State = Phase.Lost;
-        else if (Ante == rules.Targets.Length) State = Phase.Won;
-        else
-        {
-            Ante++;
-            Round = 1;
-            Profit = 0;
-        }
+        else if (!Endless && Ante == rules.Targets.Length) State = Phase.Won;
+        else AdvanceAnte();
+    }
+
+    void AdvanceAnte()
+    {
+        if (Ante < int.MaxValue) Ante++;
+        Round = 1;
+        Profit = 0;
+        State = Phase.Play;
     }
 }

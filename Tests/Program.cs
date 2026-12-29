@@ -84,3 +84,28 @@ foreach (int i in new[] { 6, 7, 8 }) Check(full.Buy(i), "fill bag");
 full.Leave();
 while (full.State == Phase.Play) full.Roll();
 Check(!full.Buy(6) && full.Bag.Count == 3, "bag limit");
+
+var endless = new Run(fixedRules with { Targets = [100] }, 1);
+void PlayLap(Run run)
+{
+    for (int i = 0; i < fixedRules.Map.Length; i++) run.Roll();
+    Check(run.Position == 0, "lap boundary");
+}
+
+Check(!endless.StartEndless(), "endless locked until victory");
+PlayLap(endless);
+endless.Leave();
+PlayLap(endless);
+endless.Leave();
+PlayLap(endless);
+Check(endless.State == Phase.Won && endless.Ante == 1 && endless.Profit == 100, "regular win");
+int carried = endless.Money;
+Check(endless.StartEndless() && !endless.StartEndless(), "one-time endless transition");
+Check(endless.State == Phase.Play && endless.Endless && endless.Ante == 2 && endless.Round == 1
+    && endless.Money == carried && endless.Profit == 0 && endless.Target == 125, "endless carryover");
+PlayLap(endless);
+endless.Leave();
+PlayLap(endless);
+endless.Leave();
+PlayLap(endless);
+Check(endless.State == Phase.Lost && !endless.StartEndless(), "endless checks boss profit");

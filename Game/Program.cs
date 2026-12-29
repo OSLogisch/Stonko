@@ -71,6 +71,11 @@ sealed class City : Game
         int n = (int)key - (int)Keys.D1;
         if (run.State is Phase.Won or Phase.Lost)
         {
+            if (key == Keys.Enter && run.StartEndless())
+            {
+                notice = "Endless gestartet";
+                return true;
+            }
             if (key != Keys.R && key != Keys.N) return false;
             if (key == Keys.N) seed = Random.Shared.Next();
             run = new(rules, seed);
@@ -144,6 +149,7 @@ sealed class City : Game
         {
             Label(166, 252, run.State == Phase.Won ? "SIEG!" : "ZIEL VERFEHLT", gold, 4);
             Label(166, 324, $"Bossgewinn {run.Profit} / {run.Target}", white);
+            if (run.State == Phase.Won) Label(166, 370, "[ENTER] Endless spielen", mint);
             Label(166, 414, "[R] Wiederholen   [N] Neuer Run", mint);
             return;
         }
@@ -196,7 +202,7 @@ sealed class City : Game
         Label(856, 146, $"${run.Profit}", white, 3);
         Label(856, 198, $"Bossziel ${run.Target}", gold);
         Box(856, 230, 300, 8, ink);
-        Box(856, 230, Math.Min(300, 300 * run.Profit / run.Target), 8, run.Round == 3 ? mint : gray);
+        Box(856, 230, (int)Math.Min(300, 300L * run.Profit / run.Target), 8, run.Round == 3 ? mint : gray);
         Label(856, 266, $"Lizenzen {run.Licenses.Count}/5", mint);
         for (int i = 0; i < run.Licenses.Count; i++)
         {
