@@ -13,6 +13,6 @@
 | Gemeinsame Effektauswertung | Additive Modifikatoren und kombinierbare Mietfaktoren mit Bezirks-, Baustufen-, Runden- und Endless-Bedingungen | Katalogauslöser, weitere Synergien und Sonderregeln |
 | Regulärer Ante-Ablauf und Endless | Sieben reguläre Antes, danach optionaler Endless-Übergang | Katalogspezifische Boss- und Skalierungsregeln abgleichen |
 | Shop und Spieloberfläche | Tastaturbedienbarer Prototyp | Vollständige Angebote, Auswahl, Effekte und Katalogoberfläche |
-| Langzeitprogression | Offen | Reguläre Siegesprämien, Stadtschwierigkeiten, Achievements und Katalog |
+| Langzeitprogression | Stadtauswahl mit sequenzieller Freischaltung durch reguläre Siege | Reguläre Siegesprämien, Inhaltsbelohnungen der Städte, Achievements und Katalog |
 | Speicherstände | Aktiver Run speicher- und ladbar | Dauerhafte Progression und Katalogdaten integrieren |
 | Verifikation | Runner-Workflow für Build und vorhandene Regressionen | Einzelfälle aller Katalogeffekte, Kombinationen, Determinismus und Balancing |

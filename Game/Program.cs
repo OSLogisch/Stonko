@@ -9,7 +9,9 @@ city.Run();
 sealed class City : Game
 {
     readonly GraphicsDeviceManager graphics;
-    readonly Rules rules = Rules.Load();
+    readonly Rules baseRules = Rules.Load();
+    Rules rules;
+    CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
         gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(242, 249, 255);
     readonly Color[] accents = [new(76, 202, 255), new(169, 219, 112), new(225, 145, 255)];
@@ -18,7 +20,9 @@ sealed class City : Game
     SpriteFont font = null!;
     static readonly string SavePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stonko", "run.json");
-    int seed;
+    static readonly string ProfilePath = Path.Combine(Path.GetDirectoryName(SavePath)!, "cities.json");
+    int seed, cityIndex;
+    bool choosingCity = true, profileDirty;
     Run run;
     KeyboardState previous;
     string notice = "";
@@ -32,7 +36,19 @@ sealed class City : Game
         Activated += (_, _) => dirty = true;
         Window.ClientSizeChanged += (_, _) => dirty = true;
         this.seed = seed;
+        rules = baseRules;
         run = new(rules, seed);
+        try
+        {
+            using var file = File.OpenRead(ProfilePath);
+            progress = CityProgress.Load(file);
+        }
+        catch (FileNotFoundException) { }
+        catch (DirectoryNotFoundException) { }
+        catch (Exception error) when (StorageError(error))
+        {
+            notice = "Stadtfortschritt konnte nicht geladen werden";
+        }
     }
     protected override void LoadContent()
     {
@@ -68,27 +84,69 @@ sealed class City : Game
         if (!dirty) SuppressDraw();
     }
 
+    static bool StorageError(Exception error) =>
+        error is IOException or UnauthorizedAccessException or InvalidDataException
+            or System.Text.Json.JsonException;
+
+    static void WriteFile(string path, Action<Stream> write)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string temporary = path + ".tmp";
+        using (var file = File.Create(temporary)) write(file);
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    void RecordVictory()
+    {
+        profileDirty |= progress.RecordVictory(cityIndex, run);
+        if (!profileDirty) return;
+        try
+        {
+            WriteFile(ProfilePath, progress.Save);
+            profileDirty = false;
+            notice = "Stadtfortschritt gespeichert";
+        }
+        catch (Exception error) when (StorageError(error))
+        {
+            notice = "Stadtfortschritt konnte nicht gespeichert werden";
+        }
+    }
+
     bool SaveOrLoad(bool save)
     {
         try
         {
             if (save)
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(SavePath)!);
-                string temporary = SavePath + ".tmp";
-                using (var file = File.Create(temporary)) run.Save(file);
-                File.Move(temporary, SavePath, overwrite: true);
+                WriteFile(SavePath, run.Save);
                 notice = "Spielstand gespeichert";
+                RecordVictory();
             }
             else
             {
                 using var file = File.OpenRead(SavePath);
-                run = Stonko.Run.Load(rules, file, out seed);
-                notice = "Spielstand geladen";
+                for (int index = 0; progress.Available(index); index++)
+                {
+                    var candidate = CityProgress.Cities[index].Apply(baseRules);
+                    try
+                    {
+                        run = Stonko.Run.Load(candidate, file, out seed);
+                    }
+                    catch (InvalidDataException) when (progress.Available(index + 1))
+                    {
+                        file.Position = 0;
+                        continue;
+                    }
+                    cityIndex = index;
+                    rules = candidate;
+                    choosingCity = false;
+                    notice = "Spielstand geladen";
+                    RecordVictory();
+                    break;
+                }
             }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException
-            or InvalidDataException or System.Text.Json.JsonException)
+        catch (Exception error) when (StorageError(error))
         {
             notice = save ? "Speichern fehlgeschlagen" : "Kein lesbarer Spielstand";
         }
@@ -97,10 +155,26 @@ sealed class City : Game
 
     bool Act(Keys key)
     {
-        if (key is Keys.F6 or Keys.F9) return SaveOrLoad(key == Keys.F6);
+        if (key == Keys.F9) return SaveOrLoad(false);
+        if (choosingCity)
+        {
+            int index = (int)key - (int)Keys.D1;
+            if (!progress.Available(index)) return false;
+            cityIndex = index;
+            rules = CityProgress.Cities[index].Apply(baseRules);
+            run = new(rules, seed);
+            choosingCity = false;
+            return true;
+        }
+        if (key == Keys.F6) return SaveOrLoad(true);
         int n = (int)key - (int)Keys.D1;
         if (run.State is Phase.Won or Phase.Lost)
         {
+            if (key == Keys.M)
+            {
+                choosingCity = true;
+                return true;
+            }
             if (key == Keys.Enter && run.StartEndless())
             {
                 notice = "Endless gestartet";
@@ -121,6 +195,7 @@ sealed class City : Game
         {
             int ante = run.Ante;
             run.Roll();
+            if (run.State == Phase.Won) RecordVictory();
             if (run.Ante != ante) notice = $"Boss {ante} besiegt!";
             return true;
         }
@@ -141,13 +216,30 @@ sealed class City : Game
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
         batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateScale(scale, scale, 1));
         Label(24, 25, "STONKO", mint, 5);
-        Label(260, 32, $"ANTE {run.Ante}/7", white, 3);
+        if (choosingCity)
+        {
+            Label(24, 130, "Stadt waehlen", white, 4);
+            for (int i = 0; i < CityProgress.Cities.Count; i++)
+            {
+                var difficulty = CityProgress.Cities[i];
+                string status = i < progress.Cleared ? " - BESIEGT" :
+                    progress.Available(i) ? "" : " - GESPERRT";
+                Label(24, 210 + 50 * i,
+                    $"{i + 1}  {difficulty.Name}   {difficulty.TargetPercent}% BOSSZIEL{status}",
+                    progress.Available(i) ? mint : gray, 3);
+            }
+            Label(24, 420, "[F9] Spielstand laden   [ESC] Ende", gray);
+            Label(24, 660, notice, gold);
+            batch.End();
+            return;
+        }
+        Label(260, 32, run.Endless ? $"ENDLESS {run.Ante}" : $"ANTE {run.Ante}/7", white, 3);
         Label(480, 32, run.Round == 3 ? "BOSS" : $"EQUIP {run.Round}/2", gold, 3);
         Label(852, 26, $"${run.Money}", mint, 4);
         if (run.State == Phase.Shop) Shop();
         else Board();
         Sidebar();
-        Label(24, 680, $"SEED {seed}    ESC ENDE", gray);
+        Label(24, 680, $"{CityProgress.Cities[cityIndex].Name}    SEED {seed}    ESC ENDE", gray);
         Label(850, 680, notice, gold);
         batch.End();
     }
@@ -180,7 +272,7 @@ sealed class City : Game
             Label(166, 252, run.State == Phase.Won ? "SIEG!" : "ZIEL VERFEHLT", gold, 4);
             Label(166, 324, $"Bossgewinn {run.Profit} / {run.Target}", white);
             if (run.State == Phase.Won) Label(166, 370, "[ENTER] Endless spielen", mint);
-            Label(166, 414, "[R] Wiederholen   [N] Neuer Run", mint);
+            Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
             return;
         }
         Label(160, 226, $"Wurf {run.LastRoll}    +{run.LastIncome}    {run.Next}", gray);

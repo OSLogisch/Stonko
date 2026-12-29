@@ -166,3 +166,23 @@ void PlayLapFromCurrentPosition()
         combined.Roll();
     Check(combined.State == Phase.Shop, "bounded equip round");
 }
+
+var progress = new CityProgress();
+Check(progress.Available(0) && !progress.Available(1), "start city only");
+var cityRules = fixedRules with { Targets = [80] };
+var cityRun = new Run(CityProgress.Cities[0].Apply(cityRules), 1);
+Check(!progress.RecordVictory(0, cityRun), "equip is not a city victory");
+PlayLap(cityRun);
+cityRun.Leave();
+PlayLap(cityRun);
+cityRun.Leave();
+PlayLap(cityRun);
+Check(!progress.RecordVictory(1, cityRun) && progress.RecordVictory(0, cityRun)
+    && !progress.RecordVictory(0, cityRun) && progress.Available(1) && !progress.Available(2),
+    "sequential city progression");
+using var profile = new MemoryStream();
+progress.Save(profile);
+profile.Position = 0;
+Check(CityProgress.Load(profile).Available(1), "restore city progression");
+Check(CityProgress.Cities[1].Apply(cityRules).Targets[0] == 92 && cityRules.Targets[0] == 80,
+    "city scales boss target without mutating defaults");
