@@ -17,6 +17,10 @@ static class Pixel
         "0040301000 7E6151493F 0008080800 44445F4444 081C081C08 001C224100 0041221C00 " +
         "7815141578 3845444538 3C4140413C";
 
+    // Use the free strip between HUD icons and cards so every sprite can share one batch.
+    const int GlyphRow = 900;
+    public static readonly Rectangle Solid = new(319, GlyphRow, 1, 1);
+
     public static SpriteFont Create(Texture2D atlas)
     {
         var bytes = Convert.FromHexString(Columns.Replace(" ", ""));
@@ -31,11 +35,12 @@ static class Pixel
             for (int i = 0; i < 5; i++)
                 for (int y = 0; y < 7; y++)
                     if ((bytes[index + i] & (1 << y)) != 0) pixels[index + i + y * atlas.Width] = Color.White;
-            bounds.Add(new(index, 0, 5, 7));
+            bounds.Add(new(index, GlyphRow, 5, 7));
             crops.Add(new(0, 0, 5, 7));
             kern.Add(new(0, 5, 1));
         }
-        atlas.SetData(pixels);
+        pixels[Solid.X] = Color.White;
+        atlas.SetData(0, new Rectangle(0, GlyphRow, atlas.Width, 7), pixels, 0, pixels.Length);
         return new SpriteFont(atlas, bounds, crops, chars, 9, 0, kern, '?');
     }
 }

@@ -26,7 +26,6 @@ sealed partial class City : Game
         gold = new(255, 204, 91), gray = new(165, 188, 208), white = new(255, 237, 205);
     readonly Color[] accents = [new(76, 202, 255), new(169, 219, 112), new(225, 145, 255)];
     SpriteBatch batch = null!;
-    Texture2D dot = null!, atlas = null!;
     SpriteFont font = null!;
     static readonly string SavePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stonko", "run.json");
@@ -67,19 +66,14 @@ sealed partial class City : Game
     protected override void LoadContent()
     {
         batch = new(GraphicsDevice);
-        dot = new(GraphicsDevice, 1, 1);
-        dot.SetData(new[] { Color.White });
-        atlas = new(GraphicsDevice, 320, 7);
-        font = Pixel.Create(atlas);
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Harbor.png"));
         harbor = Texture2D.FromStream(GraphicsDevice, stream);
+        font = Pixel.Create(harbor);
         IsMouseVisible = true;
     }
     protected override void UnloadContent()
     {
         batch.Dispose();
-        atlas.Dispose();
-        dot.Dispose();
         harbor.Dispose();
     }
 
@@ -530,7 +524,7 @@ sealed partial class City : Game
         Label(24, 626, "[PFEILE] Auswahl   [ENTER] Bestätigen   [BACKSPACE] Zurück", gray);
     }
 
-    void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
+    void Box(int x, int y, int w, int h, Color color) => batch.Draw(harbor, new Rectangle(x, y, w, h), Pixel.Solid, color);
     void Label(int x, int y, string text, Color color, int scale = 2) =>
         batch.DrawString(font, DisplayText(text), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
 

@@ -69,7 +69,7 @@ sealed partial class City
         if (section is 3 or 4 or 5)
         {
             int id = section == 3 ? 49 + index : section == 4 ? 4 * index : index;
-            batch.Draw(harbor, new Rectangle(x, y, 32, 32), new Rectangle(400 + id % 9 * 64, 520 + id / 9 * 64, 64, 64), Color.White);
+            Sprite(800 + id % 7 * 32, 1088 + id / 7 * 32, 32, 32, x, y, 1);
         }
         if (section == 6) Scene(x, y, 32, 32, index);
         if (section is 7 or 8) Sprite(entry.Index * 32, section == 7 ? 780 : 812, 32, 32, x, y, 1);

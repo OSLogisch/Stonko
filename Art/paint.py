@@ -199,6 +199,8 @@ for i in range(52):
  tree(7,58,8)
  if i%2:tree(54,58,7)
  save(400+i%9*64,520+i//9*64)
+ # Pre-sample the catalog thumbnails. Downscaling at exact texel boundaries varies by GPU.
+ sheet.paste(a.resize((32,32),Image.Resampling.NEAREST),(800+i%7*32,1088+i//7*32))
 for i in range(12):
  start()
  c=colors[i];skin=['#ffc495','#d38263','#ffdbad'][i%3]
@@ -437,6 +439,7 @@ for i in range(4):
  if i==3:
   for y in (6,14,22):r(3,y,26,4,cream)
  save(i*32,844)
+assert not sheet.crop((0,900,1024,907)).getbbox()  # Reserved for the runtime font and fill pixel.
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):

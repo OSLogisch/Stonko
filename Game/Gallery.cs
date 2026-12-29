@@ -32,8 +32,8 @@ sealed partial class City
         var end = GraphicsDevice.Metrics;
         GraphicsDevice.SetRenderTarget(null);
         TickAnimation();
-        if (dirty || motion != 0 || end.DrawCount <= idle.DrawCount)
-            throw new InvalidOperationException("Camera did not settle");
+        if (dirty || motion != 0 || end.DrawCount - idle.DrawCount != 18)
+            throw new InvalidOperationException("Camera did not settle in 18 single-batch frames");
         Console.WriteLine($"Board {rules.Board}: 300 idle ticks, 0 redraws; 18 frames, " +
             $"{end.DrawCount - idle.DrawCount} draw calls, {end.PrimitiveCount - idle.PrimitiveCount} primitives, " +
             $"{allocated / 18} managed bytes/frame, {elapsed.TotalMilliseconds / 18:F2} ms/frame submission");
