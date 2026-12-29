@@ -11,10 +11,20 @@ public sealed partial class Run
         int Version, string RulesId, int Seed, int RandomDraws, Phase State,
         bool Endless, int Money, int Profit, int Position, int Ante, int Round,
         int LastRoll, int LastIncome, int FixedRoll, int Extra, int[] Levels,
-        bool[] Sold, int[] Licenses, int[] Bag);
+        bool[] Sold, int[] Licenses, int[] Bag, BoardState? BoardState);
 
     static string RulesId(Rules rules) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(rules)));
+
+    public static bool MatchesRules(Rules rules, string id) => RulesId(rules) == id;
+
+    public static string SavedRulesId(Stream source)
+    {
+        using var document = JsonDocument.Parse(source);
+        if (!document.RootElement.TryGetProperty("RulesId", out var id) || id.ValueKind != JsonValueKind.String)
+            throw new InvalidDataException("Spielregeln fehlen.");
+        return id.GetString()!;
+    }
 
     public void Save(Stream destination)
     {
@@ -22,7 +32,7 @@ public sealed partial class Run
             SaveVersion, RulesId(rules), seed, randomDraws, State, Endless, Money,
             Profit, Position, Ante, Round, LastRoll, LastIncome, fixedRoll, extra,
             levels, sold, licenses.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(),
-            bag.Select(item => Array.IndexOf(rules.Stock, item)).ToArray()));
+            bag.Select(item => Array.IndexOf(rules.Stock, item)).ToArray(), boardState));
     }
 
     public static Run Load(Rules rules, Stream source, out int seed)
@@ -34,11 +44,13 @@ public sealed partial class Run
             || save.Ante < 1 || save.Round is < 1 or > 3
             || save.Endless != (save.Ante > rules.Targets.Length)
             || save.Money < 0 || save.Profit < 0 || save.RandomDraws < 0
+            || (save.BoardState is null) != (rules.Streets is null)
+            || (save.BoardState is { } board && board.Flat?.Length != rules.Map.Length)
             || save.Levels?.Length != rules.Map.Length || save.Sold?.Length != rules.Stock.Length
             || !ValidSlots(save.Licenses, false, 5) || !ValidSlots(save.Bag, true, 3))
             throw new InvalidDataException("Ungueltiger Spielstand.");
 
-        var run = new Run(rules, save.Seed);
+        var run = new Run(rules, save.Seed) { boardState = save.BoardState };
         for (int i = 0; i < save.Levels.Length; i++)
         {
             int level = save.Levels[i];

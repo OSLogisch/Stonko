@@ -16,8 +16,12 @@ sealed record CatalogSection(string Name, CatalogEntry[] Entries)
         new("Lizenzen", rules.Stock.Where(item => !item.Single).Select(Describe).ToArray()),
         new("Consumables", rules.Stock.Where(item => item.Single).Select(Describe).ToArray()),
         new("Infrastruktur", rules.Sites.Select(Describe).ToArray()),
-        new("Bezirke", rules.Districts.Select(district => new CatalogEntry(district.Name,
-            $"Kauf ${district.Cost}   Grundmiete ${district.Rent}")).ToArray())
+        new("Bezirke", BoardCatalog.Standard.Districts.Select(district => new CatalogEntry(district.Name,
+            $"Kauf ${district.Cost}   Grundmiete ${district.Rent}. {district.Description}")).ToArray()),
+        new("Strassen", BoardCatalog.Standard.Streets.Select((street, index) =>
+            new CatalogEntry($"S{index + 1:00} {street.Name}", street.Description)).ToArray()),
+        new("Bretter", BoardCatalog.Standard.Boards.Select((board, index) =>
+            new CatalogEntry($"B{index + 1:00} {board.Name}", board.Description)).ToArray())
     ];
 
     static CatalogEntry Describe(Item item) => new(item.Name, $"${item.Cost}   {item.Hint}");

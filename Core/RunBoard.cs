@@ -1,0 +1,266 @@
+using System.Numerics;
+
+namespace Stonko;
+
+public sealed partial class Run
+{
+    sealed class BoardState
+    {
+        public BoardState() { }
+
+        public int[] Flat { get; set; } = new int[20];
+        public int Landed { get; set; }
+        public int Passed { get; set; }
+        public int AwardedDistricts { get; set; }
+        public int LastRent { get; set; }
+        public int LastStreet { get; set; }
+        public int Articles { get; set; }
+        public int Echoes { get; set; }
+        public int Shops { get; set; }
+        public int Faces { get; set; }
+        public int PassedStreets { get; set; }
+        public int PassedSites { get; set; }
+        public int PendingFace { get; set; }
+        public bool CampusUsed { get; set; }
+        public bool Rerolled { get; set; }
+        public bool Built { get; set; }
+        public bool ShopPurchased { get; set; }
+        public bool HarborDiscount { get; set; }
+        public bool ArticleDiscount { get; set; }
+        public bool BasarActive { get; set; }
+    }
+
+    BoardState? boardState = rules.Streets is null ? null : new();
+
+    public int Direction => rules.Board == 5 && (((Ante - 1) ^ Round) & 1) == 0 ? -1 : 1;
+    public Street? StreetAt(int tile) =>
+        StreetId(tile) is int id and > 0 ? BoardCatalog.Standard.Streets[id - 1] : null;
+    public int OfferPrice(int index) => Math.Max(0, rules.Stock[index].Cost
+        - (rules.Stock[index].Single && boardState?.ArticleDiscount == true ? 15 : 0));
+
+    public int PendingFace => boardState?.PendingFace ?? 0;
+    public bool CanUseCampus => State == Phase.Play && fixedRoll == 0
+        && boardState is { CampusUsed: false } && Complete(10);
+
+    public bool PreviewCampusRoll()
+    {
+        if (!CanUseCampus || boardState!.PendingFace != 0) return false;
+        boardState.PendingFace = DrawFace();
+        return true;
+    }
+
+    public bool RerollCampus()
+    {
+        if (!CanUseCampus || boardState!.PendingFace == 0) return false;
+        boardState.PendingFace = DrawFace();
+        boardState.CampusUsed = boardState.Rerolled = true;
+        return true;
+    }
+
+    int StreetId(int tile) => rules.Streets?[tile] ?? 0;
+    bool Complete(int district) => holdings[district - 1] == 4;
+    bool OwnsStreet(int tile) => tile > 0 && tile < levels.Length && rules.Map[tile] > 0 && levels[tile] > 0;
+    bool OwnsSite(int tile) => tile > 0 && tile < levels.Length && rules.Map[tile] < 0 && levels[tile] > 0;
+
+    int CountSites(int type = 0)
+    {
+        int count = 0;
+        for (int tile = 5; tile < levels.Length; tile += 5)
+            if (OwnsSite(tile) && (type == 0 || levels[tile] == type)) count++;
+        return count;
+    }
+
+    int SiteTypes()
+    {
+        uint types = 0;
+        for (int tile = 5; tile < levels.Length; tile += 5)
+            if (OwnsSite(tile)) types |= 1u << levels[tile];
+        return BitOperations.PopCount(types);
+    }
+
+    int CountStreets(int level)
+    {
+        int count = 0;
+        for (int tile = 1; tile < levels.Length; tile++)
+            if (OwnsStreet(tile) && levels[tile] == level) count++;
+        return count;
+    }
+
+    int NeighborLevel(int tile) => OwnsStreet(tile) ? levels[tile] - 1 : 0;
+
+    int StreetRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
+    {
+        var board = boardState!;
+        int id = StreetId(tile), level = levels[tile], district = rules.Map[tile], count = 0;
+        rent += board.Flat[tile];
+        if (level == 1 && Complete(1)) rent += 10;
+        if (level == 3 && Complete(8)) factors[count++] = 140;
+        if (district == 11 && Complete(11)) percent += 30;
+        if (level == 1 && rules.Board == 4 && Ante >= 3) factors[count++] = 80;
+
+        switch (id)
+        {
+            case 3 when level == 1: rent += 18; break;
+            case 4 when landing && LastRoll == 3: factors[count++] = 250; break;
+            case 5:
+                rent += 12 * ((OwnsStreet(tile - 1) ? 1 : 0) + (OwnsStreet(tile + 1) ? 1 : 0));
+                break;
+            case 11 when level == 2 && CountStreets(3) > 0: factors[count++] = 200; break;
+            case 13: rent += 15L * board.Articles; break;
+            case 15 when bag.Count == 0: factors[count++] = 250; break;
+            case 17: rent += 4L * board.Shops; break;
+            case 19: rent += 12 * bag.Count; break;
+            case 20 when board.BasarActive: factors[count++] = 300; break;
+            case 21: rent += 18 * CountSites(1); break;
+            case 24 when landing && board.PassedSites > 0: factors[count++] = 200; break;
+            case 26 when (((Ante - 1) ^ Round) & 1) == 0: factors[count++] = 200; break;
+            case 29: rent += 8 * (CountStreets(level) - 1); break;
+            case 30: percent += Math.Min(90, Money / 100 * 15); break;
+            case 32 when level == 3 && CountStreets(3) == 1: factors[count++] = 200; break;
+            case 33 when landing && board.Landed == 0: factors[count++] = 200; break;
+            case 34 when licenses.Count == 5: rent += 30; break;
+            case 35 when landing: rent += 35L * board.Echoes; break;
+            case 37 when Money < 80: rent += 30; break;
+            case 38 when landing && board.Rerolled: factors[count++] = 300; break;
+            case 42 when landing && LastRoll is 1 or 2: rent += 40; break;
+            case 43: rent += 10 * (NeighborLevel(tile - 1) + NeighborLevel(tile + 1)); break;
+            case 44 when Round == 3: factors[count++] = 200; break;
+            case 45: rent += 25 * CountSites(3); break;
+            case 46 when landing: rent += 20 * board.PassedStreets; break;
+            case 47: percent += 25 * SiteTypes(); break;
+        }
+        return count;
+    }
+
+    int StreetTransit(int tile, int share)
+    {
+        var board = boardState!;
+        if (OwnsSite(tile))
+        {
+            if (board.PassedSites++ == 0 && rules.Board == 2 && (board.Passed & 1) == 0)
+            {
+                Earn(20);
+                board.Passed |= 1;
+            }
+            return 0;
+        }
+        if (!OwnsStreet(tile)) return 0;
+        board.PassedStreets++;
+        if (rules.Board == 5 && (board.Passed & ~1) == 0) share += 40;
+        if (Complete(7)) share += 10;
+
+        int mark = 1 << tile;
+        bool first = (board.Passed & mark) == 0;
+        board.Passed |= mark;
+        switch (StreetId(tile))
+        {
+            case 7 when first: Earn(15); break;
+            case 22: Earn(8 * CountSites()); break;
+            case 23: share += 15 * CountSites(2); break;
+            case 27: share += 35; break;
+            case 48 when first && Round == 3: share += 80; break;
+        }
+        return share;
+    }
+
+    void StreetLanded(int tile, int rent, int cashBefore)
+    {
+        var board = boardState!;
+        int mark = 1 << tile;
+        bool first = (board.Landed & mark) == 0;
+        board.Landed |= mark;
+        if (rent > 0)
+        {
+            board.LastRent = rent;
+            board.LastStreet = StreetId(tile);
+        }
+
+        switch (StreetId(tile))
+        {
+            case 2 when first: Earn(30); break;
+            case 8: ForwardRent(tile, 40, house: true); break;
+            case 14 when first: Echo(rent, 60); break;
+            case 16 when first: board.ArticleDiscount = true; break;
+            case 18: Earn(cashBefore % 10 * 5); break;
+            case 28: ForwardRent(tile, 50, house: false); break;
+            case 31 when levels[tile] == 3: Echo(rent, 50); break;
+            case 39: Earn(8 * BitOperations.PopCount((uint)board.Faces)); break;
+        }
+    }
+
+    void ForwardRent(int start, int share, bool house)
+    {
+        for (int n = 1; n < levels.Length; n++)
+        {
+            int tile = (start + Direction * n + levels.Length) % levels.Length;
+            if (!OwnsStreet(tile) || (house ? levels[tile] != 2 : rules.Map[tile] != 7)) continue;
+            Earn(RentPayment(tile, share));
+            break;
+        }
+    }
+
+    void Echo(int rent, int share)
+    {
+        long payout = (long)rent * share / 100;
+        if (payout <= 0) return;
+        boardState!.Echoes++;
+        Earn(payout);
+    }
+
+    int StreetPrice(int tile, int cost)
+    {
+        if (levels[tile] == 0) return cost;
+        if (Complete(3)) cost -= 20;
+        if (levels[tile] == 2 && rules.Board == 4) cost -= 40;
+        if (levels[tile] == 1)
+        {
+            if (OwnsStreet(tile - 1) && StreetId(tile - 1) == 6) cost -= 25;
+            if (OwnsStreet(tile + 1) && StreetId(tile + 1) == 6) cost -= 25;
+            if (StreetId(tile) == 9) cost /= 2;
+        }
+        return Math.Max(0, cost);
+    }
+
+    void StreetBuilt(int tile)
+    {
+        var board = boardState!;
+        int id = StreetId(tile);
+        if (levels[tile] == 1)
+        {
+            if (id == 1) Money = (int)Math.Min(int.MaxValue, (long)Money + 12);
+            if (id == 25) board.HarborDiscount = true;
+            int district = rules.Map[tile], mark = 1 << district;
+            if (rules.Board == 3 && Complete(district) && (board.AwardedDistricts & mark) == 0)
+            {
+                board.AwardedDistricts |= mark;
+                Earn(60);
+            }
+            return;
+        }
+
+        if (id == 10) board.Flat[tile] += 10;
+        if (id == 41) board.Flat[tile] = 0;
+        if (board.Built) return;
+        board.Built = true;
+        for (int other = 1; other < levels.Length; other++)
+            if (OwnsStreet(other) && StreetId(other) == 12) board.Flat[other] += 3;
+    }
+
+    void CloseBoardRound()
+    {
+        if (boardState is not { } board) return;
+        if (Complete(9)) Echo(board.LastRent, 25);
+        if (board.LastStreet == 36) Earn(60);
+        for (int tile = 1; tile < levels.Length; tile++)
+            if (levels[tile] == 1 && StreetId(tile) == 41) board.Flat[tile] += 2;
+    }
+
+    void StartBoardRound()
+    {
+        if (boardState is not { } board) return;
+        board.Landed = board.Passed = board.LastRent = board.LastStreet = board.Articles =
+            board.Echoes = board.Faces = board.PassedStreets = board.PassedSites = 0;
+        board.PendingFace = 0;
+        board.Built = board.Rerolled = board.CampusUsed = false;
+    }
+}

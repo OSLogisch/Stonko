@@ -1,0 +1,382 @@
+{
+  "Districts": [
+    {
+      "Name": "Altstadt",
+      "Description": "Komplett gibt +10 Miete auf jede unbebaute Straße im Besitz",
+      "Commercial": false,
+      "Cost": 32,
+      "Rent": 16
+    },
+    {
+      "Name": "Wohnviertel",
+      "Description": "Komplett zählt jede Straße hier als Nachbarin einer weiteren eigenen Straße für Geldboni",
+      "Commercial": false,
+      "Cost": 48,
+      "Rent": 26
+    },
+    {
+      "Name": "Handwerk",
+      "Description": "Komplett senkt alle Baupreise um 20",
+      "Commercial": true,
+      "Cost": 48,
+      "Rent": 26
+    },
+    {
+      "Name": "Kreativbezirk",
+      "Description": "Komplett gibt im ersten Shop jedes Antes eine Gratiswahl aus drei Artikeln bei freiem Platz",
+      "Commercial": false,
+      "Cost": 32,
+      "Rent": 16
+    },
+    {
+      "Name": "Markt",
+      "Description": "Komplett gibt pro Shop eine zusätzliche Artikelauswahl",
+      "Commercial": true,
+      "Cost": 48,
+      "Rent": 26
+    },
+    {
+      "Name": "Industrie",
+      "Description": "Komplett zählt jede eigene Straße für Fracht als Gewerbe",
+      "Commercial": true,
+      "Cost": 48,
+      "Rent": 26
+    },
+    {
+      "Name": "Ufer",
+      "Description": "Komplett gibt allen eigenen Straßen 10 % Überfahrtsmiete zusätzlich",
+      "Commercial": false,
+      "Cost": 32,
+      "Rent": 16
+    },
+    {
+      "Name": "Geschäft",
+      "Description": "Komplett gibt allen eigenen Hotels ×1,4 Miete",
+      "Commercial": true,
+      "Cost": 64,
+      "Rent": 38
+    },
+    {
+      "Name": "Nachtleben",
+      "Description": "Komplett gibt beim Rundenabschluss ein 25 % Echo der letzten Landemiete",
+      "Commercial": false,
+      "Cost": 48,
+      "Rent": 26
+    },
+    {
+      "Name": "Campus",
+      "Description": "Komplett erlaubt einmal je Runde einen kostenlosen Neuwurf",
+      "Commercial": false,
+      "Cost": 32,
+      "Rent": 16
+    },
+    {
+      "Name": "Gartenstadt",
+      "Description": "Komplett verdoppelt den normalen Bezirksbonus von 10 % auf 20 % nur hier",
+      "Commercial": false,
+      "Cost": 32,
+      "Rent": 16
+    },
+    {
+      "Name": "Messe",
+      "Description": "Komplett gibt bei jeder 6 zusätzlich 35 Kasse",
+      "Commercial": false,
+      "Cost": 64,
+      "Rent": 38
+    }
+  ],
+  "Streets": [
+    {
+      "Name": "Kupfergasse",
+      "Description": "Kleiner Laden. Beim Kauf 12 zurück.",
+      "Partner": "Gründer"
+    },
+    {
+      "Name": "Marktsteg",
+      "Description": "Frühmarkt. Erste eigene Landung der Runde hier gibt 30 Kasse.",
+      "Partner": "Kurzstrecke"
+    },
+    {
+      "Name": "Zunftweg",
+      "Description": "Alte Rechte. Hier unbebaut +18 Miete.",
+      "Partner": "Denkmalschutz"
+    },
+    {
+      "Name": "Uhrengasse",
+      "Description": "Glockenschlag. Bei genau 3 Augen hier ×2,5 Landemiete.",
+      "Partner": "Tempomat"
+    },
+    {
+      "Name": "Lindenbogen",
+      "Description": "Innenhof. +12 Miete hier je eigener Nachbarstraße.",
+      "Partner": "Nachbarschaftsvertrag"
+    },
+    {
+      "Name": "Birkenallee",
+      "Description": "Reihenhaus. Das erste Haus auf jeder direkten Nachbarstraße kostet 25 weniger.",
+      "Partner": "Baustellenpass"
+    },
+    {
+      "Name": "Morgenweg",
+      "Description": "Milchmann. Bei der ersten Überfahrt je Runde +15 Kasse.",
+      "Partner": "Kurier"
+    },
+    {
+      "Name": "Kissenplatz",
+      "Description": "Gästezimmer. Bei Landung hier zahlt das nächste eigene Haus vorwärts 40 % Fernmiete. Dieses Feld auslassen.",
+      "Partner": "Musterhaus"
+    },
+    {
+      "Name": "Hammerweg",
+      "Description": "Eigenleistung. Das Haus hier kostet die Hälfte.",
+      "Partner": "Architektin"
+    },
+    {
+      "Name": "Werkstattgasse",
+      "Description": "Werkbank. Jeder Bau hier gibt dieser Straße dauerhaft +10 Miete.",
+      "Partner": "Ausbau"
+    },
+    {
+      "Name": "Meisterplatz",
+      "Description": "Gesellenstück. Ein eigenes Hotel anderswo verdoppelt die Hausmiete hier.",
+      "Partner": "Dachgarten"
+    },
+    {
+      "Name": "Sägezeile",
+      "Description": "Verschnitt. Erster Bau irgendwo pro Runde gibt hier dauerhaft +3 Miete.",
+      "Partner": "Reinvestition"
+    },
+    {
+      "Name": "Atelierweg",
+      "Description": "Ausstellung. +15 Miete hier pro in dieser Runde verbrauchtem Artikel.",
+      "Partner": "Durchlaufposten"
+    },
+    {
+      "Name": "Klanggasse",
+      "Description": "Soundcheck. Erste Landung hier je Runde mit 60 % Echo.",
+      "Partner": "Schallwand"
+    },
+    {
+      "Name": "Lichtpassage",
+      "Description": "Leuchtreklame. Bei leerem Artikelinventar hier ×2,5 Miete.",
+      "Partner": "Restposten"
+    },
+    {
+      "Name": "Druckerhof",
+      "Description": "Gutschein. Bei erster Landung hier je Runde kostet der nächste Shopartikel 15 weniger. Kein Stapeln.",
+      "Partner": "Großhandel"
+    },
+    {
+      "Name": "Händlerbogen",
+      "Description": "Stammkunden. +4 Miete hier je bisher besuchtem Shop.",
+      "Partner": "Langzeitvertrag"
+    },
+    {
+      "Name": "Münzplatz",
+      "Description": "Wechselgeld. Bei Landung hier die letzte Ziffer des Guthabens vor Miete ×5 als Kasse.",
+      "Partner": "Kleingeld"
+    },
+    {
+      "Name": "Kontorstraße",
+      "Description": "Inventur. +12 Miete hier je belegtem Artikelplatz.",
+      "Partner": "Lagerhalle"
+    },
+    {
+      "Name": "Basarweg",
+      "Description": "Räumungsverkauf. Nach einem Shop ohne Kauf hier ×3 Miete für die folgende Runde.",
+      "Partner": "Resteverkauf"
+    },
+    {
+      "Name": "Schienenhof",
+      "Description": "Güterzug. +18 Miete hier je eigenem Bahnhof.",
+      "Partner": "Lokführerin"
+    },
+    {
+      "Name": "Lagerbogen",
+      "Description": "Zwischenlager. Bei Überfahrt hier +8 Kasse je eigener Anlage.",
+      "Partner": "Express"
+    },
+    {
+      "Name": "Kranweg",
+      "Description": "Container. Hier 15 % Überfahrtsmiete je eigenem Hafen.",
+      "Partner": "Frachtbrief"
+    },
+    {
+      "Name": "Gießereiring",
+      "Description": "Schichtwechsel. Hier ×2 Landemiete, wenn dieser Zug eine Anlage überquert hat.",
+      "Partner": "Fernverkehr"
+    },
+    {
+      "Name": "Ankerweg",
+      "Description": "Liegeplatz. Erster Hafen nach Kauf kostet 30 weniger.",
+      "Partner": "Hafenmeister"
+    },
+    {
+      "Name": "Gezeitenallee",
+      "Description": "Flut. In jeder zweiten Runde des Runs hier ×2 Miete.",
+      "Partner": "Stadtarchiv"
+    },
+    {
+      "Name": "Küstenbogen",
+      "Description": "Promenade. Hier immer 35 % Überfahrtsmiete.",
+      "Partner": "Kurier"
+    },
+    {
+      "Name": "Fährstieg",
+      "Description": "Übersetzen. Bei Landung hier zahlt die nächste eigene Uferstraße vorwärts 50 % Fernmiete. Dieses Feld auslassen.",
+      "Partner": "Zweitwohnsitz"
+    },
+    {
+      "Name": "Glasallee",
+      "Description": "Spiegelfassade. +8 Miete hier je anderer eigener Straße mit derselben Gebäudestufe.",
+      "Partner": "Schlüsselbund"
+    },
+    {
+      "Name": "Börsenbogen",
+      "Description": "Bullenmarkt. Je volle 100 Guthaben vor Zahlung hier +15 % Miete, maximal +90 %.",
+      "Partner": "Buchhalterin"
+    },
+    {
+      "Name": "Turmplatz",
+      "Description": "Penthouse. Hotel hier gibt bei Landung ein 50 % Echo.",
+      "Partner": "Schallwand"
+    },
+    {
+      "Name": "Vorstandsweg",
+      "Description": "Chefetage. Ist dies dein einziges Hotel, hier ×2 Miete.",
+      "Partner": "Wagniskapital"
+    },
+    {
+      "Name": "Neonhof",
+      "Description": "Eröffnung. Bei der ersten eigenen Landung der Runde hier ×2 Miete.",
+      "Partner": "Präzisionspass"
+    },
+    {
+      "Name": "Samtgasse",
+      "Description": "Gästeliste. Mit genau fünf Lizenzen hier +30 Miete.",
+      "Partner": "Patentpool"
+    },
+    {
+      "Name": "Bassplatz",
+      "Description": "Zugabe. Jedes Echo vor der Landung in dieser Runde gibt hier +35 Miete.",
+      "Partner": "Klanggasse"
+    },
+    {
+      "Name": "Mondterrasse",
+      "Description": "Sperrstunde. War dies die letzte Landemiete vor Start, +60 Kasse am Ende.",
+      "Partner": "Schlussauktion"
+    },
+    {
+      "Name": "Mensasteg",
+      "Description": "Studentenpreis. Unter 80 Guthaben hier +30 Miete.",
+      "Partner": "Reservestrategie"
+    },
+    {
+      "Name": "Laborweg",
+      "Description": "Testlauf. Nach einem Neuwurf hier ×3 Landemiete im selben Zug.",
+      "Partner": "Würfelkorrektur"
+    },
+    {
+      "Name": "Aulaplatz",
+      "Description": "Vorlesung. Bei Landung hier +8 Kasse je verschiedener bisheriger Augenzahl der Runde.",
+      "Partner": "Reisefieber"
+    },
+    {
+      "Name": "Archivbogen",
+      "Description": "Semesterarbeit. Jeder Boss, den du mit dieser Straße besiegst, gibt ihr dauerhaft +10 Miete.",
+      "Partner": "Wachstumskapital"
+    },
+    {
+      "Name": "Moosweg",
+      "Description": "Wildwuchs. Pro unbebaut abgeschlossener Runde hier dauerhaft +2 Miete bis zum ersten Bau.",
+      "Partner": "Erbpacht"
+    },
+    {
+      "Name": "Gewächshausweg",
+      "Description": "Anzucht. Bei einer 1 oder 2 hier +40 Landemiete.",
+      "Partner": "Niedriggang"
+    },
+    {
+      "Name": "Rosenbogen",
+      "Description": "Rankhilfe. +10 Miete hier je Gebäudestufe auf beiden direkten Nachbarstraßen zusammen.",
+      "Partner": "Schattenwurf"
+    },
+    {
+      "Name": "Laubensteg",
+      "Description": "Wochenende. Nur in Bossrunden hier ×2 Miete.",
+      "Partner": "Bezirksfest"
+    },
+    {
+      "Name": "Terminalring",
+      "Description": "Ankunft. Hier +25 Miete pro eigenem Flughafen.",
+      "Partner": "Pilotin"
+    },
+    {
+      "Name": "Pavillonweg",
+      "Description": "Publikum. Pro in diesem Zug überquerter eigener Straße hier +20 Landemiete.",
+      "Partner": "Express"
+    },
+    {
+      "Name": "Kongressplatz",
+      "Description": "Delegation. Hier +25 % Miete pro verschiedener eigener Anlagenart.",
+      "Partner": "Verkehrsverbund"
+    },
+    {
+      "Name": "Finaleallee",
+      "Description": "Messeschluss. Bei erster Überfahrt je Bossrunde hier 80 % Überfahrtsmiete zusätzlich.",
+      "Partner": "Tote Winkel"
+    }
+  ],
+  "Boards": [
+    {
+      "Name": "Gründerviertel",
+      "Districts": [
+        1,
+        2,
+        3,
+        8
+      ],
+      "Description": "Einfacher Einstieg. Der erste Shop bietet garantiert eine gewöhnliche Mietlizenz."
+    },
+    {
+      "Name": "Hafenstadt",
+      "Districts": [
+        7,
+        6,
+        5,
+        12
+      ],
+      "Description": "Alle Anlagen kosten 15 weniger. Erste eigene Anlagenüberfahrt je Runde bringt 20 Kasse."
+    },
+    {
+      "Name": "Kleinstadt",
+      "Districts": [
+        11,
+        10,
+        1,
+        2
+      ],
+      "Description": "Kleine Grundstücke. Jeder komplettierte Bezirk gibt einmalig 60 Kasse."
+    },
+    {
+      "Name": "Skyline",
+      "Districts": [
+        4,
+        9,
+        8,
+        12
+      ],
+      "Description": "Hotels kosten 40 weniger. Unbebaute Straßen zahlen ab Ante 3 nur ×0,8 Miete."
+    },
+    {
+      "Name": "Metropolring",
+      "Districts": [
+        10,
+        6,
+        4,
+        9
+      ],
+      "Description": "Gerade Runden laufen von 19 nach 1, ungerade normal. Die erste eigene Überfahrt je Runde erhält zusätzlich 40 %."
+    }
+  ]
+}

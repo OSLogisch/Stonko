@@ -10,6 +10,7 @@ sealed class City : Game
 {
     readonly GraphicsDeviceManager graphics;
     readonly Rules baseRules = Rules.Load();
+    readonly BoardCatalog boards = BoardCatalog.Standard;
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
@@ -26,6 +27,7 @@ sealed class City : Game
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stonko", "run.json");
     static readonly string ProfilePath = Path.Combine(Path.GetDirectoryName(SavePath)!, "cities.json");
     int seed, cityIndex;
+    bool choosingBoard;
     bool choosingCity = true, profileDirty;
     Run run;
     KeyboardState previous;
@@ -130,25 +132,24 @@ sealed class City : Game
             else
             {
                 using var file = File.OpenRead(SavePath);
+                using var copy = new MemoryStream();
+                file.CopyTo(copy);
+                string rulesId = Stonko.Run.SavedRulesId(copy);
                 for (int index = 0; progress.Available(index); index++)
+                for (int board = -1; board < boards.Boards.Length; board++)
                 {
-                    var candidate = CityProgress.Cities[index].Apply(baseRules);
-                    try
-                    {
-                        run = Stonko.Run.Load(candidate, file, out seed);
-                    }
-                    catch (InvalidDataException) when (progress.Available(index + 1))
-                    {
-                        file.Position = 0;
-                        continue;
-                    }
+                    var candidate = Configuration(index, board);
+                    if (!Stonko.Run.MatchesRules(candidate, rulesId)) continue;
+                    copy.Position = 0;
+                    run = Stonko.Run.Load(candidate, copy, out seed);
                     cityIndex = index;
                     rules = candidate;
-                    choosingCity = false;
+                    choosingCity = choosingBoard = false;
                     notice = "Spielstand geladen";
                     RecordVictory();
-                    break;
+                    return true;
                 }
+                throw new InvalidDataException("Spielregeln fehlen.");
             }
         }
         catch (Exception error) when (StorageError(error))
@@ -157,6 +158,15 @@ sealed class City : Game
         }
         return true;
     }
+
+    Rules Configuration(int city, int board)
+    {
+        var difficulty = CityProgress.Cities[city].Apply(baseRules);
+        return board < 0 ? difficulty : boards.Apply(difficulty, board);
+    }
+
+    bool BoardAvailable(int index) => (uint)index < boards.Boards.Length
+        && index <= progress.Cleared + (progress.Cleared == CityProgress.Cities.Count ? 1 : 0);
 
     bool Act(Keys key)
     {
@@ -172,9 +182,23 @@ sealed class City : Game
             int index = (int)key - (int)Keys.D1;
             if (!progress.Available(index)) return false;
             cityIndex = index;
-            rules = CityProgress.Cities[index].Apply(baseRules);
-            run = new(rules, seed);
             choosingCity = false;
+            choosingBoard = true;
+            return true;
+        }
+        if (choosingBoard)
+        {
+            if (key == Keys.Back)
+            {
+                choosingBoard = false;
+                choosingCity = true;
+                return true;
+            }
+            int index = (int)key - (int)Keys.D1;
+            if (!BoardAvailable(index)) return false;
+            rules = Configuration(cityIndex, index);
+            run = new(rules, seed);
+            choosingBoard = false;
             return true;
         }
         if (key == Keys.F6) return SaveOrLoad(true);
@@ -202,6 +226,8 @@ sealed class City : Game
             if (key >= Keys.F1 && key <= Keys.F5) return run.Drop(key - Keys.F1);
             return run.Buy(n);
         }
+        if (key == Keys.Tab)
+            return run.PendingFace == 0 ? run.PreviewCampusRoll() : run.RerollCampus();
         if (key == Keys.Space)
         {
             int ante = run.Ante;
@@ -217,7 +243,7 @@ sealed class City : Game
 
     void Box(int x, int y, int w, int h, Color color) => batch.Draw(dot, new Rectangle(x, y, w, h), color);
     void Label(int x, int y, string text, Color color, int scale = 2) =>
-        batch.DrawString(font, text.ToUpperInvariant(), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        batch.DrawString(font, text.ToUpperInvariant().Replace("Ä", "AE").Replace("Ö", "OE").Replace("Ü", "UE").Replace("ẞ", "SS").Replace("ß", "SS"), new Vector2(x, y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
 
     protected override void Draw(GameTime time)
     {
@@ -246,6 +272,22 @@ sealed class City : Game
                     progress.Available(i) ? mint : gray, 3);
             }
             Label(24, 420, "[K] Katalog   [F9] Spielstand laden   [ESC] Ende", gray);
+            Label(24, 660, notice, gold);
+            batch.End();
+            return;
+        }
+        if (choosingBoard)
+        {
+            Label(24, 130, "Brett waehlen", white, 4);
+            for (int i = 0; i < boards.Boards.Length; i++)
+            {
+                var board = boards.Boards[i];
+                bool available = BoardAvailable(i);
+                Label(24, 210 + 72 * i, $"{i + 1}  {board.Name}{(available ? "" : " / GESPERRT")}",
+                    available ? mint : gray, 3);
+                Label(24, 242 + 72 * i, board.Description, gray, 1);
+            }
+            Label(24, 620, "[BACKSPACE] Staedte   [K] Katalog", gray);
             Label(24, 660, notice, gold);
             batch.End();
             return;
@@ -282,7 +324,7 @@ sealed class City : Game
     {
         Label(24, 112, "Katalog", white, 4);
         for (int i = 0; i < catalog.Length; i++)
-            Label(24 + 232 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
+            Label(24 + 164 * i, 180, $"{i + 1} {catalog[i].Name}", i == catalogSection ? mint : gray);
 
         var entries = catalog[catalogSection].Entries;
         int first = catalogPage * CatalogPageSize;
@@ -292,7 +334,7 @@ sealed class City : Game
             int y = 235 + 42 * i;
             Box(24, y, 1152, 36, panel);
             Label(38, y + 10, entries[first + i].Name, white);
-            Label(360, y + 10, entries[first + i].Description, gray);
+            Label(360, y + 10, entries[first + i].Description, gray, 1);
         }
 
         if (entries.Length > CatalogPageSize)
@@ -311,14 +353,14 @@ sealed class City : Game
             int row = i < 7 ? 0 : i < 11 ? i - 6 : i < 17 ? 4 : 20 - i;
             int x = 24 + col * 114, y = 90 + row * 114, id = rules.Map[i], level = run.Level(i);
             bool here = i == run.Position;
-            var color = id > 0 ? accents[id - 1] : id == 0 ? mint : gold;
+            var color = id > 0 ? accents[(id - 1) % accents.Length] : id == 0 ? mint : gold;
             if (here) Box(x - 3, y - 3, 114, 114, mint);
             Box(x, y, 108, 108, panel);
             Box(x, y, 108, 5, color);
             Label(x + 7, y + 15, $"{i:00}", gray);
             if (here) Label(x + 58, y + 15, "DU", mint);
-            string name = id == 0 ? "Start" : id > 0 ? rules.Districts[id - 1].Name : level == 0 ? "Bauplatz" : "Infra";
-            Label(x + 6, y + 43, name, color);
+            string name = id == 0 ? "Start" : id > 0 ? run.StreetAt(i)?.Name ?? rules.Districts[id - 1].Name : level == 0 ? "Bauplatz" : "Infra";
+            Label(x + 6, y + 43, name, color, 1);
             if (id > 0)
             {
                 Label(x + 6, y + 69, level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", level == 0 ? gray : mint);
@@ -334,7 +376,11 @@ sealed class City : Game
             Label(166, 414, "[R] Wiederholen   [N] Neuer Seed   [M] Staedte", mint);
             return;
         }
-        Label(160, 226, $"Wurf {run.LastRoll}    +{run.LastIncome}    {run.Next}", gray);
+        Label(160, 210, $"Wurf {run.LastRoll}    +{run.LastIncome}    {run.Next}", gray);
+        if (run.CanUseCampus || run.PendingFace > 0)
+            Label(160, 238, run.PendingFace == 0 ? "[TAB] Campus-Wurf zeigen" :
+                $"Vorschau {run.PendingFace}   {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}", mint);
+        else if (run.Direction < 0) Label(160, 238, "Richtung 19 bis 1", mint);
         Label(160, 270, "[LEER] Wuerfeln", white, 3);
         int pos = run.Position, field = rules.Map[pos], lv = run.Level(pos);
         if (field < 0 && lv == 0)
@@ -342,13 +388,14 @@ sealed class City : Game
             for (int i = 0; i < rules.Sites.Length; i++)
             {
                 var s = rules.Sites[i];
-                Label(160, 330 + i * 40, $"[{i + 1}] {s.Name} ${s.Cost}  {s.Hint}", gold);
+                Label(160, 330 + i * 40, $"[{i + 1}] {s.Name} ${run.SitePrice(i)}  {s.Hint}", gold);
             }
         }
         else if (field > 0)
         {
             var d = rules.Districts[field - 1];
-            Label(160, 335, $"{d.Name} / Miete {run.Rent(pos)} / Basis {d.Rent}", gray);
+            Label(160, 330, $"{run.StreetAt(pos)?.Name ?? d.Name} / Miete {run.Rent(pos)} / Basis {d.Rent}", gray);
+            if (run.StreetAt(pos) is { } street) Label(160, 360, street.Description, gray, 1);
             Label(160, 394, lv == rules.Levels.Length ? "Voll ausgebaut" : $"[B] {rules.Levels[lv]} ${run.Price(pos)}", gold, 3);
         }
         else
@@ -371,7 +418,7 @@ sealed class City : Game
             Label(34, y + 15, $"[{i + 1}] {item.Name}", color);
             Label(245, y + 15, item.Single ? "Einmal" : "Lizenz", color);
             Label(365, y + 15, item.Hint, color);
-            Label(675, y + 15, run.Available(i) ? $"${item.Cost}" : "Belegt", color);
+            Label(675, y + 15, run.Available(i) ? $"${run.OfferPrice(i)}" : "Belegt", color);
         }
         Label(24, 620, "[F1-F5] Lizenz ablegen ohne Erstattung", gray);
     }

@@ -24,10 +24,21 @@ public record Item(string Name, int Cost, Effect Effect, int Value)
         _ => $"+{Value} sofort"
     };
 }
-public record District(string Name, int Cost, int Rent);
+public record District(string Name, int Cost, int Rent)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Commercial { get; init; }
+}
 public record Rules(int Capital, int Step, int[] Faces, int[] Targets, string[] Levels,
     int[] Map, District[] Districts, Item[] Sites, Item[] Stock)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? Streets { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Board { get; init; }
+
     public static Rules Load() => JsonSerializer.Deserialize<Rules>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "rules.json")),
         new JsonSerializerOptions { Converters = { new JsonStringEnumConverter() } })!;
@@ -73,7 +84,7 @@ public sealed partial class Run(Rules rules, int seed)
 
     public int Rent(int i) => RentPayment(i, 100);
 
-    int RentPayment(int i, int share)
+    int RentPayment(int i, int share, bool landing = false)
     {
         int group = rules.Map[i] - 1, level = levels[i];
         if (group < 0 || level == 0) return 0;
@@ -81,10 +92,21 @@ public sealed partial class Run(Rules rules, int seed)
         long rent = (long)rules.Districts[group].Rent * (1 << (level - 1))
             + modifiers.Sum(Effect.Flat, context) + (level - 1) * modifiers.Sum(Effect.Building, context);
         long percent = 100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1);
-        return modifiers.RentPayment(context, rent, percent, share);
+        if (boardState is null) return modifiers.RentPayment(context, rent, percent, share);
+        Span<int> factors = stackalloc int[4];
+        int count = StreetRent(i, landing, ref rent, ref percent, factors);
+        return modifiers.RentPayment(context, rent, percent, share, factors[..count]);
     }
 
-    public int Price(int i) => rules.Districts[rules.Map[i] - 1].Cost * (levels[i] + 1);
+    public int Price(int i)
+    {
+        int cost = rules.Districts[rules.Map[i] - 1].Cost * (levels[i] + 1);
+        return boardState is null ? cost : StreetPrice(i, cost);
+    }
+
+    public int SitePrice(int site) => Math.Max(0, rules.Sites[site].Cost
+        - (rules.Board == 2 ? 15 : 0)
+        - (site == 1 && boardState?.HarborDiscount == true ? 30 : 0));
     bool Pay(int price)
     {
         if (Money < price) return false;
@@ -98,9 +120,10 @@ public sealed partial class Run(Rules rules, int seed)
         if (State != Phase.Play || id == 0) return false;
         if (id < 0)
         {
-            if (levels[Position] != 0 || (uint)site >= rules.Sites.Length || !Pay(rules.Sites[site].Cost)) return false;
+            if (levels[Position] != 0 || (uint)site >= rules.Sites.Length || !Pay(SitePrice(site))) return false;
             levels[Position] = site + 1;
             modifiers.Add(rules.Sites[site]);
+            if (boardState is { } board && site == 1) board.HarborDiscount = false;
         }
         else
         {
@@ -109,6 +132,7 @@ public sealed partial class Run(Rules rules, int seed)
             {
                 holdings[id - 1]++;
             }
+            if (boardState is not null) StreetBuilt(Position);
         }
         return true;
     }
@@ -121,9 +145,14 @@ public sealed partial class Run(Rules rules, int seed)
         if (!Available(i)) return false;
         var item = rules.Stock[i];
         var slots = item.Single ? bag : licenses;
-        if (slots.Count >= (item.Single ? 3 : 5) || !Pay(item.Cost)) return false;
+        if (slots.Count >= (item.Single ? 3 : 5) || !Pay(OfferPrice(i))) return false;
         slots.Add(item);
         sold[i] = true;
+        if (boardState is { } board)
+        {
+            board.ShopPurchased = true;
+            if (item.Single) board.ArticleDiscount = false;
+        }
         if (!item.Single) modifiers.Add(item);
         return true;
     }
@@ -146,6 +175,7 @@ public sealed partial class Run(Rules rules, int seed)
         else if (item.Effect == Effect.Move) extra = item.Value;
         else fixedRoll = item.Value;
         bag.RemoveAt(i);
+        if (boardState is { } board) board.Articles++;
         return true;
     }
 
@@ -158,39 +188,60 @@ public sealed partial class Run(Rules rules, int seed)
     public void Leave()
     {
         if (State != Phase.Shop) return;
+        if (boardState is { } board) board.BasarActive = !board.ShopPurchased;
         Round++;
         Profit = 0;
         State = Phase.Play;
+        StartBoardRound();
     }
 
     public void Roll()
     {
         if (State != Phase.Play) return;
         int before = Money;
-        LastRoll = fixedRoll > 0 ? fixedRoll : DrawFace();
-        int start = Position;
-        int end = Math.Min(start + LastRoll + extra, levels.Length);
+        LastRoll = fixedRoll > 0 ? fixedRoll : boardState?.PendingFace is > 0 and int face ? face : DrawFace();
+        if (boardState is { } board)
+        {
+            board.PendingFace = 0;
+            board.Faces |= 1 << LastRoll;
+            board.PassedStreets = board.PassedSites = 0;
+            if (LastRoll == 6 && Complete(12)) Earn(35);
+        }
+        int start = Position == 0 && Direction < 0 ? levels.Length : Position;
+        int end = Math.Clamp(start + Direction * (LastRoll + extra), 0, levels.Length);
         fixedRoll = extra = 0;
-        for (int tile = start + 1; tile <= end; tile++)
+        for (int tile = start + Direction; tile != end + Direction; tile += Direction)
             Earn(rules.Step + Bonus(Effect.Step, tile % levels.Length));
 
-        for (int tile = start + 1; tile < end; tile++)
-            Earn(RentPayment(tile, Bonus(Effect.Transit, tile)));
+        for (int tile = start + Direction; tile != end; tile += Direction)
+        {
+            int share = Bonus(Effect.Transit, tile);
+            if (boardState is not null) share = StreetTransit(tile, share);
+            Earn(RentPayment(tile, share));
+        }
 
-        if (end == levels.Length)
+        if (end == 0 || end == levels.Length)
         {
             Position = 0;
             for (int tile = 1; tile < levels.Length; tile++)
                 if (rules.Map[tile] > 0 && levels[tile] > 0)
                     Earn(RentPayment(tile, Bonus(Effect.Passive, tile)));
+            CloseBoardRound();
             Finish();
         }
         else
         {
             Position = end;
-            Earn(Rent(Position));
+            if (levels[end] > 0 && rules.Map[end] > 0)
+            {
+                int cashBefore = Money;
+                int rent = RentPayment(end, 100, landing: true);
+                Earn(rent);
+                if (boardState is not null) StreetLanded(end, rent, cashBefore);
+            }
         }
         LastIncome = Money - before;
+        if (boardState is { } completed) completed.Rerolled = false;
     }
 
     int DrawFace()
@@ -205,10 +256,21 @@ public sealed partial class Run(Rules rules, int seed)
         {
             State = Phase.Shop;
             Array.Clear(sold);
+            if (boardState is { } board)
+            {
+                board.Shops++;
+                board.ShopPurchased = false;
+            }
         }
         else if (Profit < Target) State = Phase.Lost;
-        else if (!Endless && Ante == rules.Targets.Length) State = Phase.Won;
-        else AdvanceAnte();
+        else
+        {
+            if (boardState is { } board)
+                for (int i = 1; i < levels.Length; i++)
+                    if (levels[i] > 0 && StreetId(i) == 40) board.Flat[i] += 10;
+            if (!Endless && Ante == rules.Targets.Length) State = Phase.Won;
+            else AdvanceAnte();
+        }
     }
 
     void AdvanceAnte()
@@ -217,5 +279,7 @@ public sealed partial class Run(Rules rules, int seed)
         Round = 1;
         Profit = 0;
         State = Phase.Play;
+        if (boardState is { } board) board.BasarActive = false;
+        StartBoardRound();
     }
 }

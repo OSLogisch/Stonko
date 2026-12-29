@@ -34,11 +34,19 @@ internal sealed class Modifiers
         return total;
     }
 
-    public int RentPayment(EffectContext context, long basis, long percent, int share)
+    public int RentPayment(EffectContext context, long basis, long percent, int share,
+        ReadOnlySpan<int> factors = default)
     {
         if (basis <= 0 || percent <= 0 || share <= 0) return 0;
 
         Int128 scaled = (Int128)basis * percent * share;
+        Int128 divisor = 10_000;
+        foreach (int factor in factors)
+        {
+            scaled *= factor;
+            divisor *= 100;
+        }
+
         BigInteger numerator = default;
         BigInteger denominator = default;
         foreach (var modifier in active)
@@ -47,13 +55,13 @@ internal sealed class Modifiers
             if (denominator.IsZero)
             {
                 numerator = (BigInteger)scaled;
-                denominator = 10_000;
+                denominator = (BigInteger)divisor;
             }
             numerator *= modifier.Value;
             denominator *= 100;
         }
         if (denominator.IsZero)
-            return (int)Int128.Min(int.MaxValue, scaled / 10_000);
+            return (int)Int128.Min(int.MaxValue, scaled / divisor);
 
         return (int)BigInteger.Min(int.MaxValue, BigInteger.Max(BigInteger.Zero, numerator / denominator));
     }
