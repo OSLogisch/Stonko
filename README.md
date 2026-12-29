@@ -8,6 +8,8 @@ Ohne Seed-Argument beginnt ein zufälliger Run. Wähle eine Stadt, ein freigesch
 
 ## Steuerung
 
+Unter Optionen schaltet C zwischen CRT aus, sanft und stark. Enter pausiert die Animationen einschließlich des Stadtplans.
+
 | Situation | Tasten |
 | --- | --- |
 | Hauptmenü und Pause | 1 oder Enter startet die Auswahl bzw. setzt den Run fort. 3–6 öffnen Katalog, Erfolge, Statistik und Optionen. Esc pausiert im Run und geht in Untermenüs zurück. 7 speichert in der Pause und beendet das Spiel. |

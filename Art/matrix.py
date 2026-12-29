@@ -36,6 +36,7 @@ for i,key in enumerate('Info Buch Regler Haus Start Speicher Katalog Pokal Kurs 
 add('Kulisse','Kirschbaum',800,0,96,100,'Brett')
 add('Straße','Promenade',800,120,68,132,'Brett / Menü')
 add('Markt','Stand',800,260,160,82,'Shop')
+add('Kulisse','Stadtplan',0,2388,320,240,'Alle')
 add('Effekt','Scanlines',980,0,1,720,'Alle')
 rows.append(['Laufzeit','Pixel.cs inkl. Vollton',0,910,320,7,'Text / Buttons / Panels / Karte / Partikel'])
 with open('Art/Matrix.csv','w',encoding='utf8',newline='') as output:

@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 from math import sin,pi
 import json
-sheet=Image.new('RGBA',(1024,2388))
+sheet=Image.new('RGBA',(1024,2628))
 ink='#151627'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffc047'; red='#ff494e'; rose='#a82d52'; sea='#308cf5'; navy='#25425a'; mint='#32dfac'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
@@ -323,6 +323,11 @@ for i,c in enumerate([cream,mint,red,plum,sun,sea,'#ed93bf','#77d9ec']):
  r(8,7,3,1,snow);r(9,6,1,3,snow)
  line(snow,4,9,16,3,28,9,w=2)
  for x,y in [(6,15),(12,23)]+([(20,19),(26,21)] if i==0 else []):ball(x,y,1,ink)
+ # Bevel and individual enamel on the upper facet.
+ line(snow,4,8,16,2,28,8)
+ line(shade,5,10,16,16,27,10)
+ line(cream,16,17,16,28)
+ line(snow,7,7,10,6,w=2)
  save(i*32,812)
 motifs="""die up down ticket magnet stamp bolt path ticket hammer
 mirror book star ticket bolt crate hammer path ticket book
@@ -505,7 +510,29 @@ for rect in [(400,520,976,904),(0,780,384,844),(800,1088,1024,1344),(800,0,896,2
  printart=art.convert('RGB').quantize(palette=palette,dither=0).convert('RGBA')
  printart.putalpha(art.getchannel('A'))
  sheet.paste(printart,rect)
-for row in range(3,720,4):sheet.putpixel((980,row),(0,0,0,16))
+# Tileable city plan. Parcel edges, transit lines, river and bridges.
+from random import Random
+rng=Random(42)
+start(320,240)
+r(0,0,320,240,'#14203e')
+for x in range(0,320,40):
+ for y in range(0,240,30):
+  c=rng.choice(['#214260','#333564','#195167','#493660','#26545b'])
+  r(x+2,y+2,36,26,c)
+  for j in range(4):
+   r(x+4+j%2*17,y+4+j//2*12,14,9,'#162d4b' if rng.random()<.85 else '#277467')
+for x in range(320):
+ y=120+int(40*sin(x*pi/160))
+ r(x,y-15,1,31,'#287999')
+ r(x,y-12,1,25,'#174776')
+for y,c in [(30,'#b34266'),(180,'#257b82')]:
+ line(c,0,y,60,y,90,y+30,200,y+30,230,y,319,y,w=3)
+ for x in (100,160,195):ball(x,y+30,3,cream,c)
+for x in (40,240):
+ line('#ad734d',x,0,x,239,w=3)
+ for y in (30,90,180):ball(x,y,4,sun,ink)
+save(0,2388)
+for row in range(3,720,4):sheet.putpixel((980,row),(0,0,0,39))
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):

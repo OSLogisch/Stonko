@@ -36,6 +36,7 @@ sealed partial class City
         if (screen is Screen.Stats or Screen.Options or Screen.Awards)
         {
             if (key is Keys.Escape or Keys.Back) screen = parent;
+            else if (screen == Screen.Options && key == Keys.C) crt = (crt+1)%3;
             else if (screen == Screen.Options && key is Keys.Enter or Keys.Space)
             {
                 animate = !animate;
@@ -153,6 +154,7 @@ sealed partial class City
                 Frame(90, 248, 556, 66, panel, animate ? mint : blue);
                 Label(104, 270, $"Animationen   {(animate ? "An" : "Aus")}", mint, 3);
                 Label(104, 344, "[Enter] Bewegung umschalten", white);
+                Label(104, 454, $"[C] CRT   {DisplayModes[crt]}", gold, 3);
                 Label(104, 396, "Kamera / Ertrag / Menüwechsel", gray);
             }
             if (screen == Screen.Boss)

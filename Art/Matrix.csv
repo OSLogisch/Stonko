@@ -305,5 +305,6 @@ Icon,Geld,32,876,32,32,Menü / HUD
 Kulisse,Kirschbaum,800,0,96,100,Brett
 Straße,Promenade,800,120,68,132,Brett / Menü
 Markt,Stand,800,260,160,82,Shop
+Kulisse,Stadtplan,0,2388,320,240,Alle
 Effekt,Scanlines,980,0,1,720,Alle
 Laufzeit,Pixel.cs inkl. Vollton,0,910,320,7,Text / Buttons / Panels / Karte / Partikel

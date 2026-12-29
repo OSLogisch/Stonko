@@ -6,7 +6,7 @@ using Stonko;
 sealed partial class City
 {
     Texture2D harbor = null!;
-    readonly Color ruby = new(202, 48, 64), blue = new(39, 99, 136);
+    readonly Color ruby = new(212, 44, 72), blue = new(42, 104, 179);
     int distance, gain, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
@@ -362,8 +362,9 @@ sealed partial class City
         else Label(1046, 226, id == 0 ? "Los gehts!" : "Anlage", ruby);
         Frame(1036, 322, 158, 378, ink, white);
         Label(1046, 340, $"Artikel {run.Bag.Count}/3", white);
-        Frame(236, 530, 788, 170, ink, white);
+        Box(236,530,788,170,ink*.34f);
         Frame(246, 542, 190, 146, ruby, gold);
+        Frame(254,550,174,98,new Color(155,29,56),ruby);
         Sprite(Math.Max(0, rules.Die - 1) * 32, 812, 32, 32, 292, 548, 3);
         int face = motion > 0 ? motion % 6 + 1 : run.PendingFace > 0 ? run.PendingFace : run.LastRoll;
         if (face is >= 1 and <= 6)
@@ -391,7 +392,16 @@ sealed partial class City
                 "S" => new Color(107, 64, 158),
                 _ => ruby
             };
-            Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
+            if (!bag && item == null)
+            {
+                Box(x,y,width,116,ink*.52f);
+                for (int k=0;k<width-6;k+=10)
+                {
+                    Box(x+k,y,6,2,gray*.55f);
+                    Box(x+k,y+114,6,2,gray*.55f);
+                }
+            }
+            else Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
             if (item == null)
             {
                 int cx = x + width / 2;

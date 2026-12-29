@@ -22,7 +22,7 @@ sealed partial class City : Game
     string catalogQuery = "";
     CatalogEntry[] searchResults = [];
     CityProgress progress = new();
-    readonly Color ink = new(20, 24, 38), panel = new(37, 61, 73), mint = new(75, 243, 182),
+    readonly Color ink = new(20, 24, 38), panel = new(39, 49, 84), mint = new(75, 243, 182),
         gold = new(255, 204, 91), gray = new(182, 205, 221), white = new(255, 246, 222);
     readonly Color[] accents = [new(76, 202, 255), new(169, 219, 112), new(225, 145, 255)];
     SpriteBatch batch = null!;
@@ -66,6 +66,8 @@ sealed partial class City : Game
     protected override void LoadContent()
     {
         batch = new(GraphicsDevice);
+        picture = new(GraphicsDevice,1200,720);
+        glow = new(GraphicsDevice,300,180);
         using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Harbor.png"));
         harbor = Texture2D.FromStream(GraphicsDevice, stream);
         font = Pixel.Create(harbor);
@@ -73,6 +75,8 @@ sealed partial class City : Game
     }
     protected override void UnloadContent()
     {
+        picture.Dispose();
+        glow.Dispose();
         batch.Dispose();
         harbor.Dispose();
     }
@@ -87,6 +91,7 @@ sealed partial class City : Game
         var oldRun = run;
         var page = (screen, showingCatalog, choosingCity, choosingBoard, setupPage, run.State);
         if (transition > 0) { transition--; dirty = true; }
+        if (animate && IsActive && (screen == Screen.Game || showingCatalog) && ++planTick % 5 == 0) { planTick %= 9600; dirty = true; }
         UpdateHud(ref keys);
         if (IsActive && keys != previous)
         {
@@ -508,10 +513,18 @@ sealed partial class City : Game
             bool open = progress.Unlocked(figures ? RewardCategory.Figure : RewardCategory.Die, i);
             string name = figures ? loadouts.Figures[i].Name : loadouts.Dice[i].Name;
             bool focus = Over(x,y,282,LoadoutHeight);
-            Frame(x,y,274,LoadoutHeight-8,focus || i == choice ? blue : panel,i == choice ? gold : ink);
+            var print = Prints[i];
+            Frame(x,y,274,LoadoutHeight-8,Color.Lerp(ink,print,focus || i == choice ? .52f : .26f),i == choice ? gold : print);
+            int h = LoadoutHeight-16;
+            Box(x+5,y+4,66,h,Color.Lerp(ink,print,.76f));
+            for (int row=0; row<h-6; row+=8)
+                Box(x+5,y+6+row,66,3,ink*.22f);
+            Box(x+71,y+4,2,h,print);
+
             Sprite(i*32,figures ? 780 : 812,32,32,x+8,y+(figures ? 8 : 24),2);
             Label(x+78,y+18,name,open ? white : gray,name.Length <= 15 ? 2 : 1);
-            if (!figures) Label(x+78,y+54,string.Join(" ",loadouts.Dice[i].Faces),gold);
+            if (figures) Label(x+78,y+39,loadouts.Figures[i].Appearance,gold,1);
+            else Label(x+78,y+54,string.Join(" ",loadouts.Dice[i].Faces),gold);
             Label(x+78,y+LoadoutHeight-37,open ? i == choice ? "Ausgewählt" : "Frei" : "Gesperrt",open ? mint : gray,1);
         }
         Frame(22, 480, 1156, 138, panel, blue);
@@ -544,24 +557,19 @@ sealed partial class City : Game
         batch.DrawString(font, caption, new Vector2(x,y), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
     }
 
-    void FinishFrame()
-    {
-        // CRT mask in the same atlas batch, no render target or idle redraws.
-        batch.Draw(harbor, new Rectangle(0,0,1200,720), new Rectangle(980,0,1,720), Color.White);
-        batch.End();
-    }
-
     protected override void Draw(GameTime time)
     {
         dirty = false;
+        if (crt != 0) GraphicsDevice.SetRenderTarget(picture);
         GraphicsDevice.Clear(ink);
         var view = GraphicsDevice.Viewport;
         float scale = Math.Min(view.Width / 1200f, view.Height / 720f);
         batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: Matrix.CreateTranslation(transition * transition / 3, 0, 0) * Matrix.CreateScale(scale, scale, 1));
+        if (screen == Screen.Game || showingCatalog) CityPlan();
         if (!showingCatalog && screen != Screen.Game) { DrawMenu(); FinishFrame(); return; }
         if (!Playing)
         {
-            Frame(6, 6, 1188, 708, ink, white);
+            Box(0,0,1200,720,ink*.55f);
             Box(12, 12, 1176, 72, panel);
             Logo(24, 22);
             if (showingCatalog || choosingCity || choosingBoard || setupPage != 0)
@@ -902,7 +910,10 @@ sealed partial class City : Game
             y -= focus ? 5 - pulse*pulse/13 : 0;
             bool available = run.Available(index);
             Color trim = !available ? gray : item.Single ? gold : mint;
-            Frame(x, y, 258, 128, focus ? blue : panel, focus ? white : trim);
+            var print = item.Single ? ruby : item.Rarity switch { "G" => blue, "U" => Prints[2], "S" => Prints[3], _ => Prints[4] };
+            Frame(x, y, 258, 128, Color.Lerp(ink,print,focus ? .6f : .32f), focus ? white : print);
+            Box(x+6,y+5,68,64,print);
+            Box(x+6,y+69,246,2,trim);
             Card(item, x+8, y+6, 2);
             Label(x+80, y+15, $"[{i+1}] " + (item.Single ? "Einmal" : $"Lizenz {item.Rarity}"), trim, 1);
             Label(x+80, y+34, available ? $"${run.OfferPrice(index)}" : "Belegt", trim, 3);

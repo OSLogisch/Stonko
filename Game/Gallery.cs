@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Input;
 
 sealed partial class City
 {
+    RenderTarget2D galleryOutput = null!;
     void ProfileBoard(RenderTarget2D target)
     {
         GraphicsDevice.SetRenderTarget(target);
@@ -32,9 +33,9 @@ sealed partial class City
         var end = GraphicsDevice.Metrics;
         GraphicsDevice.SetRenderTarget(null);
         TickAnimation();
-        if (dirty || motion != 0 || end.DrawCount - idle.DrawCount != 18)
-            throw new InvalidOperationException("Camera did not settle in 18 single-batch frames");
-        Console.WriteLine($"Board {rules.Board}: 300 idle ticks, 0 redraws; 18 frames, " +
+        if (dirty || motion != 0 || end.DrawCount - idle.DrawCount != 18 * (crt == 0 ? 1 : 5))
+            throw new InvalidOperationException("Camera did not settle in 18 frames");
+        Console.WriteLine($"Board {rules.Board}: 300 idle camera ticks with plan frozen, 0 redraws; 18 frames, " +
             $"{end.DrawCount - idle.DrawCount} draw calls, {end.PrimitiveCount - idle.PrimitiveCount} primitives, " +
             $"{allocated / 18} managed bytes/frame, {elapsed.TotalMilliseconds / 18:F2} ms/frame submission");
     }
@@ -43,6 +44,7 @@ sealed partial class City
     void Gallery()
     {
         using var target = new RenderTarget2D(GraphicsDevice, 1200, 720);
+        galleryOutput = target;
         void Capture(string name)
         {
             GraphicsDevice.SetRenderTarget(target);
@@ -66,6 +68,13 @@ sealed partial class City
                 Capture($"{expected}-{page}");
                 if (screen == Screen.Options)
                 {
+                    int original = crt;
+                    for (int i=0;i<3;i++)
+                    {
+                        Navigate(Keys.C);
+                        Capture($"{expected}-crt-{crt}");
+                    }
+                    if (original != crt) throw new InvalidOperationException("CRT toggle");
                     Navigate(Keys.Enter);
                     if (animate) throw new InvalidOperationException("Motion toggle");
                     Navigate(Keys.Enter);
@@ -109,6 +118,12 @@ sealed partial class City
             run = new(rules, seed);
             distance = 0;
             Capture($"district-{i+1}");
+            if (i == 0)
+            {
+                planTick = 150;
+                Capture("plan-pan");
+                planTick = 0;
+            }
             ProfileBoard(target);
             travel = 3;
             motion = 9;
