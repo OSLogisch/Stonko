@@ -61,6 +61,7 @@ Check(!poor.Build() && poor.Money == 5, "no debt");
     throw new Exception("stalled");
 }
 Check(Sim(rules, 42, false) == (2, 3, Phase.Lost, 480), "capital cannot win");
+Console.WriteLine();
 Console.WriteLine("| Stadt | Siege | Niederlagen nach Ante 1–7 |");
 Console.WriteLine("| --- | ---: | --- |");
 int? previousWins = null;

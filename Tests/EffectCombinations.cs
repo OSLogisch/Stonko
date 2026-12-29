@@ -7,7 +7,7 @@ static class EffectCombinations
         var scenario = rules with { Capital = 5000, Faces = [1], Targets = [1] };
         int[] licenses = Indices(false);
         int[] consumables = Indices(true);
-        var orders = UseOrders(consumables).ToArray();
+        var orders = UseOrders(consumables, 3).ToArray();
         int cases = 0;
         foreach (var selection in LicenseSets(licenses, 0, []))
         foreach (var order in orders)
@@ -77,13 +77,13 @@ static class EffectCombinations
             foreach (var set in LicenseSets(indices, i + 1, [.. selected, indices[i]])) yield return set;
     }
 
-    static IEnumerable<int[]> UseOrders(int[] available)
+    static IEnumerable<int[]> UseOrders(int[] available, int remaining)
     {
         yield return [];
-        if (available.Length == 0) yield break;
+        if (remaining == 0) yield break;
         foreach (int index in available)
-            foreach (var rest in UseOrders(available.Where(candidate => candidate != index).ToArray()))
-                if (rest.Length < 3) yield return [index, .. rest];
+            foreach (var rest in UseOrders(available.Where(candidate => candidate != index).ToArray(), remaining - 1))
+                yield return [index, .. rest];
     }
 
     static void Require(bool condition, string message)
