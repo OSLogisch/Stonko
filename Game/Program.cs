@@ -15,7 +15,8 @@ sealed class City : Game
     Rules rules;
     readonly CatalogSection[] catalog;
     const int CatalogPageSize = 9;
-    int catalogSection, catalogPage, siteChoice, streetChoice, articleChoice = -1;
+    int catalogSection, catalogPage, siteChoice, streetChoice, firstTarget, articleChoice = -1;
+    bool marking;
     bool showingCatalog;
     CityProgress progress = new();
     readonly Color ink = new(13, 23, 38), panel = new(28, 44, 64), mint = new(90, 241, 180),
@@ -235,11 +236,24 @@ sealed class City : Game
         if (setupPage != 0) return ChooseLoadout(key);
         if (key == Keys.F6) return SaveOrLoad(true);
         int n = (int)key - (int)Keys.D1;
+        if (marking)
+        {
+            marking = false;
+            if (key == Keys.Back) return true;
+            return n is >= 0 and < 5 && run.MarkLicense(n, ArticleTarget);
+        }
         if (articleChoice >= 0)
         {
             int slot = articleChoice;
+            if (key == Keys.Back) { articleChoice = -1; return true; }
+            if (run.ArticleTargetKind(slot) == "Neues Zielfeld")
+            {
+                if (MoveTarget(key)) return true;
+                if (key != Keys.Enter) return false;
+                articleChoice = -1;
+                return run.Use(slot, ArticleTarget, firstTarget);
+            }
             articleChoice = -1;
-            if (key == Keys.Back) return true;
             return n is >= 0 and < 6 && run.Use(slot, ArticleTarget, n + 1);
         }
         if (run.State is Phase.Won or Phase.Lost)
@@ -317,6 +331,8 @@ sealed class City : Game
             return run.PendingFace == 0 ? run.PreviewDie() : run.RerollCampus();
         if (key == Keys.D) return run.UseDiePerk();
         if (key == Keys.U) return run.ToggleOverdraft();
+        if (key == Keys.V) return run.UseTransfer();
+        if (key == Keys.M) { marking = true; return true; }
         if (key == Keys.Q) return run.BuyViaSideDoor(run.Position - 1);
         if (key == Keys.E) return run.BuyViaSideDoor(run.Position + 1);
         if (key == Keys.T && rules.Figure == 3) return run.ToggleCourier(streetChoice);
@@ -329,7 +345,7 @@ sealed class City : Game
         if (key is Keys.OemPlus or Keys.OemMinus)
         {
             int change = key == Keys.OemPlus ? 1 : -1;
-            return run.ShiftByFigure(change);
+            return IsShift ? run.AdjustShortcut(change) : run.ShiftByFigure(change);
         }
         if (key == Keys.Space)
         {
@@ -341,13 +357,7 @@ sealed class City : Game
             return true;
         }
         if (key == Keys.B && rules.Map[run.Position] > 0) return run.Build();
-        if (key == Keys.OemOpenBrackets || key == Keys.OemCloseBrackets)
-        {
-            int direction = key == Keys.OemOpenBrackets ? -1 : 1;
-            int tile = (ArticleTarget + direction + rules.Map.Length) % rules.Map.Length;
-            streetChoice = tile == 0 ? (direction > 0 ? 1 : rules.Map.Length - 1) : tile;
-            return true;
-        }
+        if (MoveTarget(key)) return true;
         if (key >= Keys.F1 && key <= Keys.F3)
             return UseArticle(key - Keys.F1);
         return rules.Map[run.Position] < 0 && run.Build(n);
@@ -355,11 +365,21 @@ sealed class City : Game
 
     int ArticleTarget => streetChoice == 0 ? run.Position : streetChoice;
 
+    bool MoveTarget(Keys key)
+    {
+        if (key is not (Keys.OemOpenBrackets or Keys.OemCloseBrackets)) return false;
+        int direction = key == Keys.OemOpenBrackets ? -1 : 1;
+        int tile = (ArticleTarget + direction + rules.Map.Length) % rules.Map.Length;
+        streetChoice = tile == 0 ? (direction > 0 ? 1 : rules.Map.Length - 1) : tile;
+        return true;
+    }
+
     bool UseArticle(int slot)
     {
         if (run.ArticleTargetKind(slot) is not null)
         {
             articleChoice = slot;
+            firstTarget = ArticleTarget;
             return true;
         }
         return run.Use(slot, ArticleTarget);
@@ -608,8 +628,10 @@ sealed class City : Game
             int selected = ArticleTarget;
             string name = run.StreetAt(selected)?.Name ?? (run.SiteType(selected) > 0 ? rules.Sites[run.SiteType(selected) - 1].Name : "");
             Label(160, 468, $"[  ] Ziel {selected:00} {name}", gray);
-            if (articleChoice >= 0) Label(160, 492, $"[1-6] {run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
-            else if (run.Licenses.Any(item => item.Code == "L78")) Label(160, 492, "[U] Ueberziehung schalten", gold);
+            if (marking) Label(160, 492, "[1-5] Lizenz fuer Zielmarke", gold);
+            else if (articleChoice >= 0) Label(160, 492, $"[{(run.ArticleTargetKind(articleChoice) == "Neues Zielfeld" ? "ENTER" : "1-6")}] " +
+                $"{run.ArticleTargetKind(articleChoice)}   [BACKSPACE] Zurueck", gold);
+            else Label(160, 492, "[M] Marke   [U] Ueberziehung   [V] Umstieg   [SHIFT +/-] Abkuerzung", gray, 1);
         }
         int pos = run.Position, field = rules.Map[pos], lv = run.Level(pos);
         if (field < 0 && lv == 0)

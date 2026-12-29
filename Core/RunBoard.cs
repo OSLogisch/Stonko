@@ -8,6 +8,53 @@ public sealed partial class Run
     {
         public BoardState() { }
 
+        public int[] PaidLicenses { get; set; } = new int[5];
+        public int[] PaidItems { get; set; } = new int[3];
+        public int[] ProgressiveRent { get; set; } = new int[20];
+        public int SpecialistDistrict { get; set; }
+        public int PrecisionTile { get; set; }
+        public int RiskTile { get; set; }
+        public int TwinDistrict { get; set; }
+        public int ExitTile { get; set; }
+        public int ReinvestThis { get; set; }
+        public int ReinvestLast { get; set; }
+        public int InvestRemainder { get; set; }
+        public int DirectSites { get; set; }
+        public int HighestRent { get; set; }
+        public int ArchiveRent { get; set; }
+        public int NightShopPercent { get; set; }
+        public int NightShopNext { get; set; }
+        public int LiquidatorFlat { get; set; }
+        public int LeasePercent { get; set; }
+        public int OldRoll { get; set; }
+        public int Alternations { get; set; }
+        public int LowStreak { get; set; }
+        public int OwnDistricts { get; set; }
+        public int TransitBonus { get; set; }
+        public int TripPercent { get; set; }
+        public int BeforeLandProfit { get; set; }
+        public int PaidArticles { get; set; }
+        public int FullContractAntes { get; set; }
+        public int ContractFrom { get; set; }
+        public int RegisteredStreets { get; set; }
+        public int Shortcut { get; set; }
+        public int ShopSaleCash { get; set; }
+        public bool TransitPaid { get; set; }
+        public bool SameCharge { get; set; }
+        public bool PrecisionUsed { get; set; }
+        public bool AirFreightUsed { get; set; }
+        public bool RewardUsed { get; set; }
+        public bool Domino { get; set; }
+        public bool RedWave { get; set; }
+        public bool FirstTransit { get; set; }
+        public bool ArchiveUsed { get; set; }
+        public bool TwinUsed { get; set; }
+        public bool BookingError { get; set; }
+        public bool ShortcutUsed { get; set; }
+        public bool TransferReady { get; set; }
+        public bool PfandUsed { get; set; }
+        public bool LiquidatorUsed { get; set; }
+        public bool LiquidatorNext { get; set; }
         public int[] PaidStages { get; set; } = new int[60];
         public int[] FestivalDistricts { get; set; } = new int[12];
         public int BuildVoucher { get; set; }
@@ -66,8 +113,7 @@ public sealed partial class Run
         public int[] ArticlePercent { get; set; } = new int[20];
         public int[] ArticleTransit { get; set; } = new int[20];
         public int Amplifiers { get; set; }
-        public int MirrorTile { get; set; }
-        public int MirrorFlat { get; set; }
+        public int[] MirrorFlats { get; set; } = new int[20];
         public int LastLandingTile { get; set; }
         public int LastLandingRent { get; set; }
         public int WonWithGrowth { get; set; }
@@ -309,7 +355,7 @@ public sealed partial class Run
         {
             int tile = (start + boardState!.LastDirection * n + levels.Length) % levels.Length;
             if (!OwnsStreet(tile) || (house ? levels[tile] != 2 : rules.Map[tile] != 7)) continue;
-            Earn(RentPayment(tile, share));
+            EarnRent(RentPayment(tile, share));
             break;
         }
     }
@@ -318,7 +364,8 @@ public sealed partial class Run
     {
         long payout = (long)rent * share / 100;
         if (payout <= 0) return;
-        boardState!.Echoes++;
+        var board = boardState!;
+        if (board.Echoes++ == 0 && Has("L86")) payout *= 2;
         Earn(payout);
     }
 
@@ -379,12 +426,16 @@ public sealed partial class Run
         board.PendingFace = board.UsedHarbors = board.FlightCharges = 0;
         board.Built = board.Rerolled = board.CampusUsed = board.BuiltHouse = board.BoughtStreet = false;
         board.Throws = board.Ones = board.Steps = board.PassedCount = board.VisitedDistricts =
-            board.LastLandingTile = board.LastLandingRent = board.Amplifiers = board.MirrorFlat = 0;
+            board.LastLandingTile = board.LastLandingRent = board.Amplifiers = 0;
+        Array.Clear(board.MirrorFlats);
         Array.Clear(board.ArticlePercent);
         Array.Clear(board.ArticleTransit);
         ResetDieRound();
         ResetFigureRound();
+        StartAdvancedLicenses();
         StartLicenses();
+        Earn(board.ShopSaleCash);
+        board.ShopSaleCash = 0;
         BeginArticleRound();
     }
 }

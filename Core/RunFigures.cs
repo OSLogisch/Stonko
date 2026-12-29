@@ -72,7 +72,7 @@ public sealed partial class Run
             return -1;
         var item = licenses[slot];
         if (item.Rarity is not ("G" or "U") || !FlatLicense(item.Code) || Refined(item)
-            || !Enumerable.Range(0, Math.Min(4, OfferCount)).Any(Available)) return -1;
+            || !Enumerable.Range(0, OfferCount).Any(i => Available(i) && Offer(i) is { Single: false })) return -1;
         if (rules.Figure == 9 && !board.FreeRefinementUsed) return 0;
         return Has("L43") && !board.QualityUsed ? 30 : 70;
     }
@@ -86,7 +86,7 @@ public sealed partial class Run
         if (price == 30 && Has("L43")) board.QualityUsed = true;
         if (rules.Figure == 9 && price == 0) board.FreeRefinementUsed = true;
         board.RefinedCodes = [..board.RefinedCodes, licenses[slot].Code!];
-        sold[Enumerable.Range(0, Math.Min(4, OfferCount)).First(Available)] = true;
+        sold[Enumerable.Range(0, OfferCount).First(i => Available(i) && Offer(i) is { Single: false })] = true;
         return true;
     }
 

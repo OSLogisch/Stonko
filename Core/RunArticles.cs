@@ -4,12 +4,13 @@ public sealed partial class Run
 {
     public bool ArticleNeedsTarget(int slot) => (uint)slot < bag.Count && bag[slot].Code is
         "C06" or "C10" or "C11" or "C12" or "C13" or "C14" or "C15" or "C16" or "C17" or "C21"
-        or "C27" or "C31" or "C34" or "C38";
+        or "C27" or "C31" or "C34" or "C37" or "C38";
     public string? ArticleTargetKind(int slot) => (uint)slot < bag.Count ? bag[slot].Code switch
     {
         "C06" or "C34" => "Wuerfelzahl",
         "C17" => "Anlagentyp",
         "C21" => "Lizenz",
+        "C37" => "Neues Zielfeld",
         _ => null
     } : null;
 

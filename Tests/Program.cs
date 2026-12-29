@@ -5,6 +5,7 @@ BoardCases.Verify(rules);
 ShopCases.Verify(rules);
 LoadoutCases.Verify(rules);
 ArticleCases.Verify(rules);
+CatalogRentCases.Verify(rules);
 Console.WriteLine($"Prueffaelle fuer Kombinationen im Startshop: {EffectCombinations.Verify(rules)}");
 void Check(bool ok, string label)
 {
