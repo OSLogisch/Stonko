@@ -29,14 +29,17 @@ jobs:
           cp Game/Harbor.png /tmp/original.png
           python3 Art/paint.py
           python3 -c "from PIL import Image; assert Image.open('/tmp/original.png').tobytes() == Image.open('Game/Harbor.png').tobytes()"
-      - name: Desktop smoke test
+      - name: Install desktop test dependencies
         shell: bash
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1 imagemagick
+      - name: Desktop smoke test
+        shell: bash
+        run: |
           export XDG_DATA_HOME
           XDG_DATA_HOME="$(mktemp -d)"
-          xvfb-run -a bash -euo pipefail -c '
+          timeout -k 5 90 xvfb-run -a bash -euo pipefail -c '
             openbox --sm-disable >"$XDG_DATA_HOME/openbox.log" 2>&1 &
             dotnet Game/bin/Release/net8.0/Game.dll 77 >"$XDG_DATA_HOME/game.log" 2>&1 &
             pid=$!
@@ -45,26 +48,29 @@ jobs:
             window="$(head -n 1 "$XDG_DATA_HOME/window")"
             timeout 10 xdotool windowactivate --sync "$window"
             press() { xdotool keydown "$1"; sleep .14; xdotool keyup "$1"; sleep .14; }
-            sleep .4; import -window "$window" "cities.png"
+            sleep .4; timeout 8 import -window "$window" "cities.png"
             press 1
-            sleep .4; import -window "$window" "boards.png"
+            sleep .4; timeout 8 import -window "$window" "boards.png"
             press 1
             press Return
             press Return
-            sleep .6; import -window "$window" board.png
-            xdotool mousemove --window "$window" 80 431 click 1
-            sleep .4; import -window "$window" map.png
-            press Escape
+            sleep .6; timeout 8 import -window "$window" board.png
+            xdotool mousemove --window "$window" 80 431
+            xdotool mousedown 1; sleep .2; xdotool mouseup 1
+            sleep .4; timeout 8 import -window "$window" map.png
+            cmp -s board.png map.png && { echo "::error::Map did not open"; exit 1; }
+            xdotool mousedown 1; sleep .2; xdotool mouseup 1
+            sleep .4
             press space
-            sleep .9; import -window "$window" landed.png
+            sleep .9; timeout 8 import -window "$window" landed.png
             press F6
             press F9
             press k
-            sleep .4; import -window "$window" catalog.png
+            sleep .4; timeout 8 import -window "$window" catalog.png
             press slash
             press l
             press 5
-            sleep .4; import -window "$window" "search.png"
+            sleep .4; timeout 8 import -window "$window" "search.png"
             press 1
             press Return
             press Escape
