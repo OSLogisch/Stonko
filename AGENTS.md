@@ -11,6 +11,8 @@
 
 - Read `GDD.md` before implementing game mechanics; follow its confirmed decisions.
 - Treat open design questions and proposals in the GDD as non-binding. Choose reversible, sensible defaults where necessary and document meaningful assumptions.
+- Use `MECHANICS.md` as the living idea catalog for licenses, consumables, characters, dice, boards, properties, infrastructure, bosses, synergies and additional mechanics. Read only relevant sections when designing or implementing related systems.
+- Ideas in `MECHANICS.md` are non-binding until selected and approved or explicitly requested for implementation. Do not implement the entire catalog automatically. Confirmed GDD rules take precedence; maintain the catalog as new ideas emerge, and transfer approved decisions into the GDD or an approved specification.
 - Keep the GDD aligned with subsequent user-approved design changes.
 - Follow the user's latest explicit instructions when they supersede older decisions.
 
