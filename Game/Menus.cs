@@ -133,8 +133,21 @@ sealed partial class City
             }
             if (screen == Screen.Boss)
             {
-                Label(104, 270, $"Gewinnziel  ${run.Target}", gold, 4);
-                Hint(104, 368, run.BossRestriction, white, 150);
+                Scene(704, 226, 400, 260, n);
+                Building(48, 808, 286, 3);
+                Label(864, 357, "STONKO", white, 3);
+                Label(102, 236, $"{CityProgress.Cities[cityIndex].Name} / {boards.Boards[n].Name}", mint);
+                Label(102, 292, $"Ziel  ${run.Target}", gold, 4);
+                Paragraph(102, 364, run.BossRestriction.Length == 0
+                    ? "Keine Sonderregel. Erreiche das Gewinnziel bis zum nächsten Startfeld."
+                    : run.BossRestriction, white, 46);
+                Label(102, 466, $"Kapital  ${run.Money}", white);
+                Label(102, 518, $"Lizenzen {run.Licenses.Count}/5", gold);
+                for (int i = 0; i < run.Licenses.Count; i++) Card(run.Licenses[i], 284+i*68, 506, 2);
+                Sprite(Math.Max(0, rules.Figure-1)*32, 780, 32, 32, 726, 390, 3);
+                Sprite(Math.Max(0, rules.Die-1)*32, 812, 32, 32, 980, 390, 3);
+                Label(716, 522, $"Artikel {run.Bag.Count}/3", gold);
+                for (int i = 0; i < run.Bag.Count; i++) Card(run.Bag[i], 874+i*68, 506, 2);
             }
             Label(72, 638, screen == Screen.Boss ? "[Enter] Start" : "[Esc] Zurück", gray);
         }

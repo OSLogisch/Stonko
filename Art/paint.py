@@ -214,6 +214,43 @@ for i in range(12):
  if i in (4,8,9):r(14,11,11,3,navy);r(15,11,3,1,snow)
  if i%2==0:r(19,8,10,3,ink);r(21,8,7,1,red)
  else:ball(16,3,3,sun,ink)
+ # Hats, hair, coat folds and occupational details.
+ r(11,19,3,2,rose);r(18,17,3,1,snow);r(15,20,2,1,sun)
+ r(9,13,2,2,'#bb6253');r(19,15,3,1,'#b76a55')
+ if i==0:
+  r(7,3,17,6,navy,ink);r(8,7,15,1,sun);r(6,9,21,2,ink)
+  p(red,15,17,18,17,17,22,15,21)
+ if i==1:
+  ball(6,9,5,rose,ink);ball(6,8,3,'#e68456')
+  ball(16,9,9,sun,ink);r(7,9,20,3,ink);r(8,9,18,2,sun)
+  r(15,1,3,8,cream);r(12,4,2,4,snow)
+  r(11,12,13,4,skin)
+  for x in [16,22]:r(x,12,2,2,ink)
+ if i==2:
+  for x in [10,15,20]:line(navy,x,7,x+2,4,w=2)
+  line(ink,10,10,14,16,20,16)
+ if i==3:
+  ball(7,5,4,ink);ball(7,4,3,rose)
+  line(sun,8,8,22,8);r(11,14,2,3,sun)
+ if i==4:
+  r(8,4,15,6,navy,ink);r(9,8,13,1,sun);r(5,9,22,2,ink)
+  r(16,15,6,1,ink)
+ if i==6:
+  p(navy,5,6,10,2,24,2,26,6,22,10,8,10,b=ink)
+  r(8,5,16,3,snow);r(11,9,15,2,ink)
+  r(12,15,12,2,ink);r(17,15,4,1,cream)
+ if i==8:
+  for x in [9,14,19]:p(sun,x,8,x-2,1,x+5,7,b=ink)
+  r(8,8,17,3,red,ink)
+ if i==9:
+  ball(8,6,5,ink);r(8,7,12,3,'#783f4a')
+  for x in [16,22]:r(x-2,10,6,5,cream,ink);r(x,11,2,3,navy)
+ if i==10:
+  for x,y in [(7,6),(11,4),(16,3),(21,5),(25,7)]:ball(x,y,3,plum,ink);r(x-1,y-1,2,1,snow)
+  r(9,8,15,2,mint)
+ if i==11:
+  p(snow,6,9,9,2,20,2,25,9,b=ink)
+  r(8,8,18,2,mint);ball(14,5,2,red)
  # Equipment silhouettes
  if i in (0,2,8):
   r(4,16,6,4,ink);r(2,18,10,7,[rose,navy,sun][[0,2,8].index(i)],ink)
