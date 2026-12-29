@@ -1,6 +1,7 @@
 using Stonko;
 
 var rules = Rules.Load();
+Console.WriteLine($"Prueffaelle fuer Kombinationen im Startshop: {EffectCombinations.Verify(rules)}");
 void Check(bool ok, string label)
 {
     if (!ok) throw new Exception(label);

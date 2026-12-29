@@ -15,4 +15,4 @@
 | Shop und Spieloberfläche | Tastaturbedienbarer Shop und Katalog für spielbare Inhalte | Vollständige Angebote, Auswahl und Katalogdaten |
 | Langzeitprogression | Stadtauswahl mit sequenzieller Freischaltung durch reguläre Siege | Reguläre Siegesprämien, Inhaltsbelohnungen der Städte, Achievements und Katalog |
 | Speicherstände | Aktiver Run speicher- und ladbar | Dauerhafte Progression und Katalogdaten integrieren |
-| Verifikation | Runner-Workflow für Build und vorhandene Regressionen | Einzelfälle aller Katalogeffekte, Kombinationen, Determinismus und Balancing |
+| Verifikation | Runner-Workflow für Build, Stadtsimulationen und Kombinationen des Startshops bis Endless-Ante 5 | Einzelfälle aller Katalogeffekte, Kombinationen, Determinismus und Balancing |
