@@ -286,6 +286,9 @@ sealed partial class City
         }
     }
 
+    static readonly string[] HudButtons = ["Info", "Katalog", "Option", "Menue"];
+    static readonly string[] SlotLabels = ["01", "02", "03", "04", "05", "F1", "F2", "F3"];
+
     void HarborBoard()
     {
         Waterfront();
@@ -312,13 +315,12 @@ sealed partial class City
         Frame(8, 390, 214, 127, ink, white);
         Map(18, 400, 22);
         Label(178, 445, "Map", white);
-        string[] buttons = ["Info", "Katalog", "Option", "Menue"];
         for (int i = 0; i < 4; i++)
         {
             int x = 8 + i % 2 * 110, y = 530 + i / 2 * 90;
             Frame(x, y, 104, 80, panel, white);
             Sprite(i * 32, 844, 32, 32, x + 35, y + 7, 1);
-            Label(x + 10, y + 47, buttons[i], white);
+            Label(x + 10, y + 47, HudButtons[i], white);
         }
         int pos = run.Position, id = run.DistrictAt(pos), level = run.Level(pos);
         string name = id == 0 ? "Start" : id < 0 ? level == 0 ? "Bauplatz" : rules.Sites[level - 1].Name :
@@ -379,7 +381,7 @@ sealed partial class City
                 int cx = x + width / 2;
                 batch.Draw(harbor, new Rectangle(cx-16,y+14,32,32),
                     new Rectangle(bag ? 32 : 192,844,32,32), Color.White * .38f);
-                Label(cx - 12, y + 56, bag ? $"F{j+1}" : $"{j+1:00}", gray);
+                Label(cx - 12, y + 56, SlotLabels[i], gray);
             }
             else
             {
