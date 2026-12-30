@@ -8,7 +8,7 @@ sealed partial class City
     Texture2D harbor = null!;
     readonly Color ruby = new(195, 74, 82), blue = new(48, 91, 127);
     int tapped=-1;
-    int distance, gain, payout, motion, travel, overlay, hover = -1;
+    int distance, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
     bool Decision => run.State is Phase.Won or Phase.Lost || run.AwaitingVerdict ||
@@ -304,6 +304,13 @@ sealed partial class City
                 Sprite(400 + building % 9 * 64 + (left - x) / 2, 520 + building / 9 * 64, width, 64, left, y - 166, 2);
                 if (x < 230 || x + 136 > 1030) continue;
                 if (i == 0) Label(x + 35, y - 116, "STONKO", white);
+                if(ShowReceipt && payout>20 && animate && entries[ActiveIndex].Tile==i && ActiveSlot()<0)
+                {
+                    Box(x+3,y-168,126,4,gold);
+                    Box(x+3,y-168,4,126,gold);
+                    Box(x+125,y-168,4,126,gold);
+                    Box(x+3,y-46,126,4,gold);
+                }
                 if (level > 0) Frame(x + 8, y - 66, 26 + level * 10, 20, ink, gold);
                 for (int k = 0; k < level; k++) Box(x + 16 + k * 10, y - 60, 7, 8, gold);
             }
@@ -340,22 +347,9 @@ sealed partial class City
 
     void HarborBoard()
     {
-        Frame(226,5,808,477,ink,petrol);
+        Frame(225,7,810,476,petrol,blue);
+        Frame(228,10,804,468,ink,petrol);
         Waterfront();
-        if (payout > 0)
-        {
-            string amount = $"+${gain}";
-            for (int k = 0; k < 20; k++)
-            {
-                int age = 32 - payout;
-                int px = 618 + age * (k%11 - 5);
-                int py = 190 - (k%5+4)*age + age*age/5;
-                Box(px,py,3+k%4,6,(k%2 == 0 ? gold : mint) * Math.Min(1f,payout/8f));
-            }
-            int y = 146 + payout * 2;
-            Frame(572, y, 22 + amount.Length * 18, 40, ink, mint);
-            Label(584, y + 10, amount, mint, 3);
-        }
         Logo(24, 20);
 
         Label(248,19,DistrictName,mint);
@@ -363,14 +357,15 @@ sealed partial class City
         Frame(10,84,208,60,ruby,Color.Lerp(ruby,parchment,.3f));
         Center(114,102,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7",white,run.Endless ? 2 : 3);
         Label(18,163,run.Round==3 ? "Boss" : $"Runde {run.Round}",gray);
-        Label(18,196,$"${run.Money}",gold,run.Money>999999 ? 3 : 4);
+        Label(18,196,$"${DisplayBalance(false)}",gold,run.Money>999999 ? 3 : 4);
         Frame(8,248,214,115,panel,petrol);
         Label(20,264,"Ziel",gray);
         Label(130,264,"Plus",mint);
+        Label(32,349,"[I] Abrechnung",gray,1);
         Label(20,299,$"${run.Target}",parchment,run.Target>999999 ? 1 : 2);
-        Label(130,299,$"${run.Profit}",mint,run.Profit>99999 ? 1 : 2);
+        Label(130,299,$"${DisplayBalance(true)}",mint,run.Profit>99999 ? 1 : 2);
         Box(22,335,184,8,ink);
-        Box(22,335,(int)Math.Clamp(184L*run.Profit/run.Target,0,184),8,jade);
+        Box(22,335,(int)Math.Clamp(184L*DisplayBalance(true)/run.Target,0,184),8,jade);
         Frame(8,375,214,141,ink,petrol);
         Map(59,383,16);
         Frame(28,467,174,38,petrol,blue);
@@ -429,7 +424,12 @@ sealed partial class City
         {
             bool bag = i >= 5;
             int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 543;
-            if (hover == i) y -= 7 - pulse*pulse/10;
+            if (ActiveSlot()==i)
+            {
+                y-=8;
+                Frame(x-3,y-9,112,163,gold,parchment);
+            }
+            if (hover == i && ActiveSlot()!=i) y -= 7 - pulse*pulse/10;
             int width = bag ? 142 : 106;
             var item = bag ? run.Bag.ElementAtOrDefault(j) : run.Licenses.ElementAtOrDefault(j);
             if (item==null)
@@ -450,6 +450,7 @@ sealed partial class City
             $"{name}   Zug +${run.LastIncome}   {run.Next}";
         Center(630,436,status,mint,status.Length>62 ? 1 : 2);
         Center(630,462,run.StreetAt(pos)?.Description ?? "[Tab] Vorschau   [D] Perk   [K] Katalog   [F6/F9] Speichern/Laden",gray,1);
+        if(ShowReceipt && !eventOpen && overlay==0 && hover<0) DrawReceipt();
         if (Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1 || overlay == 2)
             Instructions();
         else if (overlay == 1)

@@ -23,11 +23,11 @@ public sealed partial class Run
         board.Events.Add(id);
         switch (id)
         {
-            case 0: Earn(12 + 8 * Enumerable.Range(1,3).Count(i => SiteType(5*i)>0)); break;
+            case 0: Earn(12 + 8 * Enumerable.Range(1,3).Count(i => SiteType(5*i)>0),Events[id].Title); break;
             case 1: PayFee(Math.Min(15, Money)); break;
             case 2: board.Traffic = 25; break;
             case 3: board.Traffic = -15; break;
-            case 4: Earn(6 * holdings.Sum()); break;
+            case 4: Earn(6 * holdings.Sum(),Events[id].Title); break;
             case 5: if (State==Phase.Shop) board.LicenseCoupon += 15; else board.NextCoupon += 15; break;
         }
     }
@@ -73,9 +73,10 @@ public sealed partial class Run
             lot.Code=item.Code;
             lot.Category=item.Single ? "Artikel" : "Lizenz";
             if (rng.Next(2)==0) lot.Rarity=item.Rarity ?? "G";
-            basis=item.Single ? 20 : lot.Rarity switch { "G"=>45,"U"=>70,"S"=>95,"L"=>125,_=>60 };
+            basis=item.Single ? 18 : lot.Rarity switch { "G"=>68,"U"=>92,"S"=>128,"L"=>188,_=>82 };
         }
-        int value=basis+Math.Min(15,Ante*2);
+        // Public catalog medians less a mystery discount. Unknown licenses use one common budget.
+        int value=lot.Event>=0 ? 8 : basis+Math.Min(12,Ante*2);
         lot.Limits=[rng.Next(value/4,value*3/4),rng.Next(value/2,value+1),
             rng.Next(4)==0 ? 0 : rng.Next(value*2/3,value*5/4)];
         board.Lot=lot;
@@ -97,7 +98,7 @@ public sealed partial class Run
         }
         lot.Closed=true;
         lot.Leader=-1;
-        Money-=amount;
+        Post(-amount,"Auktion");
         boardState!.ShopPurchased=true;
         if (lot.Event>=0) ResolveEvent(lot.Event);
         else Receive(Prize!,amount);

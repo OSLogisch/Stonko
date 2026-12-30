@@ -27,10 +27,11 @@ public sealed partial class Run
     int Neighbors(int tile) => (OwnsStreet(tile - 1) ? 1 : 0) + (OwnsStreet(tile + 1) ? 1 : 0)
         + (DistrictAt(tile) == 2 && Complete(2) ? 1 : 0);
 
-    int LicenseRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
+    int LicenseRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors,bool trace)
     {
         var board = boardState!;
         int level = levels[tile], district = DistrictAt(tile), count = 0;
+        long baseRent=rent,basePercent=percent;
         percent += board.ArticlePercent[tile];
         if (landing)
         {
@@ -38,8 +39,11 @@ public sealed partial class Run
             rent += board.MirrorFlats[tile];
             for (int i = 0; i < board.Amplifiers; i++) factors[count++] = 200;
         }
+        if(trace) Changes("Artikel",rent-baseRent,percent-basePercent,factors[..count]);
         for (int slot = 0; slot < licenses.Count; slot++)
         {
+            long initial=rent, rate=percent;
+            int prior=count;
             var license = licenses[slot];
             if (license.Code == "L91" && slot + 1 < licenses.Count)
                 rent += DirectFlat(licenses[slot + 1], tile, landing, includeBase: true);
@@ -67,6 +71,7 @@ public sealed partial class Run
                 case "L71": percent += 25 * board.Articles; break;
                 case "L94" when level is 1 or 3: percent += 12 * CountStreets(level == 1 ? 3 : 1); break;
             }
+            if(trace) Changes(license.Code ?? license.Name,rent-initial,percent-rate,factors[prior..count]);
         }
         return count;
     }
@@ -144,13 +149,13 @@ public sealed partial class Run
             board.BoughtStreet = true;
             return;
         }
-        if (!board.Built && Has("L07")) Earn(45);
+        if (!board.Built && Has("L07")) Earn(45,"L07");
         if (levels[tile] != 2) return;
         int mask = 1 << tile;
         if (rules.Figure == 12 && (board.RenovatedTiles & mask) == 0)
         {
             board.RenovatedTiles |= mask;
-            Earn(25);
+            Earn(25,"Figur");
         }
         if (board.BuiltHouse) return;
         board.BuiltHouse = true;
@@ -162,8 +167,8 @@ public sealed partial class Run
         var board = boardState!;
         board.Throws++;
         if (LastRoll == 1) board.Ones++;
-        if (LastRoll == 6 && Has("L61")) Earn(35);
-        if (board.Throws % 2 == 0 && Has("L63")) Earn(18);
+        if (LastRoll == 6 && Has("L61")) Earn(35,"L61");
+        if (board.Throws % 2 == 0 && Has("L63")) Earn(18,"L63");
     }
 
     void LicenseStepped(int distance)
@@ -171,14 +176,14 @@ public sealed partial class Run
         if (boardState is not { } board) return;
         int before = board.Steps;
         board.Steps += distance;
-        if (Has("L68")) Earn(12 * (board.Steps / 5 - before / 5));
+        if (Has("L68")) Earn(12 * (board.Steps / 5 - before / 5),"L68");
     }
 
     void LicenseArrived(int tile)
     {
         if (boardState is not { } board || DistrictAt(tile) <= 0) return;
         int district = 1 << DistrictAt(tile);
-        if ((board.VisitedDistricts & district) == 0 && Has("L20")) Earn(15);
+        if ((board.VisitedDistricts & district) == 0 && Has("L20")) Earn(15,"L20");
         board.VisitedDistricts |= district;
     }
 
@@ -196,7 +201,7 @@ public sealed partial class Run
         if (rules.Figure == 5 && (board.FigureDistricts & district) == 0)
         {
             board.FigureDistricts |= district;
-            Earn(10 * DistrictCount());
+            Earn(10 * DistrictCount(),"Figur");
         }
         if (rent <= 0) return;
         if (board.CacheActive && board.CacheRent == 0 && Round < 3)
@@ -210,13 +215,13 @@ public sealed partial class Run
         var board = boardState!;
         if (OwnsSite(tile))
         {
-            if (Has("L27")) Earn(25);
-            if (rolled && LastRoll >= 4 && Has("L16")) Earn(30);
+            if (Has("L27")) Earn(25,"L27");
+            if (rolled && LastRoll >= 4 && Has("L16")) Earn(30,"L16");
         }
         if (!OwnsStreet(tile)) return share;
-        if (board.PassedCount++ % 3 == 2 && Has("L13")) Earn(30);
+        if (board.PassedCount++ % 3 == 2 && Has("L13")) Earn(30,"L13");
         if (Has("L23") && (Complete(6) || rules.Districts[DistrictAt(tile) - 1].Commercial))
-            Earn(12 * CountSites(2));
+            Earn(12 * CountSites(2),"Anlage");
         if (Has("L28") && SiteTypes() == 3) share += 50;
         if (rolled && Has("L66") && tile % 2 == 1 && LastRoll % 2 == 0) share += 55;
         if (Has("L88") && levels[tile] == 2) share += 25;
@@ -232,9 +237,9 @@ public sealed partial class Run
             switch (license.Code)
             {
                 case "L26": Echo(board.DirectSiteHundredths, 50, 100); break;
-                case "L29": Earn(Math.Min(60, Money / 10)); break;
+                case "L29": Earn(Math.Min(60, Money / 10),"L29"); break;
                 case "L47": Echo(board.LastRent, 80); break;
-                case "L84" when board.Landed == 0: Earn(65); break;
+                case "L84" when board.Landed == 0: Earn(65,"L84"); break;
             }
         }
     }
@@ -243,8 +248,8 @@ public sealed partial class Run
     {
         if (boardState is not { } board) return;
         board.StartCoin = Has("L76") ? Money % 10 * 2 : 0;
-        if (Has("L25")) Earn(18 * CountSites());
-        if (Has("L30")) Earn(28);
+        if (Has("L25")) Earn(18 * CountSites(),"L25");
+        if (Has("L30")) Earn(28,"L30");
     }
 
     bool UseCatalogItem(string code, int target, int parameter)
@@ -276,7 +281,7 @@ public sealed partial class Run
                 EarnRent(RentPayment(target, 65));
                 return true;
             case "C22" when Money < 50:
-                Earn(40);
+                Earn(40,"C22");
                 return true;
             case "C25":
                 board.Amplifiers++;
@@ -285,7 +290,7 @@ public sealed partial class Run
                 fixedRoll = 1;
                 return true;
             case "C30":
-                Earn(50);
+                Earn(50,"C30");
                 return true;
             case "C33" when board.Throws > 0 && fixedRoll == 0 && extra == 0 && !board.WheelArticle:
                 fixedRoll = LastRoll;

@@ -262,9 +262,9 @@ Sechs gleich wahrscheinliche Seiten. Nach Boss 2 wählst du kostenlos A oder B f
 | W02 | Kurzstrecke | 1 1 2 2 3 3 | Ø 2 · Viele Kaufchancen. Landemieten ×0,75 als Ausgleich. | A Hausbesuch – bei Häusern entfällt der Abschlag. / B Bremsprobe – nach einer 3 einmal eine zusätzliche Landung 1 Feld voraus. |
 | W03 | Express | 4 4 5 5 6 6 | Ø 5 · Lange Wege. +10 Prozentpunkte auf schon bezahlte Überfahrtsanteile. | A Schnellzug – einmal eine 6 wählen. / B Panoramafenster – erste eigene Überfahrt der Runde zahlt 50 Prozentpunkte extra. |
 | W04 | Kontrast | 1 1 2 5 6 6 | Ø 3,5 · Bei Wechsel zwischen niedrig und hoch +10 Kasse. | A Pendel – einmal den Wurf auf 7 minus Augenwert drehen. / B Spitze – nach 1 direkt gefolgt von 6 oder umgekehrt +40 Kasse. |
-| W05 | Doppeltakt | 2 2 4 4 6 6 | Ø 4 · Gerade Ziele. Erste gerade eigene Landung je Runde +20 Miete. | A Spurwechsel – einmal einen Schritt kürzer ziehen. / B Durchmarsch – ungerade eigene Straßen zahlen 15 % bei Überfahrt. |
+| W05 | Doppeltakt | 2 2 4 4 6 6 | Ø 4 · Gerade Ziele. Gerade eigene Straßen je Stufe +20 bei erster gerader Landung pro Runde und 12 % bei Überfahrt. | A Spurwechsel – einmal einen Schritt kürzer ziehen. / B Durchmarsch – ungerade eigene Straßen zahlen 35 % bei Überfahrt. |
 | W06 | Seitenschritt | 1 1 3 3 5 5 | Ø 3 · Wechselt bei jedem normalen Zug die Feldparität. | A Zickzack – jede zweite eigene Landung der Runde ×1,5. / B Seitentür – einmal beim Kauf die direkte Nachbarstraße stattdessen kaufen. |
-| W07 | Formwandler | 1 2 3 4 5 6 | Ø 3,5 vor Umbau · Vor jeder Runde eine Seite vorübergehend durch eine andere vorhandene Zahl ersetzen. | A Gussform – eine zweite Seite ändern. / B Ausschuss – einmal eine doppelt vorhandene Zahl neu würfeln. |
+| W07 | Formwandler | 1 2 3 4 5 6 | Ø 3,5 vor Umbau · Vor jeder Runde eine Seite vorübergehend durch eine andere vorhandene Zahl ersetzen. | A Gussform – eine zweite Seite ändern, dann 75 % Landemiete. / B Ausschuss – einmal eine doppelt vorhandene Zahl neu würfeln. |
 | W08 | Auftragswürfel | 1 2 3 4 5 6 | Ø 3,5 · Vor Rundenstart eine Zahl ansagen. Erster Treffer bringt 35 Kasse. | A Großauftrag – stattdessen ×2,5 auf die nächste Miete inklusive Trefferzug. / B Abonnement – jeder Treffer bringt 25 Kasse. |
 
 

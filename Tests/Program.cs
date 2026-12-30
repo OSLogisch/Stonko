@@ -1,10 +1,11 @@
 using Stonko;
 
 var rules = Rules.Load();
-if (args.Contains("--balance")) { CatalogBalance.Run(rules); return; }
+if (args.Contains("--balance")) { BalanceExamples.Print(rules); CatalogBalance.Run(rules); return; }
 ContentParity.Verify(rules);
 BoardCases.Verify(rules);
 ShopCases.Verify(rules);
+ReceiptCases.Verify(rules);
 LoadoutCases.Verify(rules);
 DiceVariantCases.Verify(rules);
 ProgressCases.Verify(rules);

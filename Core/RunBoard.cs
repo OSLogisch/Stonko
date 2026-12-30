@@ -321,7 +321,7 @@ public sealed partial class Run
         {
             if (board.PassedSites++ == 0 && rules.Board == 2 && (board.Passed & 1) == 0)
             {
-                Earn(20);
+                Earn(20,"Anlage",tile);
                 board.Passed |= 1;
             }
             return 0;
@@ -340,7 +340,7 @@ public sealed partial class Run
         switch (StreetId(tile))
         {
             case 7 when first: Earn(15); break;
-            case 22: Earn(8 * CountSites()); break;
+            case 22: Earn(8 * CountSites(),"Anlagen",tile); break;
             case 23: share += 15 * CountSites(2); break;
             case 27: share += 35; break;
             case 48 when first && Round == 3: share += 80; break;
@@ -392,8 +392,12 @@ public sealed partial class Run
         long payout = rent * share / (100 * unit);
         if (payout <= 0 || BlockBossEffect(BossRule.FirstEcho)) return;
         var board = boardState!;
-        if (board.Echoes++ == 0 && Has("L86")) payout *= 2;
-        Earn(payout);
+        if (board.Echoes++ == 0 && Has("L86"))
+        {
+            if(recording) receipt!.Add(new("L86",Position,0,0,"x2"));
+            payout *= 2;
+        }
+        Earn(payout,"Echo");
     }
 
     int StreetPrice(int tile, int cost)
@@ -417,7 +421,7 @@ public sealed partial class Run
         int id = StreetId(tile);
         if (levels[tile] == 1)
         {
-            if (id == 1) Money = (int)Math.Min(int.MaxValue, (long)Money + 12);
+            if (id == 1) Post(12,"Grundstück");
             if (id == 25) board.HarborDiscount = true;
             int district = DistrictAt(tile), mark = 1 << district;
             if (rules.Board == 3 && Complete(district) && (board.AwardedDistricts & mark) == 0)
@@ -447,7 +451,7 @@ public sealed partial class Run
     {
         if (boardState is not { } board) return;
         if (Complete(9)) Echo(board.LastRent, 25);
-        if (board.FeeDebt > 0) Money = Math.Max(0, Money - board.FeeDebt);
+        if (board.FeeDebt > 0) Post(-board.FeeDebt,"Gebühr");
         if (board.LastStreet == 36) Earn(60);
         for (int tile = 1; tile < levels.Length; tile++)
             if (levels[tile] == 1 && StreetId(tile) == 41 && (board.EverBuiltTiles & (1 << tile)) == 0) board.Flat[tile] += 2;

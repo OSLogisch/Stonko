@@ -9,9 +9,10 @@ sealed partial class City
     static readonly string[] Rivals=["Krüger","Stein","Hafen AG"];
     void Mystery(int cx,int y,int z)
     {
-        Frame(cx-26*z,y,52*z,78*z,panel,gold);
-        Frame(cx-16*z,y+22*z,32*z,32*z,ruby,parchment);
-        Center(cx,y+26*z,"?",gold,3*z);
+        Frame(cx-26*z,y,52*z,78*z,parchment,gold);
+        Print(800,3140,48,74,new(cx-24*z,y+2*z,48*z,74*z));
+        Center(cx,y+27*z,"?",parchment,3*z);
+        if(z>1) Center(cx,y+61*z,"Mystery",white,2);
     }
     bool MarketAction(Keys key)
     {
@@ -40,7 +41,8 @@ sealed partial class City
     void AuctionView()
     {
         if(run.Lot is not {} lot) return;
-        Box(0,0,1200,720,ink);
+        CityPlan();
+        Box(0,0,1200,720,ink*.39f);
         Label(34,32,"Versteigerung",white,4);
         Label(905,32,$"${run.Money}",gold,3);
         Label(36,132,"Mitbieter",white);
@@ -48,7 +50,7 @@ sealed partial class City
         {
             int y=172+i*139;
             bool leader=lot.Leader==i;
-            Frame(28,y,290,121,leader ? petrol : panel,leader ? gold : blue);
+            Frame(28,y,290,121,leader ? petrol : Color.Lerp(ink,Covers[4+i*3],.36f),leader ? gold : Covers[4+i*3]);
             Sprite(320+(i+4)*34,2490,34,46,39,y+12,2);
             Label(124,y+14,Rivals[i],white);
             Label(124,y+44,$"${lot.Bids[i]}",gold,3);
@@ -56,12 +58,15 @@ sealed partial class City
         }
         Frame(340,126,488,464,panel,blue);
         Center(584,150,$"Los 01   /   {lot.Category}",gold);
-        Box(358,193,452,294,new Color(69,36,55));
-        int y0=218-bump;
+        Frame(355,187,458,301,new Color(69,36,55),new Color(135,73,70));
+        for(int j=0;j<14;j++) Box(366+j*31,198,14,275,new Color(130,53,67)*.24f);
+        Print(850,3140,122,20,new(401,414,366,60));
+        int y0=207-bump;
         if(!lot.Closed) Mystery(584,y0,3);
         else if(run.Prize is {} item)
             Illustration(item,item.Single ? new(448,y0+22,272,204) : new(504,y0,160,240));
         else EventArt(lot.Event,584,y0+43);
+        Frame(364,494,440,34,new Color(91,62,71),petrol);
         Center(584,503,lot.Closed ? run.Prize?.Name ?? Stonko.Run.Events[lot.Event].Title :
             $"Seltenheit   {lot.Rarity}",parchment);
         if(lot.Closed) Paragraph(362,534,run.Prize?.Hint ?? Stonko.Run.Events[lot.Event].Effect,white,72,5,1);

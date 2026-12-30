@@ -172,85 +172,138 @@ Porträt,Freigeist,660,2490,34,46,Figurenwahl / Brett
 Beruf,Rollschuhe,320,2439,66,51,Figurenwahl
 Porträt,Saniererin,694,2490,34,46,Figurenwahl / Brett
 Beruf,Farbrolle,386,2439,66,51,Figurenwahl
+Bezirk,Altstadt,0,3140,400,132,Spielkarte
+Bezirk,Wohnviertel,400,3140,400,132,Spielkarte
+Bezirk,Handwerk,0,3278,400,132,Spielkarte
+Bezirk,Kreativbezirk,400,3278,400,132,Spielkarte
+Bezirk,Markt,0,3416,400,132,Spielkarte
+Bezirk,Industrie,400,3416,400,132,Spielkarte
+Bezirk,Ufer,0,3554,400,132,Spielkarte
+Bezirk,Geschäft,400,3554,400,132,Spielkarte
+Bezirk,Nachtleben,0,3692,400,132,Spielkarte
+Bezirk,Campus,400,3692,400,132,Spielkarte
+Bezirk,Gartenstadt,0,3830,400,132,Spielkarte
+Bezirk,Messe,400,3830,400,132,Spielkarte
+Los,Mystery,800,3140,48,74,Auktion
 C01,Würfelkorrektur,0,2988,32,32,Artikel
+C01,Würfelkorrektur,0,3060,48,36,Artikelkarte
 C01,Würfelkorrektur,0,928,32,32,Markt / Inventar / Sammlung
 C02,Plus eins,32,2988,32,32,Artikel
+C02,Plus eins,48,3060,48,36,Artikelkarte
 C02,Plus eins,32,928,32,32,Markt / Inventar / Sammlung
 C03,Minus eins,64,2988,32,32,Artikel
+C03,Minus eins,96,3060,48,36,Artikelkarte
 C03,Minus eins,64,928,32,32,Markt / Inventar / Sammlung
 C04,Umkehrschein,96,2988,32,32,Artikel
+C04,Umkehrschein,144,3060,48,36,Artikelkarte
 C04,Umkehrschein,96,928,32,32,Markt / Inventar / Sammlung
 C05,Magnet,128,2988,32,32,Artikel
+C05,Magnet,192,3060,48,36,Artikelkarte
 C05,Magnet,128,928,32,32,Markt / Inventar / Sammlung
 C06,Würfelsiegel,160,2988,32,32,Artikel
+C06,Würfelsiegel,240,3060,48,36,Artikelkarte
 C06,Würfelsiegel,160,928,32,32,Markt / Inventar / Sammlung
 C07,Sprint,192,2988,32,32,Artikel
+C07,Sprint,288,3060,48,36,Artikelkarte
 C07,Sprint,192,928,32,32,Markt / Inventar / Sammlung
 C08,Ausweichroute,224,2988,32,32,Artikel
+C08,Ausweichroute,336,3060,48,36,Artikelkarte
 C08,Ausweichroute,224,928,32,32,Markt / Inventar / Sammlung
 C09,Baugutschein,256,2988,32,32,Artikel
+C09,Baugutschein,384,3060,48,36,Artikelkarte
 C09,Baugutschein,256,928,32,32,Markt / Inventar / Sammlung
 C10,Expressumbau,288,2988,32,32,Artikel
+C10,Expressumbau,432,3060,48,36,Artikelkarte
 C10,Expressumbau,288,928,32,32,Markt / Inventar / Sammlung
 C11,Mietspiegel,320,2988,32,32,Artikel
+C11,Mietspiegel,480,3060,48,36,Artikelkarte
 C11,Mietspiegel,320,928,32,32,Markt / Inventar / Sammlung
 C12,Werbeplakat,352,2988,32,32,Artikel
+C12,Werbeplakat,528,3060,48,36,Artikelkarte
 C12,Werbeplakat,352,928,32,32,Markt / Inventar / Sammlung
 C13,Bezirksfest,384,2988,32,32,Artikel
+C13,Bezirksfest,576,3060,48,36,Artikelkarte
 C13,Bezirksfest,384,928,32,32,Markt / Inventar / Sammlung
 C14,Durchfahrtschein,416,2988,32,32,Artikel
+C14,Durchfahrtschein,624,3060,48,36,Artikelkarte
 C14,Durchfahrtschein,416,928,32,32,Markt / Inventar / Sammlung
 C15,Funkschalter,448,2988,32,32,Artikel
+C15,Funkschalter,672,3060,48,36,Artikelkarte
 C15,Funkschalter,448,928,32,32,Markt / Inventar / Sammlung
 C16,Expressfracht,480,2988,32,32,Artikel
+C16,Expressfracht,720,3060,48,36,Artikelkarte
 C16,Expressfracht,480,928,32,32,Markt / Inventar / Sammlung
 C17,Umbauauftrag,512,2988,32,32,Artikel
+C17,Umbauauftrag,768,3060,48,36,Artikelkarte
 C17,Umbauauftrag,512,928,32,32,Markt / Inventar / Sammlung
 C18,Grundstückstausch,544,2988,32,32,Artikel
+C18,Grundstückstausch,816,3060,48,36,Artikelkarte
 C18,Grundstückstausch,544,928,32,32,Markt / Inventar / Sammlung
 C19,Rabattmarke,576,2988,32,32,Artikel
+C19,Rabattmarke,864,3060,48,36,Artikelkarte
 C19,Rabattmarke,576,928,32,32,Markt / Inventar / Sammlung
 C20,Kataloganfrage,608,2988,32,32,Artikel
+C20,Kataloganfrage,912,3060,48,36,Artikelkarte
 C20,Kataloganfrage,608,928,32,32,Markt / Inventar / Sammlung
 C21,Rückruf,0,3020,32,32,Artikel
+C21,Rückruf,0,3096,48,36,Artikelkarte
 C21,Rückruf,640,928,32,32,Markt / Inventar / Sammlung
 C22,Notreserve,32,3020,32,32,Artikel
+C22,Notreserve,48,3096,48,36,Artikelkarte
 C22,Notreserve,672,928,32,32,Markt / Inventar / Sammlung
 C23,Versicherung,64,3020,32,32,Artikel
+C23,Versicherung,96,3096,48,36,Artikelkarte
 C23,Versicherung,704,928,32,32,Markt / Inventar / Sammlung
 C24,Aufschub,96,3020,32,32,Artikel
+C24,Aufschub,144,3096,48,36,Artikelkarte
 C24,Aufschub,736,928,32,32,Markt / Inventar / Sammlung
 C25,Verstärker,128,3020,32,32,Artikel
+C25,Verstärker,192,3096,48,36,Artikelkarte
 C25,Verstärker,768,928,32,32,Markt / Inventar / Sammlung
 C26,Zwischenspeicher,160,3020,32,32,Artikel
+C26,Zwischenspeicher,240,3096,48,36,Artikelkarte
 C26,Zwischenspeicher,800,928,32,32,Markt / Inventar / Sammlung
 C27,Genehmigung,192,3020,32,32,Artikel
+C27,Genehmigung,288,3096,48,36,Artikelkarte
 C27,Genehmigung,832,928,32,32,Markt / Inventar / Sammlung
 C28,Auftragskarte,224,3020,32,32,Artikel
+C28,Auftragskarte,336,3096,48,36,Artikelkarte
 C28,Auftragskarte,864,928,32,32,Markt / Inventar / Sammlung
 C29,Kurzfahrt,256,3020,32,32,Artikel
+C29,Kurzfahrt,384,3096,48,36,Artikelkarte
 C29,Kurzfahrt,896,928,32,32,Markt / Inventar / Sammlung
 C30,Prämie,288,3020,32,32,Artikel
+C30,Prämie,432,3096,48,36,Artikelkarte
 C30,Prämie,928,928,32,32,Markt / Inventar / Sammlung
 C31,Fernkauf,320,3020,32,32,Artikel
+C31,Fernkauf,480,3096,48,36,Artikelkarte
 C31,Fernkauf,960,928,32,32,Markt / Inventar / Sammlung
 C32,Schnellbau,352,3020,32,32,Artikel
+C32,Schnellbau,528,3096,48,36,Artikelkarte
 C32,Schnellbau,992,928,32,32,Markt / Inventar / Sammlung
 C33,Stimmgabel,384,3020,32,32,Artikel
+C33,Stimmgabel,576,3096,48,36,Artikelkarte
 C33,Stimmgabel,0,960,32,32,Markt / Inventar / Sammlung
 C34,Radiergummi,416,3020,32,32,Artikel
+C34,Radiergummi,624,3096,48,36,Artikelkarte
 C34,Radiergummi,32,960,32,32,Markt / Inventar / Sammlung
 C35,Pausentaste,448,3020,32,32,Artikel
+C35,Pausentaste,672,3096,48,36,Artikelkarte
 C35,Pausentaste,64,960,32,32,Markt / Inventar / Sammlung
 C36,Wechselstube,480,3020,32,32,Artikel
+C36,Wechselstube,720,3096,48,36,Artikelkarte
 C36,Wechselstube,96,960,32,32,Markt / Inventar / Sammlung
 C37,Kreidepfeil,512,3020,32,32,Artikel
+C37,Kreidepfeil,768,3096,48,36,Artikelkarte
 C37,Kreidepfeil,128,960,32,32,Markt / Inventar / Sammlung
 C38,Leerstand,544,3020,32,32,Artikel
+C38,Leerstand,816,3096,48,36,Artikelkarte
 C38,Leerstand,160,960,32,32,Markt / Inventar / Sammlung
 C39,Nachtbus,576,3020,32,32,Artikel
+C39,Nachtbus,864,3096,48,36,Artikelkarte
 C39,Nachtbus,192,960,32,32,Markt / Inventar / Sammlung
 C40,Doppelboden,608,3020,32,32,Artikel
+C40,Doppelboden,912,3096,48,36,Artikelkarte
 C40,Doppelboden,224,960,32,32,Markt / Inventar / Sammlung
 L01,Schlüsselbund,0,2628,48,72,Lizenzkarte
 L01,Schlüsselbund,256,960,32,32,Markt / Inventar / Sammlung

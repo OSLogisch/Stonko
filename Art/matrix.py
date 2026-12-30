@@ -30,6 +30,9 @@ for key,y in [('Figures',780),('Dice',812)]:
 for i,item in enumerate(gear['Figures']):
     add('Porträt',item['Name'],320+i*34,2490,34,46,'Figurenwahl / Brett')
     add('Beruf',item['Appearance'],320+i%10*66,2388+i//10*51,66,51,'Figurenwahl')
+for i,district in enumerate(boards["Districts"]):
+    add("Bezirk",district["Name"],i%2*400,3140+i//2*138,400,132,"Spielkarte")
+add("Los","Mystery",800,3140,48,74,"Auktion")
 for item in load('shop'):
     code = item['Code']
     i = int(code[1:])-1+(40 if code.startswith('L') else 0)
@@ -37,6 +40,7 @@ for item in load('shop'):
         add(code,item['Name'],(i-40)%20*48,2628+(i-40)//20*72,48,72,'Lizenzkarte')
     else:
         add(code,item['Name'],i%20*32,2988+i//20*32,32,32,'Artikel')
+        add(code,item["Name"],i%20*48,3060+i//20*36,48,36,"Artikelkarte")
     add(code,item['Name'],i%32*32,928+i//32*32,32,32,'Markt / Inventar / Sammlung')
 for i,key in enumerate('Info Buch Regler Haus Start Speicher Katalog Pokal Kurs Optionen Ende Hinweis Heim Geld'.split()):
     add('Icon',key,i%12*32,844+i//12*32,32,32,'Menü / HUD')

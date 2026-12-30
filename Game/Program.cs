@@ -111,7 +111,7 @@ sealed partial class City : Game
                 notice = "";
                 var before=(run.State,run.Licenses.Count,Articles:run.Bag.Count,Level:run.Level(from),
                     screen,showingCatalog,auction,Closed:run.Lot?.Closed,progress.Pending);
-                bool ok=Navigate(key);
+                bool ok=HandleAction(key);
                 if (!ok) { notice = "Aktion nicht moeglich"; Cue("blocked"); }
                 else if (screen == Screen.Game && !choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
                 {
@@ -157,11 +157,6 @@ sealed partial class City : Game
         }
         if (oldRun == run && previousRound != 3 && run.Round == 3 && run.State == Phase.Play)
             screen = Screen.Boss;
-        if (oldRun == run && animate && Playing && run.Money > previousMoney)
-        {
-            gain = run.Money - previousMoney;
-            payout = 32;
-        }
         if(oldRun==run && events!=run.EventCount && run.State==Phase.Play) eventOpen=true;
         if (oldRun != run) { auction=run.Lot is {Started:true,Closed:false}; eventOpen=shopMap=false; raise=1; motion = payout = 0; overlay = 0; distance = run.Position; }
         else if (run.Position != from)
@@ -694,8 +689,11 @@ sealed partial class City : Game
             return;
         }
         if (run.State != Phase.Shop) { HarborBoard(); FinishFrame(); return; }
-        Center(508,32,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7   Runde {run.Round}",white,3);
-        Label(936,26,$"${run.Money}",gold,run.Money>999999 ? 3 : 4);
+        Frame(311,19,421,51,ink,blue);
+        Frame(922,17,264,57,ink,petrol);
+        Label(936,24,"Kasse",gray,1);
+        Center(520,32,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7   Runde {run.Round}",white,3);
+        Center(1066,36,$"${run.Money}",gold,run.Money>999999 ? 2 : 3);
         if(auction) AuctionView();
         else if(shopMap) FullMap();
         else { Shop(); if(!run.AwaitingTrade) MarketDetail(); }

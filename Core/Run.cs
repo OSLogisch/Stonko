@@ -110,9 +110,9 @@ public sealed partial class Run(Rules rules, int seed)
     EffectContext Context(int tile) => new(DistrictAt(tile), levels[tile], Round, Endless);
     int Bonus(Effect effect, int tile) => modifiers.Sum(effect, Context(tile)) + ExtraSiteBonus(effect);
 
-    public int Rent(int i) => RentPayment(i, 100);
+    public int Rent(int i) => RentPayment(i, 100,preview:true);
 
-    int RentPayment(int i, int share, bool landing = false)
+    int RentPayment(int i, int share, bool landing = false,bool preview=false)
     {
         int group = DistrictAt(i) - 1, level = levels[i];
         if (group < 0 || level == 0) return 0;
@@ -121,13 +121,34 @@ public sealed partial class Run(Rules rules, int seed)
             + Bonus(Effect.Flat, i) + (level - 1) * modifiers.Sum(Effect.Building, context);
         long percent = 100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1);
         if (boardState is null) return modifiers.RentPayment(context, rent, percent, share);
+        bool trace=recording && !preview;
+        int mark=trace ? receipt!.Count : 0;
+        if(trace)
+        {
+            rentTile=i;
+            long basic=(long)rules.Districts[group].Rent * (1 << (level - 1));
+            Explain("Grundmiete",$"${basic}");
+            Changes("Mietbonus",rent-basic,0,[]);
+            Changes("Bezirk",0,percent-100,[]);
+            Changes("Verkehr",0,Traffic,[]);
+            if(share!=100) Explain("Überfahrt",$"{share}%");
+        }
         percent += boardState.Traffic;
+        long start=rent, rate=percent;
         Span<int> factors = stackalloc int[32];
         int count = StreetRent(i, landing, ref rent, ref percent, factors);
-        count += LicenseRent(i, landing, ref rent, ref percent, factors[count..]);
-        count += AdvancedRent(i, landing, ref rent, ref percent, factors[count..]);
+        if(trace) Changes("Grundstück",rent-start,percent-rate,factors[..count]);
+        count += LicenseRent(i, landing, ref rent, ref percent, factors[count..],trace);
+        count += AdvancedRent(i, landing, ref rent, ref percent, factors[count..],trace);
+        start=rent;
+        int prior=count;
         if (landing) count += DieRent(i, ref rent, factors[count..]);
-        return modifiers.RentPayment(context, rent, percent, share, factors[..count], ShadowHundredths(i));
+        if(trace) Changes("Würfel",rent-start,0,factors[prior..count]);
+        int shadow=ShadowHundredths(i);
+        if(trace && shadow!=0) Explain("L56",FormattableString.Invariant($"+{shadow/100m:0.##} Basis"));
+        int result=modifiers.RentPayment(context, rent, percent, share, factors[..count], shadow);
+        if(trace && result==0) receipt!.RemoveRange(mark,receipt.Count-mark);
+        return result;
     }
 
     public int Price(int i)
@@ -151,10 +172,10 @@ public sealed partial class Run(Rules rules, int seed)
         return Math.Max(0, cost);
     }
 
-    bool Pay(int price)
+    bool Pay(int price,string source="Bau")
     {
         if (Money - (boardState?.FeeDebt ?? 0) < price) return false;
-        Money -= price;
+        Post(-price,source);
         return true;
     }
 
@@ -166,7 +187,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             if (levels[Position] != 0 || (uint)site >= rules.Sites.Length) return false;
             int paid = SitePrice(site);
-            if (!Pay(paid)) return false;
+            if (!Pay(paid,rules.Sites[site].Name)) return false;
             levels[Position] = site + 1;
             modifiers.Add(rules.Sites[site]);
             if (boardState is { } board)
@@ -178,7 +199,7 @@ public sealed partial class Run(Rules rules, int seed)
                 }
                 board.BuildVoucher = 0;
                 board.FirstAnteBuild = true;
-                if (!board.Built && Has("L07")) Earn(45);
+                if (!board.Built && Has("L07")) Earn(45,"L07");
                 AdvancedBuilt(paid);
                 FirstBoardBuild();
             }
@@ -221,7 +242,7 @@ public sealed partial class Run(Rules rules, int seed)
         var item = Offer(i)!;
         var slots = item.Single ? bag : licenses;
         int price = OfferPrice(i);
-        if (slots.Count >= (item.Single ? 3 : 5) || !Pay(price)) return false;
+        if (slots.Count >= (item.Single ? 3 : 5) || !Pay(price,item.Code ?? item.Name)) return false;
         sold[i] = true;
         Receive(item,price);
         return true;
@@ -313,7 +334,7 @@ public sealed partial class Run(Rules rules, int seed)
                     Refund(Math.Min(35, board.PaidItems[i]));
                 }
             }
-            if (Has("L40")) Earn(18);
+            if (Has("L40")) Earn(18,"L40");
             if (!shop && code != "C40" && board.DoubleBottom)
             {
                 board.DoubleBottom = false;
@@ -324,7 +345,7 @@ public sealed partial class Run(Rules rules, int seed)
         else
         {
             if (State != Phase.Play) return false;
-            if (item.Effect == Effect.Cash) Earn(item.Value);
+            if (item.Effect == Effect.Cash) Earn(item.Value,item.Code ?? item.Name);
             else if (fixedRoll + extra > 0) return false;
             else if (item.Effect == Effect.Move) extra = item.Value;
             else fixedRoll = item.Value;
@@ -342,11 +363,7 @@ public sealed partial class Run(Rules rules, int seed)
         prices[^1] = 0;
     }
 
-    void Earn(long amount)
-    {
-        Money = (int)Math.Min(int.MaxValue, (long)Money + amount);
-        Profit = (int)Math.Min(int.MaxValue, (long)Profit + amount);
-    }
+    void Earn(long amount,string source="Bezirk",int tile=-1) => Post(amount,source,tile,true);
 
     public void Leave()
     {
@@ -450,11 +467,14 @@ public sealed partial class Run(Rules rules, int seed)
         {
             for (int tile = start + direction; tile != end + direction; tile += direction)
                 stepCash += rules.Step + Bonus(Effect.Step, tile % levels.Length);
-            if (rolled && rules.Figure == 8 && LastRoll >= 5)
-                stepCash += steps * (CountSites(3) > 0 ? 6 : 3);
+            long figureCash=rolled && rules.Figure == 8 && LastRoll >= 5 ? steps * (CountSites(3) > 0 ? 6 : 3) : 0;
             if (boardState is { } direct && Has("L26"))
                 direct.DirectSiteHundredths += 100L * steps * (CountSites(3) * 2 + ExtraSiteBonus(Effect.Step));
-            Earn(stepCash);
+            long baseSteps=(long)steps*rules.Step;
+            Earn(baseSteps,"Schritte");
+            if(stepCash!=baseSteps) Earn(stepCash-baseSteps,"Wegbonus");
+            if(figureCash>0) Earn(figureCash,"Figur");
+            stepCash+=figureCash;
         }
         if (boardState is { } rate && Has("L93")) rate.TripPercent += (int)Math.Min(100, stepCash / 10 * 10);
         LicenseStepped(steps);
@@ -470,8 +490,13 @@ public sealed partial class Run(Rules rules, int seed)
                 share = LicenseTransit(tile, share, rolled);
                 share = DieTransit(tile, share);
             }
+            int mark=recording ? receipt!.Count : 0;
             int rent = RentPayment(tile, share);
-            if (rent > 0 && BlockBossEffect(BossRule.FirstTransitRent)) continue;
+            if (rent > 0 && BlockBossEffect(BossRule.FirstTransitRent))
+            {
+                if(recording) receipt!.RemoveRange(mark,receipt.Count-mark);
+                continue;
+            }
             EarnRent(rent);
             RecordTransit(tile, share, rent);
         }
@@ -498,7 +523,7 @@ public sealed partial class Run(Rules rules, int seed)
             end = destination;
             Position = end;
             if (EventField(end)) ResolveEvent(EventDraw());
-            if (rules.Figure == 6 && boardState?.FigureArrival == end && SiteType(end) == 1) Earn(30);
+            if (rules.Figure == 6 && boardState?.FigureArrival == end && SiteType(end) == 1) Earn(30,"Figur");
             if (boardState is { NightBus: true } && OwnsSite(end))
             {
                 StreetTransit(end, 0);

@@ -25,3 +25,6 @@ Art/native contains the four STONKO article prints and panorama-harbor-A.
 Art/districts.py combines these with the existing catalog art.
 Game/audio contains the original 34 WAV cues and unmodified Ogg loops
 Börsenfieber (menu), Markt bei Nacht (run) and Nachtlinie (shop).
+
+Phase 3 uses native-resolution drawings in prints.py and districts.py.
+The four original article and four original license examples are preserved.

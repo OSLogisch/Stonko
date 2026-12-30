@@ -13,7 +13,7 @@ public sealed partial class Run
     {
         if (Round != 3 || rules.BossRule != effect || boardState is not { BossBlocked: false } board) return false;
         board.BossBlocked = true;
-        if (Has("L46")) Earn(75);
+        if (Has("L46")) Earn(75,"L46");
         return true;
     }
 

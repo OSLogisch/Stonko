@@ -66,7 +66,11 @@ sealed partial class City
     {
         if (item.Code is not { } code) return;
         int id=int.Parse(code.AsSpan(1))-1;
-        if (item.Single) Print(id%20*48,3060+id/20*36,48,36,rect);
+        if (item.Single)
+        {
+            Frame(rect.X-2,rect.Y-2,rect.Width+4,rect.Height+4,parchment,gold);
+            Print(id%20*48,3060+id/20*36,48,36,rect);
+        }
         else
         {
             Frame(rect.X-5,rect.Y-5,rect.Width+10,rect.Height+10,parchment,item.Rarity=="G" ? parchment : gold);
@@ -108,15 +112,34 @@ sealed partial class City
     void Info(Rectangle anchor,string title,string category,string description,string value="")
     {
         int x=anchor.Right+408<1200 ? anchor.Right+10 : anchor.Left-408;
-        int h=106+22*(description.Length/25+1);
+        int h=106+22*(DisplayText(description).Length/25+1);
         int y=Math.Clamp(anchor.Y-10,12,706-h);
         if(anchor.Y>=500) y=anchor.Y-h-6;
+        x=Math.Clamp(x,10,792);
+        y=Math.Clamp(y,10,706-h);
+        Box(x+9,y+11,390,h-3,Color.Black*.44f);
+        Frame(x-2,y-2,402,h+4,gold,ink);
         Frame(x,y,398,h,parchment,gold);
-        Frame(x+6,y+6,386,42,ink,petrol);
+        int mid=Math.Clamp(anchor.Center.Y,y+53,y+h-16);
+        for(int i=0;i<10;i++)
+            Box(x>anchor.X ? x-i : x+397+i,mid-10+i,2,21-i*2,parchment);
+        Frame(x+6,y+6,386,42,category=="Artikel" ? petrol : new Color(85,45,61),gold);
         Center(x+199,y+18,title,white,title.Length>29 ? 1 : 2);
         Label(x+16,y+62,category,petrol);
         Label(x+224,y+62,value,ruby,value.Length>12 ? 1 : 2);
-        Paragraph(x+16,y+89,description,ink,30,1+description.Length/25);
+        string line=DisplayText(description);
+        for(int row=0;line.Length>0;row++)
+        {
+            int end=line.Length<=30 ? line.Length : line.LastIndexOf(' ',30);
+            if(end<=0) end=30;
+            int left=x+16;
+            foreach(var word in line[..end].Split(' '))
+            {
+                Label(left,y+89+row*18,word,word.Any(char.IsDigit) ? petrol : ink);
+                left+=12*(word.Length+1);
+            }
+            line=line[end..].TrimStart();
+        }
     }
 
     void ItemInfo(Item item,Rectangle rect,int index=-1)
@@ -125,8 +148,8 @@ sealed partial class City
         if(index>=0)
         {
             int price=run.OfferPrice(index);
-            value=!run.Available(index) ? "Belegt" : (item.Single ? run.Bag.Count>=3 : run.Licenses.Count>=5)
-                ? $"Voll ${price}" : price>run.Money ? $"Fehlt ${price-run.Money}" : $"${price}";
+            value=!run.Available(index) ? $"Belegt ${price}" : (item.Single ? run.Bag.Count>=3 : run.Licenses.Count>=5)
+                ? $"Voll ${price}" : price>run.Money ? $"${price} fehlt ${price-run.Money}" : $"${price}";
         }
         Info(rect,item.Name,item.Single ? "Artikel" : $"Lizenz {item.Rarity}",item.Hint,value);
     }
@@ -160,7 +183,16 @@ sealed partial class City
         Center(124,666,"[Enter] Weiter",white);
         Frame(250,87,932,267,new Color(35,54,93),petrol);
         Frame(250,362,932,99,new Color(32,79,85),petrol);
-        Center(710,95,"Lizenz-Händler",white);
+        for(int i=0;i<28;i++)
+        {
+            var stripe=i%2==0 ? new Color(148,78,58) : new Color(203,122,78);
+            Box(268+i*32,93,32,14,stripe);
+            Box(271+i*32,107,26,5,stripe);
+        }
+        Frame(572,88,280,27,ink,gold);
+        Center(710,95,"Lizenz-Händler",parchment);
+        Box(265,309,900,8,new Color(127,75,48));
+        Box(265,309,900,3,gold);
         Label(260,370,"Artikel",white,1);
         for (int i=0;i<StockCount;i++)
         {
@@ -177,9 +209,12 @@ sealed partial class City
             if(!item.Single) Frame(cx-66,317,132,31,focus ? ruby : new Color(126,83,42),gold);
             Center(px,py,price,focus ? white : item.Single ? gold : parchment,item.Single ? 1 : 2);
         }
-        Box(250,470,932,129,ink*.35f);
-        Label(270,479,$"Bestand   Lizenzen {run.Licenses.Count}/5",white);
-        Label(769,479,$"Artikel {run.Bag.Count}/3",white);
+        Frame(250,467,932,131,ink*.53f,petrol);
+        Box(264,469,259,3,gold);
+        Box(743,477,3,109,petrol);
+        Box(759,469,210,3,jade);
+        Label(270,481,$"Bestand   Lizenzen {run.Licenses.Count}/5",white);
+        Label(769,481,$"Artikel {run.Bag.Count}/3",white);
         for(int i=0;i<8;i++)
         {
             var rect=Owned(i);

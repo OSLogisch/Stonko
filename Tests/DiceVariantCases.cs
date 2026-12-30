@@ -84,7 +84,7 @@ internal static class DiceVariantCases
         even.Roll();
         Require(even.Use(0, 3), "buy skipped odd street");
         even.Roll();
-        Require(even.LastIncome == 15, "Durchmarsch pays 15 percent of unbuilt Zunftweg");
+        Require(even.LastIncome == 21, "Durchmarsch pays 35 percent of unbuilt Zunftweg");
 
         var side = Upgrade(6, 1, [1], r => { BuyFirst(r); r.Roll(); Require(r.Build(), "buy second road"); });
         side.Roll();

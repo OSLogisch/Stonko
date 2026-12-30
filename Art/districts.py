@@ -1,3 +1,4 @@
+from prints import illustration,portrait
 def r(x,y,w,h,c,b=None):d.rectangle((x,y,x+w-1,y+h-1),c,b)
 # Keep the small symbols for the collection. Build larger enamel cards for play.
 for i in range(40):
@@ -10,15 +11,11 @@ for i in range(40):
   shade=Image.blend(Image.new('RGBA',a.size,ink),Image.new('RGBA',a.size,colors[i%12]),.38)
   for j,c in enumerate([ink,cream,sun,ink,shade.getpixel((0,0))]):
    d.rounded_rectangle((j,j,47-j,35-j),max(1,5-j),c)
-  for k in range(5,40,5):
-   d.line((k,29,min(41,k+12),7),colors[i%12])
-  a=Image.blend(a,shade,.12)
-  icon=sheet.crop((x,y,x+32,y+32))
-  icon=icon.crop(icon.getbbox())
-  icon.thumbnail((32,26),0)
-  pos=(24-icon.width//2,18-icon.height//2)
-  a.paste(ink,(pos[0]+1,pos[1]+2,pos[0]+1+icon.width,pos[1]+2+icon.height),icon.getchannel('A'))
-  a.alpha_composite(icon,pos)
+  icon=illustration(i+1)
+  shadow=Image.new("RGBA",a.size,ink)
+  shadow.putalpha(icon.getchannel("A"))
+  a.alpha_composite(shadow,(1,2))
+  a.alpha_composite(icon)
  save(i%20*48,3060+i//20*36)
 
 # Distant landmarks in district order, using the approved waterfront palette.
@@ -71,3 +68,27 @@ for i in range(12):
  a=Image.blend(a,Image.new('RGBA',a.size,colors[i]),.17)
  if i==8:a=Image.blend(a,Image.new('RGBA',a.size,ink),.46)
  save(i%2*400,3140+i//2*138)
+
+# Auction seal, brass corners and stepped dais
+start(48,74)
+d.rounded_rectangle((0,0,47,73),3,ink,'#b77742',2)
+d.rounded_rectangle((3,3,44,70),2,navy,'#d39853')
+for x in range(5,43,4):
+ for y in range(6,69,4):
+  r(x+(y//4%2),y,1,1,'#41607a')
+for x,dx in [(5,1),(42,-1)]:
+ for y,dy in [(5,1),(68,-1)]:
+  for j in range(7):
+   r(x+j*dx,y,1,1,sun);r(x,y+j*dy,1,1,sun)
+  r(x+dx*3,y+dy*3,2,2,cream)
+for j,c in enumerate([ink,sun,'#9c6637',cream,rose,'#68283c']):
+ d.ellipse((8+j,17+j,39-j,48-j),c)
+save(800,3140)
+start(122,20)
+for y,c in [(7,ink),(5,'#835036'),(3,sun),(1,'#c58a4e')]:
+ d.ellipse((0,y,121,y+12),c)
+save(850,3140)
+for number in range(1,101):
+ if number in (1,2,3,16):continue
+ plate=portrait(f'L{number:02}',sheet)
+ if plate is not None:sheet.paste(plate,((number-1)%20*48,2628+(number-1)//20*72))

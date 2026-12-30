@@ -97,19 +97,19 @@ public sealed partial class Run
     {
         if (boardState is not { } board || rules.Die == 0) return;
         int previous = board.PreviousFace;
-        if (rules.Die == 1 && DieUpgrade == 2 && (board.Faces & (1 << LastRoll)) == 0) Earn(8);
+        if (rules.Die == 1 && DieUpgrade == 2 && (board.Faces & (1 << LastRoll)) == 0) Earn(8,"Würfel");
         if (rules.Die == 4 && previous > 0)
         {
-            if ((previous <= 3) != (LastRoll <= 3)) Earn(10);
-            if (DieUpgrade == 2 && (previous == 1 && LastRoll == 6 || previous == 6 && LastRoll == 1)) Earn(40);
+            if ((previous <= 3) != (LastRoll <= 3)) Earn(10,"Würfel");
+            if (DieUpgrade == 2 && (previous == 1 && LastRoll == 6 || previous == 6 && LastRoll == 1)) Earn(40,"Würfel");
         }
         if (rules.Die == 8 && LastRoll == board.ContractFace)
         {
-            if (DieUpgrade == 2) Earn(25);
+            if (DieUpgrade == 2) Earn(25,"Würfel");
             else if (!board.ContractHit)
             {
                 if (DieUpgrade == 1) board.ContractRent = true;
-                else Earn(35);
+                else Earn(35,"Würfel");
             }
             board.ContractHit = true;
         }
@@ -121,7 +121,8 @@ public sealed partial class Run
         if (boardState is not { } board) return 0;
         int count = 0;
         if (rules.Die == 2 && (DieUpgrade != 1 || levels[tile] != 2)) factors[count++] = 75;
-        if (rules.Die == 5 && tile % 2 == 0 && !board.EvenLanding) rent += 20;
+        if (rules.Die == 5 && tile % 2 == 0 && !board.EvenLanding) rent += 20L * levels[tile];
+        if (rules.Die == 7 && board.MoldChanges == 2) factors[count++] = 75;
         if (rules.Die == 6 && DieUpgrade == 1 && board.OwnLandings % 2 != 0) factors[count++] = 150;
         if (board.ContractRent) factors[count++] = 250;
         return count;
@@ -147,7 +148,7 @@ public sealed partial class Run
             }
             if (share > 0) share += 10;
         }
-        else if (rules.Die == 5 && DieUpgrade == 2 && tile % 2 != 0) share += 15;
+        else if (rules.Die == 5) share += tile % 2 == 0 ? 12 * levels[tile] : DieUpgrade == 2 ? 35 : 0;
         return share;
     }
 

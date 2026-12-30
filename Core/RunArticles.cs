@@ -83,7 +83,7 @@ public sealed partial class Run
     bool AtInvestment => !AwaitingDecision && State == Phase.Play && Position > 0 && boardState?.PendingFace == 0;
     bool AtRoundStart => !AwaitingDecision && State == Phase.Play && boardState is { Throws: 0, PendingFace: 0 };
 
-    void Refund(long amount) => Money = (int)Math.Min(int.MaxValue, Money + amount);
+    void Refund(long amount) => Post(amount,"Erstattung");
 
     int ExtraSiteBonus(Effect effect)
     {
@@ -105,10 +105,10 @@ public sealed partial class Run
             board.FeeDebt += payable;
             board.DeferFee = false;
         }
-        else if (!Pay(payable)) return false;
+        else if (!Pay(payable,"Gebühr")) return false;
         board.Insured = false;
         board.PaidFee = true;
-        Earn(savings);
+        Earn(savings,"L31");
         return true;
     }
 
@@ -152,7 +152,7 @@ public sealed partial class Run
                 return true;
             case "C17": return SiteExchange(target, parameter);
             case "C22" when Money < 50:
-                Earn(40);
+                Earn(40,"C22");
                 return true;
             case "C23" when !board.Insured:
                 board.Insured = true;
@@ -190,7 +190,7 @@ public sealed partial class Run
         board.ContractDistricts |= 1 << DistrictAt(tile);
         if (System.Numerics.BitOperations.PopCount((uint)board.ContractDistricts) != 4) return;
         board.ContractDistricts = 0;
-        Earn(75);
+        Earn(75,"C28");
     }
 
     void BeginArticleRound()
@@ -200,7 +200,7 @@ public sealed partial class Run
         board.Insured = board.DeferFee = board.PaidFee = board.Overdraft = board.NightBus = board.DoubleBottom = false;
         Array.Clear(board.FestivalDistricts);
         if (Round != 3) return;
-        Earn(board.CacheRent);
+        Earn(board.CacheRent,"C26");
         board.CacheRent = 0;
         board.CacheActive = false;
     }

@@ -158,9 +158,9 @@ sealed partial class City
                 overlay = 1; Capture("city-map");
                 overlay = 2; Capture("controls");
                 overlay = 0;
-                run.Roll();
+                HandleAction(Keys.Space);
                 distance = run.Position;
-                gain = run.LastIncome;
+
                 payout = 15;
                 Capture("earnings");
                 payout = 0;
@@ -181,6 +181,27 @@ sealed partial class City
         catalogSection = catalogPage = 0;
         showingCatalog = false;
         // Use normal city rules and input for the extra captures.
+        rules=Configuration(0,0) with { CatalogShop=false, Faces=[1],Capital=650,
+            Stock=ShopCatalog.Items.Where(i=>i.Code is "L09" or "L11" or "L89").ToArray() };
+        run=new(rules,77);
+        run.Roll();
+        if(!run.Build()) throw new InvalidOperationException("Income setup");
+        while(run.State==Phase.Play) run.Roll();
+        for(int i=0;i<3;i++) if(!run.Buy(i)) throw new InvalidOperationException("Income cards");
+        run.Leave();
+        animate=true;
+        HandleAction(Keys.Space);
+        if(entries.Sum(e=>e.Cash)!=run.Money-cashBefore) throw new InvalidOperationException("Receipt");
+        distance=run.Position;
+        payout=Duration-6;
+        Capture("income-1");
+        while(payout>30 && ActiveSlot()<0) payout--;
+        if(ActiveSlot()<0) throw new InvalidOperationException("Missing license");
+        Capture("income-2");
+        payout=15;
+        Capture("income-3");
+        entries=[];
+        payout=0;
         rules=loadouts.Apply(Configuration(0,0),0,0);
         bool eventSeen=false,wonLot=false,folded=false;
         for(int s=1;s<=100 && !(eventSeen && wonLot && folded);s++)

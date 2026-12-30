@@ -288,3 +288,36 @@ arbeiten mit vorab bestimmten Grenzen nach Ante, Kategorie und sichtbarer
 Seltenheit. Nur der Sieger zahlt. Esc nach dem ersten Gebot ist ein Pass.
 Keine Neuauslosung beim Neuziehen. Für volle Inventare entfällt die
 betroffene Kategorie. Ereignisse belegen keinen Platz.
+
+## 16. Phase 3 · Erträge und Balance
+
+Die Abrechnung zeigt Buchungen und erklärende Rechenschritte getrennt.
+[I] blättert durch die letzte Abrechnung auf dem Brett. Sie ist flüchtig
+und hat keinen Einfluss auf Spielstände oder Würfe.
+
+Doppeltakt erreicht ohne Wegkorrektur nur gerade Ziele. Bei +1 im Boss
+verfehlt er die zuvor aufgebauten geraden Straßen fast durchgehend.
+Daher geben diese bei Überfahrt 12 % pro Stufe. Der erste gerade eigene
+Treffer erhält 20 je Stufe. Durchmarsch belohnt den aufwendigeren Erwerb
+ungerader Straßen mit 35 %. Bei der Gussform senkt der Umbau von 6 und 5
+auf 1 und 2 die durchschnittliche Zugweite von 3,5 auf 2,17. Nur bei
+Nutzung der zweiten Änderung gelten deshalb 75 % Landemiete.
+
+Auktionsbudgets orientieren sich an rund 80 % der sichtbaren Preisgruppe
+(Mediane G/U/S/L 85/115/160/235, Artikel 22). Unbekannte Lizenzen haben
+einen gemeinsamen Ansatz. Ereignisse können Gebühren und vorübergehend
+geringere Miete bringen. Ihr Ansatz bleibt deshalb bei 8 ohne Ante-Aufschlag.
+Die sechs Ereigniseffekte bleiben unverändert.
+
+Vergleich gegen e98329f mit unveränderter Katalogstrategie (5 Bretter,
+Seeds 0–31 je Stadt und Würfel). Die Zahlen messen nur diese Strategie.
+
+| Würfel | Leipzig | Hamburg | Sydney |
+| --- | --- | --- | --- |
+| Doppeltakt | 11 → 64 | 4 → 36 | 4 → 18 |
+| Formwandler | 114 → 108 | 93 → 82 | 80 → 68 |
+
+Die übrigen sechs Profile blieben gleich. Kontrollaufbau mit festen Zweien
+und L65/L17/L11 in Runde 2 unverändert 1597, mit C02 statt L11 475 → 508.
+Bei 500 Seeds und Einerschritten bis zum Zuschlag kosteten Artikel im
+Mittel 20,5 → 19,0, Ereignisse 14,9 → 7,8 und Lizenzen 56,1 → 76,6.

@@ -140,9 +140,9 @@
         6,
         6
       ],
-      "Description": "Ø 4 · Gerade Ziele. Erste gerade eigene Landung je Runde +20 Miete.",
+      "Description": "Ø 4 · Gerade Ziele. Gerade eigene Straßen je Stufe +20 bei erster gerader Landung pro Runde und 12 % bei Überfahrt.",
       "UpgradeA": "Spurwechsel – einmal einen Schritt kürzer ziehen.",
-      "UpgradeB": "Durchmarsch – ungerade eigene Straßen zahlen 15 % bei Überfahrt."
+      "UpgradeB": "Durchmarsch – ungerade eigene Straßen zahlen 35 % bei Überfahrt."
     },
     {
       "Name": "Seitenschritt",
@@ -169,7 +169,7 @@
         6
       ],
       "Description": "Ø 3,5 vor Umbau · Vor jeder Runde eine Seite vorübergehend durch eine andere vorhandene Zahl ersetzen.",
-      "UpgradeA": "Gussform – eine zweite Seite ändern.",
+      "UpgradeA": "Gussform – eine zweite Seite ändern, dann 75 % Landemiete.",
       "UpgradeB": "Ausschuss – einmal eine doppelt vorhandene Zahl neu würfeln."
     },
     {

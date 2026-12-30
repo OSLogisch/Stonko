@@ -73,14 +73,18 @@ public sealed partial class Run
         }
     }
 
-    int AdvancedRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors)
+    int AdvancedRent(int tile, bool landing, ref long rent, ref long percent, Span<int> factors,bool trace)
     {
         var board = boardState!;
         int count = 0;
         int level = levels[tile], district = DistrictAt(tile);
+        long baseRent=rent,basePercent=percent;
         percent += board.NightShopPercent + board.ReinvestThis + board.ReinvestLast + board.TripPercent;
+        if(trace) Changes("Effekte",rent-baseRent,percent-basePercent,factors[..count]);
         foreach (var license in licenses)
         {
+            long initial=rent, rate=percent;
+            int prior=count;
             switch (license.Code)
             {
                 case "L04":
@@ -103,6 +107,7 @@ public sealed partial class Run
                 case "L69" when landing && board.RolledMove && board.RedWave: factors[count++] = 300; break;
                 case "L99" when landing: factors[count++] = 100 + board.Steps * 12; break;
             }
+            if(trace) Changes(license.Code ?? license.Name,rent-initial,percent-rate,factors[prior..count]);
         }
         return count;
     }
@@ -123,7 +128,7 @@ public sealed partial class Run
         if (Has("L17") && board.OldRoll == LastRoll)
         {
             board.SameCharge = true;
-            Earn(40);
+            Earn(40,"L17");
         }
         board.Alternations = board.OldRoll > 0 && (board.OldRoll > 3) != (LastRoll > 3)
             ? board.Alternations + 1 : 0;
@@ -135,7 +140,7 @@ public sealed partial class Run
         board.TransferReady = false;
         if (Has("L70") && (board.Faces & (1 << LastRoll)) == 0)
         {
-            Earn(10);
+            Earn(10,"L70");
             board.TripPercent = 20;
         }
     }
@@ -186,12 +191,12 @@ public sealed partial class Run
 
     void EarnRent(int rent)
     {
-        Earn(rent);
+        Earn(rent,"Miete",rentTile);
         if (rent is < 100 or > 999 || boardState is not { BookingError: false } board || !Has("L95")) return;
         board.BookingError = true;
         Span<int> digits = [rent / 100, rent / 10 % 10, rent % 10];
         digits.Sort();
-        Earn(digits[2] * 100 + digits[1] * 10 + digits[0] - rent);
+        Earn(digits[2] * 100 + digits[1] * 10 + digits[0] - rent,"L95");
     }
 
     void RecordTransit(int tile, int share, int rent)
@@ -224,7 +229,7 @@ public sealed partial class Run
         if (Round < 3) board.ArchiveRent = board.HighestRent;
         if (Has("L90"))
         {
-            Earn(bag.Count * 15);
+            Earn(bag.Count * 15,"L90");
             board.NightShopNext = 10 * bag.Count;
         }
     }
@@ -252,7 +257,7 @@ public sealed partial class Run
         if (!board.LiquidatorUsed && price > 0 && item.Code != "L36" && Has("L36"))
         {
             board.LiquidatorUsed = board.LiquidatorNext = true;
-            Refund(price / 2);
+            Post(price / 2,"Verkauf");
         }
         switch (item.Code)
         {

@@ -208,7 +208,7 @@ public sealed partial class Run
             board.PaidItems[board.TradeTarget] = 0;
             bag.RemoveAt(board.TradeSource);
             RemovePrice(board.PaidItems, board.TradeSource);
-            if (Has("L40")) Earn(18);
+            if (Has("L40")) Earn(18,"L40");
         }
         board.TradeOptions = [];
         return true;

@@ -71,7 +71,8 @@ sealed partial class City
     void DrawMenu()
     {
         int n = Math.Max(0, rules.Board - 1);
-        Sprite(n % 2 * 400, n / 2 * 260, 400, 240, 0, 0, 3);
+        Print(0,1088+n*260+145,400,115,new(0,372,1200,348));
+        Print(0,3554,400,132,new(0,0,1200,396));
         for (int i = 0; i < 6; i++)
         {
             int x = 408 + 136 * i;
@@ -147,7 +148,8 @@ sealed partial class City
             }
             if (screen == Screen.Options)
             {
-                Scene(704, 218, 400, 260, n);
+                Frame(695,208,418,282,ink,gold);
+                Print(0,3554,400,132,new(704,218,400,260));
                 for (int k = 0; k < 3; k++)
                 {
                     Box(704+132*k, 406, 132, 28, ruby);
