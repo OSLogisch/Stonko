@@ -273,3 +273,18 @@ Zielplattformen, Eingabekonzepte, genauer Artstyle, Audio, UI und technische Arc
 ## Änderungsverlauf
 
 - **0.1** — Erste konsolidierte Fassung: Run-Loop, Ante 7, Endless, Grundstücke, variable Infrastruktur, Wirtschaft, Lizenz- und Consumable-Slots, 25 Start- und Freischaltinhalte, Sieges-Freischaltungen, stadtbasierte Schwierigkeiten, Achievements und Katalog.
+
+## 15. Freigabe Phase 2 vom 30.12.2026
+
+Ereignisfelder und optionale Mystery-Versteigerungen ergänzen den Markt.
+Die Umsetzung markiert je Brett die Anlagen 5 und 15 zusätzlich mit einem
+Fragezeichen. Bei Landung wird eine von sechs Stadtkarten aufgelöst.
+Der jüngste Verkehrseffekt gilt bis Rundenende, im Markt ab der nächsten
+Runde. Ein Markttag auf dem Brett gewährt den Rabatt beim nächsten Einkauf
+im folgenden Shop. Die Historie bleibt im Spielstand erhalten.
+
+Als erste Balancewerte haben 42 % der Märkte ein Los. Drei lokale Bieter
+arbeiten mit vorab bestimmten Grenzen nach Ante, Kategorie und sichtbarer
+Seltenheit. Nur der Sieger zahlt. Esc nach dem ersten Gebot ist ein Pass.
+Keine Neuauslosung beim Neuziehen. Für volle Inventare entfällt die
+betroffene Kategorie. Ereignisse belegen keinen Platz.

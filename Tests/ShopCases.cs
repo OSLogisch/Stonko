@@ -2,6 +2,41 @@ using Stonko;
 
 internal static class ShopCases
 {
+    static void AuctionCases(Rules rules)
+    {
+        var types = new HashSet<string>();
+        var drawn = new HashSet<int>();
+        for(int seed=1;seed<=100;seed++)
+        {
+            var run=new Run(rules,seed);
+            for(int i=0;i<20;i++)
+            {
+                run.Roll();
+                if(run.EventField(run.Position)) drawn.Add(run.LastEvent);
+            }
+            Require(run.EventCount==2,"event landings");
+            if(run.Lot is not {} lot) continue;
+            types.Add(lot.Category);
+            int cash=run.Money;
+            Require(!run.Bid(cash+1) && !run.Bid(0),"invalid bid");
+            run.Bid(1);
+            using var save=new MemoryStream();
+            run.Save(save);
+            save.Position=0;
+            var copy=Run.Load(rules,save,out _);
+            Require(copy.Lot!.Code==lot.Code && copy.Lot.Price==lot.Price && copy.Lot.Event==lot.Event &&
+                copy.LastEvent==run.LastEvent && copy.Lot.Limits.SequenceEqual(lot.Limits),"auction save");
+            if(lot.Closed) continue;
+            Require(copy.Fold() && copy.Money==cash && !copy.Bid(1000),"fold once");
+            Require(run.Bid(200) && lot.Closed && lot.Leader==-1 && !run.Bid(201) && !run.Fold(),"win once");
+            if(lot.Event>=0) Require(run.EventCount==3 && run.LastEvent==lot.Event,"event lot");
+            else Require(run.Money==cash-200 && run.Bag.Concat(run.Licenses).Single().Code==lot.Code,"exact prize");
+            run.Refresh();
+            Require(run.Lot==lot && !run.CanBid,"no refresh exploit");
+        }
+        Require(types.Count==3 && drawn.Count==6,"all categories and events");
+    }
+
     public static void Verify(Rules rules)
     {
         var scenario = ShopCatalog.Apply(BoardCatalog.Standard.Apply(rules, 0)) with
@@ -10,6 +45,7 @@ internal static class ShopCases
         };
         Require(scenario.Stock.Select(item => item.Code).Distinct().Count() == scenario.Stock.Length,
             "catalog IDs are unique");
+        AuctionCases(scenario);
         var run = new Run(scenario, 8);
         var duplicate = new Run(scenario, 8);
         for (int step = 0; step < scenario.Map.Length; step++)

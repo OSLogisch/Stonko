@@ -7,6 +7,32 @@ using Microsoft.Xna.Framework.Input;
 sealed partial class City
 {
     RenderTarget2D galleryOutput = null!;
+    void AudioCheck()
+    {
+        LoadAudio();
+        if(samples.Count!=37 || loops.Count!=3) throw new InvalidOperationException("Audio assets");
+        foreach(var sample in samples.Where(x=>!loops.ContainsKey(x.Key)))
+        {
+            Cue(sample.Key);
+            Thread.Sleep(120);
+        }
+        for(int i=0;i<3;i++)
+        {
+            if(i==1)
+            {
+                screen=Screen.Game;
+                choosingCity=false;
+                rules=loadouts.Apply(Configuration(0,0),0,0);
+                run=new(rules,77);
+            }
+            if(i==2) for(int k=0;k<40 && run.State==Phase.Play;k++) run.Roll();
+            for(int j=0;j<25;j++) { Mix(); Thread.Sleep(33); }
+            string name=new[]{"menu","run","shop"}[i];
+            if(current!=name || loops[name].State!=Microsoft.Xna.Framework.Audio.SoundState.Playing)
+                throw new InvalidOperationException(name);
+            Console.WriteLine($"{name} playing");
+        }
+    }
     void ProfileBoard(RenderTarget2D target)
     {
         GraphicsDevice.SetRenderTarget(target);
@@ -154,6 +180,60 @@ sealed partial class City
         }
         catalogSection = catalogPage = 0;
         showingCatalog = false;
+        // Use normal city rules and input for the extra captures.
+        rules=loadouts.Apply(Configuration(0,0),0,0);
+        bool eventSeen=false,wonLot=false,folded=false;
+        for(int s=1;s<=100 && !(eventSeen && wonLot && folded);s++)
+        {
+            run=new(rules,s);
+            for(int k=0;k<50 && run.State==Phase.Play;k++)
+            {
+                int count=run.EventCount;
+                if(!Navigate(Keys.Space)) throw new InvalidOperationException("Roll");
+                distance=run.Position;
+                if(!eventSeen && run.EventCount>count)
+                {
+                    eventOpen=eventSeen=true;
+                    Capture("event");
+                    Navigate(Keys.Enter);
+                }
+            }
+            if(!run.CanBid) continue;
+            Navigate(Keys.M);
+            if(!shopMap) throw new InvalidOperationException("Map");
+            Capture("shop-map");
+            Navigate(Keys.Escape);
+            Navigate(Keys.A);
+            if(!auction) throw new InvalidOperationException("Auction");
+            if(!folded)
+            {
+                Capture("auction");
+                Navigate(Keys.F);
+                Capture("auction-fold");
+                folded=true;
+            }
+            else
+            {
+                while(run.CanBid)
+                {
+                    Navigate(Keys.D1);
+                    if(!Navigate(Keys.Enter)) throw new InvalidOperationException("Bid");
+                    bump=0;
+                    if(!run.Lot!.Closed) Capture("auction-bid");
+                }
+                Capture("auction-win");
+                wonLot=true;
+            }
+            Navigate(Keys.Enter);
+            if(auction || !run.Lot!.Closed) throw new InvalidOperationException("Return to market");
+            if(wonLot)
+            {
+                run.Buy(0);
+                run.Buy(4);
+                Capture("market-owned");
+            }
+        }
+        if(!eventSeen || !wonLot || !folded) throw new InvalidOperationException("Missing encounters");
         foreach (bool win in new[] { false, true })
         {
             rules = loadouts.Apply(Configuration(0, 0), 0, 0) with

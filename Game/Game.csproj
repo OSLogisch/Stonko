@@ -8,9 +8,14 @@
   <PropertyGroup Condition="'$(Gallery)' == 'true'"><DefineConstants>$(DefineConstants);GALLERY</DefineConstants></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Core/Core.csproj"/></ItemGroup>
   <ItemGroup><PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.2.1105"/></ItemGroup>
+  <ItemGroup><None Update="audio/**/*" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
   <ItemGroup><None Update="Harbor.png" CopyToOutputDirectory="PreserveNewest"/></ItemGroup>
   <ItemGroup>
     <None Include="../Art/Pixelarticons/LICENSE" Link="Licenses/Pixelarticons.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Art/HackerNoon/LICENSE" Link="Licenses/HackerNoon.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The old bundled Linux OpenAL crashes during context initialization on current Debian. -->
+  <Target Name="UseSystemOpenAL" AfterTargets="Build" Condition="Exists('/usr/lib/x86_64-linux-gnu/libopenal.so.1')">
+    <Copy SourceFiles="/usr/lib/x86_64-linux-gnu/libopenal.so.1" DestinationFolder="$(TargetDir)runtimes/linux-x64/native" SkipUnchangedFiles="true"/>
+  </Target>
 </Project>

@@ -86,6 +86,9 @@ public sealed partial class Run
                     || order.Distinct().Count() != order.Length
                     || order.Where((tile, index) => (uint)tile >= order.Length
                         || (rules.Map[tile] <= 0 || rules.Map[index] <= 0) && tile != index).Any())
+                || board.Events is null || board.Events.Any(e=>(uint)e>=Events.Length) || board.Traffic is not (0 or 25 or -15)
+                || board.Lot is {} lot && (lot.Bids is not {Length:3} || lot.Limits is not {Length:3} || lot.Leader is < -1 or > 2
+                    || lot.Price<0 || (lot.Code==null ? (uint)lot.Event>=Events.Length : lot.Event!=-1 || !rules.Stock.Any(i=>i.Code==lot.Code)))
                 || board.Offers is null || board.OfferKinds is null
                 || (board.OfferKinds.Length != 0 && board.OfferKinds.Length != board.Offers.Length)
                 || !ValidShopChoices(board.CreativeOptions) || !ValidShopChoices(board.TradeOptions)

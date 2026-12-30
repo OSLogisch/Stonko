@@ -7,6 +7,10 @@ public sealed partial class Run
     sealed class BoardState
     {
         public BoardState() { }
+        public Auction? Lot { get; set; }
+        public List<int> Events { get; set; } = [];
+        public int Traffic { get; set; }
+        public int NextCoupon { get; set; }
 
         public int[]? TileOrder { get; set; }
         public int SwapFirst { get; set; }

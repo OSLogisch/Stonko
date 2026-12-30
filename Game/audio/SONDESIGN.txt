@@ -1,0 +1,7 @@
+STONKO original sound effect pack. 24 kHz mono PCM WAV, no external recordings.
+Events should be one-shot, not frame-triggered; throttle hover and step sounds; 3 dice and 2 step variants chosen randomly independently from gameplay RNG. Separate SFX volume and mute, preloaded assets, limit concurrent coin sounds, respect reduced motion/audio settings.
+
+Audition order:
+01-Menue-Karten: ui-hover, menu-open, menu-close, card-flip, card-discard, card-upgrade, market-refresh
+02-Spielbrett-Wirtschaft: dice-variant-1, dice-variant-2, dice-variant-3, pawn-step-1, pawn-step-2, pawn-land, rent-income, money-spent, sell, build-start, build-complete
+03-Ereignisse-Erfolge: event-reveal, event-positive, event-negative, event-mystery, district-complete, round-clear, boss-clear, round-failed, unlock

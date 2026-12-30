@@ -66,7 +66,7 @@ sealed partial class City
     {
         if (item.Code is not { } code) return;
         int id=int.Parse(code.AsSpan(1))-1;
-        if (item.Single) Print(id%20*32,2988+id/20*32,32,32,rect);
+        if (item.Single) Print(id%20*48,3060+id/20*36,48,36,rect);
         else
         {
             Frame(rect.X-5,rect.Y-5,rect.Width+10,rect.Height+10,parchment,item.Rarity=="G" ? parchment : gold);
@@ -85,8 +85,8 @@ sealed partial class City
         for (int i=0;i<StockCount;i++)
             if (SingleAt(i)==single) { count++; if (i<slot) rank++; }
         int step=888/Math.Max(4,count);
-        int width=single ? Math.Min(104,step-12) : Math.Min(144,step-20);
-        return new(270+step*rank+(step-width)/2,single ? 478 : 132,width,single ? 72 : width*3/2);
+        int width=single ? Math.Min(104,step-12) : Math.Min(124,step-20);
+        return new(270+step*rank+(step-width)/2-(single ? 26 : 0),single ? 373 : 122,width,single ? 72 : width*3/2);
     }
 
     int OfferSlot(int x,int y)
@@ -96,45 +96,72 @@ sealed partial class City
         return -1;
     }
 
+    void Slot(Rectangle r)
+    {
+        var c=gray*.62f;
+        foreach(int x in new[]{r.X,r.Right-2}) Box(x,r.Y+5,2,r.Height-10,c);
+        foreach(int y in new[]{r.Y,r.Bottom-2}) Box(r.X+5,y,r.Width-10,2,c);
+        foreach(int x in new[]{r.X+2,r.Right-5})
+            foreach(int y in new[]{r.Y+2,r.Bottom-5}) Box(x,y,3,3,c);
+    }
+
+    void Info(Rectangle anchor,string title,string category,string description,string value="")
+    {
+        int x=anchor.Right+408<1200 ? anchor.Right+10 : anchor.Left-408;
+        int h=106+22*(description.Length/25+1);
+        int y=Math.Clamp(anchor.Y-10,12,706-h);
+        if(anchor.Y>=500) y=anchor.Y-h-6;
+        Frame(x,y,398,h,parchment,gold);
+        Frame(x+6,y+6,386,42,ink,petrol);
+        Center(x+199,y+18,title,white,title.Length>29 ? 1 : 2);
+        Label(x+16,y+62,category,petrol);
+        Label(x+224,y+62,value,ruby,value.Length>12 ? 1 : 2);
+        Paragraph(x+16,y+89,description,ink,30,1+description.Length/25);
+    }
+
+    void ItemInfo(Item item,Rectangle rect,int index=-1)
+    {
+        string value="";
+        if(index>=0)
+        {
+            int price=run.OfferPrice(index);
+            value=!run.Available(index) ? "Belegt" : (item.Single ? run.Bag.Count>=3 : run.Licenses.Count>=5)
+                ? $"Voll ${price}" : price>run.Money ? $"Fehlt ${price-run.Money}" : $"${price}";
+        }
+        Info(rect,item.Name,item.Single ? "Artikel" : $"Lizenz {item.Rarity}",item.Hint,value);
+    }
+
+    static Rectangle Owned(int i) => i<5 ? new(292+i*85,516,50,75) : new(782+(i-5)*130,519,96,72);
+    static int OwnedAt(int x,int y)
+    {
+        for(int i=0;i<8;i++) if(Owned(i).Contains(x,y)) return i;
+        return -1;
+    }
+    string DistrictName => run.DistrictAt(run.Position)>0 ? rules.Districts[run.DistrictAt(run.Position)-1].Name :
+        boards.Boards[Math.Max(0,rules.Board-1)].Name;
     void Market()
     {
+        Label(26,62,$"{DistrictName} / Feld {run.Position:00}",mint,1);
+        Frame(752,20,158,50,petrol,blue);
+        Center(831,36,"[M] Karte",white);
         Frame(16,105,215,191,ink,blue);
         Label(32,128,"Rundengewinn",gray);
-        Label(32,165,$"${run.Profit}",mint,3);
+        Label(32,165,$"${run.Profit}",mint,run.Profit>999999 ? 2 : 3);
         Label(32,218,"Bossziel",gray);
-        Label(32,252,$"${run.Target}",white,3);
+        Label(32,252,$"${run.Target}",white,run.Target>999999 ? 2 : 3);
         Frame(16,314,215,58,run.CanRefresh ? jade : panel,petrol);
         Center(124,334,"[R] Neu ziehen",white);
         Center(124,386,"$20",gold);
-        Frame(16,421,215,157,ink,blue);
-        Label(28,435,$"Lizenzen {run.Licenses.Count}/5",white);
-        Item? detail=null;
-        for (int i=0;i<5;i++)
-        {
-            int x=32+i*38;
-            Box(x,465,27,42,panel);
-            if (i>=run.Licenses.Count) continue;
-            var item=run.Licenses[i];
-            Illustration(item,new(x,465,27,42));
-            if (Over(x-4,460,36,54))
-            {
-                detail=item;
-                int price=run.RefinementPrice(i);
-                if (price>=0) Label(30,592,$"F{i+1} +8 / ${price}",gold);
-            }
-        }
-        for (int i=0;i<run.Bag.Count;i++)
-        {
-            Illustration(run.Bag[i],new(29+64*i,524,40,40));
-            Label(71+64*i,548,"ZXC"[i].ToString(),white,1);
-            if (Over(26+64*i,520,58,48)) detail=run.Bag[i];
-        }
-        Frame(16,646,215,57,ruby,Color.Lerp(ruby,white,.3f));
+        Frame(16,426,215,180,run.Lot==null ? panel : new Color(78,39,65),run.CanBid ? gold : blue);
+        Center(124,444,"[A] Auktion",white);
+        Mystery(124,478,1);
+        Center(124,574,run.Lot==null ? "Kein Los" : run.Lot.Closed ? "Ergebnis" : run.CanBid ? "Mystery" : "Kein Platz",gold);
+        Frame(16,646,215,57,ruby,gold);
         Center(124,666,"[Enter] Weiter",white);
-        Frame(250,82,932,328,new Color(35,54,93),petrol);
-        Frame(250,424,932,172,new Color(32,79,85),petrol);
-        Label(275,98,"Lizenzen",white);
-        Label(275,442,"Artikel",white);
+        Frame(250,87,932,267,new Color(35,54,93),petrol);
+        Frame(250,362,932,99,new Color(32,79,85),petrol);
+        Center(710,95,"Lizenz-Händler",white);
+        Label(260,370,"Artikel",white,1);
         for (int i=0;i<StockCount;i++)
         {
             int index=shopPage*9+i;
@@ -142,26 +169,41 @@ sealed partial class City
             var rect=Rack(i);
             int cx=rect.Center.X;
             bool focus=marketFocus>=0 ? marketFocus==i : rect.Contains(pointerX,pointerY);
-            if (focus) { detail=item; rect.Y-=6; }
-            if (item.Single)
-            {
-                Frame(rect.X,rect.Y,rect.Width,rect.Height,Color.Lerp(panel,Covers[(i+4)%12],.52f),focus ? gold : petrol);
-                Illustration(item,new(cx-32,rect.Y+4,64,64));
-            }
-            else Illustration(item,rect);
+            if (focus) rect.Y-=4;
+            Illustration(item,rect);
             if (!run.Available(index)) Box(rect.X,rect.Y,rect.Width,rect.Height,ink*.65f);
-            int y=item.Single ? 558 : 363;
             string price=run.Available(index) ? $"[{i+1}] ${run.OfferPrice(index)}" : "Belegt";
-            if (!item.Single) Frame(cx-67,y-5,134,36,focus ? ruby : new Color(126,83,42),gold);
-            Center(cx,y+4,price,focus ? white : item.Single ? gold : parchment);
+            int px=item.Single ? cx+80 : cx,py=item.Single ? 405 : 326;
+            if(!item.Single) Frame(cx-66,317,132,31,focus ? ruby : new Color(126,83,42),gold);
+            Center(px,py,price,focus ? white : item.Single ? gold : parchment,item.Single ? 1 : 2);
         }
-        Frame(250,662,932,46,ink,petrol);
-        if (detail!=null)
+        Box(250,470,932,129,ink*.35f);
+        Label(270,479,$"Bestand   Lizenzen {run.Licenses.Count}/5",white);
+        Label(769,479,$"Artikel {run.Bag.Count}/3",white);
+        for(int i=0;i<8;i++)
         {
-            Label(264,677,detail.Name,gold,detail.Name.Length>18 ? 1 : 2);
-            Hint(495,675,detail.Hint,white,110);
+            var rect=Owned(i);
+            var item=i<5 ? run.Licenses.ElementAtOrDefault(i) : run.Bag.ElementAtOrDefault(i-5);
+            if(item==null) Slot(rect);
+            else Illustration(item,rect);
         }
-        else Hint(265,677,notice!="" ? notice : run.BossRestriction.Length>0 ? run.BossRestriction :
-            "[Tab] Details   [F1-F5] Ablegen   [SHIFT+F1-F5] Veredeln   [Z/X/C] Artikel   [K] Katalog   [Esc] Pause",gray,145);
+        Hint(260,680,notice!="" ? notice : run.BossRestriction.Length>0 ? run.BossRestriction :
+            "[Tab] Details  [F1-F5] Ablegen  [Shift+F1-F5] Veredeln  [Z/X/C] Artikel  [K] Katalog  [Esc] Pause",gray,145);
+    }
+
+    void MarketDetail()
+    {
+        int slot=marketFocus>=0 ? marketFocus : OfferSlot(pointerX,pointerY);
+        int i=marketFocus>=StockCount ? marketFocus-StockCount : OwnedAt(pointerX,pointerY);
+        if(slot>=0 && slot<StockCount && run.Offer(shopPage*9+slot) is {} offer)
+            {
+                ItemInfo(offer,Rack(slot),shopPage*9+slot);
+                if(tapped==slot) Label(260,699,"Erneut antippen zum Kaufen",gold,1);
+            }
+        else if(i>=0 && (i<5 ? run.Licenses.ElementAtOrDefault(i) : run.Bag.ElementAtOrDefault(i-5)) is {} item)
+        {
+            ItemInfo(item,Owned(i));
+            if(i<5 && run.RefinementPrice(i)>=0) Label(34,619,$"F{i+1} +8 / ${run.RefinementPrice(i)}",gold,1);
+        }
     }
 }

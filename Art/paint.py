@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 from math import sin,pi
 import json
-sheet=Image.new('RGBA',(1024,3100))
+sheet=Image.new('RGBA',(1024,3980))
 ink='#151627'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffc047'; red='#ff494e'; rose='#a82d52'; sea='#308cf5'; navy='#25425a'; mint='#32dfac'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
@@ -582,6 +582,7 @@ for i in range(12):
     a.alpha_composite(sp,((32-sp.width)//2,32-sp.height))
     save(i*32,780)
 for row in range(3,720,4):sheet.putpixel((980,row),(0,0,0,39))
+exec(open("Art/districts.py").read())
 sheet.save('Game/Harbor.png')
 
 def verify(x,y,w,h,columns,count):

@@ -18,3 +18,10 @@ Nach dem Atlasbau erstellt `python3 Art/matrix.py` die [Asset-Matrix](Matrix.csv
 Die Kamera bewegt pro Feld das Panorama um 2, Fähren um 7, Ufer um 15 und Poller um 82 Atlaspixel. Der Kai bewegt sich um 68 Atlaspixel. Die Animation endet nach 18 Taktzyklen.
 
 [Visueller Vergleich](Review.jpg) – links Freigabe, rechts MonoGame-Galerie mit Testspielständen (Seed 77).
+
+Phase 2 (30.12.2026) uses Leon's approved STONKO transfer package
+9462101de8edf11de1906d439719baee4f6a12b7f0cd2b6ea0d256a9d3262ba8.
+Art/native contains the four STONKO article prints and panorama-harbor-A.
+Art/districts.py combines these with the existing catalog art.
+Game/audio contains the original 34 WAV cues and unmodified Ogg loops
+Börsenfieber (menu), Markt bei Nacht (run) and Nachtlinie (shop).

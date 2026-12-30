@@ -72,9 +72,13 @@ sealed partial class City : Game
         harbor = Texture2D.FromStream(GraphicsDevice, stream);
         font = Pixel.Create(harbor);
         IsMouseVisible = true;
+#if !GALLERY
+        LoadAudio();
+#endif
     }
     protected override void UnloadContent()
     {
+        DisposeAudio();
         picture.Dispose();
         glow.Dispose();
         highlight.Dispose();
@@ -85,9 +89,13 @@ sealed partial class City : Game
     protected override void Update(GameTime time)
     {
 #if GALLERY
+        if(Environment.GetEnvironmentVariable("STONKO_AUDIO_TEST")=="1") { AudioCheck(); Exit(); return; }
         if (dirty) { Gallery(); Exit(); return; }
 #endif
+        Mix();
         var keys = Keyboard.GetState();
+        int events=run.EventCount;
+        if(bump>0) { bump--; dirty=true; }
         int from = run.Position, previousRound = run.Round, previousMoney = run.Money;
         var oldRun = run;
         var page = (screen, showingCatalog, choosingCity, choosingBoard, setupPage, run.State);
@@ -101,12 +109,48 @@ sealed partial class City : Game
                 if (previous.IsKeyDown(key)) continue;
                 dirty = true;
                 notice = "";
-                if (!Navigate(key)) notice = "Aktion nicht moeglich";
+                var before=(run.State,run.Licenses.Count,Articles:run.Bag.Count,Level:run.Level(from),
+                    screen,showingCatalog,auction,Closed:run.Lot?.Closed,progress.Pending);
+                bool ok=Navigate(key);
+                if (!ok) { notice = "Aktion nicht moeglich"; Cue("blocked"); }
                 else if (screen == Screen.Game && !choosingCity && !choosingBoard && setupPage == 0 && !showingCatalog)
                 {
                     profileDirty |= progress.RecordAchievements(run);
                     if (run.State == Phase.Won) RecordVictory();
                     else StoreProfile();
+                }
+                if(ok)
+                {
+                    bool built=oldRun==run && run.Level(from)>before.Level;
+                    string cue=oldRun!=run ? "card-slide" :
+                        run.State==Phase.Lost ? "round-failed" :
+                        run.State==Phase.Won || previousRound==3 && run.Round!=3 ? "boss-clear" :
+                        run.State!=before.State ? run.State==Phase.Shop ? "round-clear" : "menu-close" :
+                        auction && !before.auction ? "event-mystery" :
+                        auction && before.Closed==false && run.Lot?.Closed==true ? "event-reveal" :
+                        auction && key==Keys.Enter ? "money" :
+                        run.EventCount!=events ? "event-reveal" :
+                        built ? "build-start" :
+                        before.screen!=screen || before.showingCatalog!=showingCatalog ? key==Keys.Escape ? "menu-close" : "menu-open" :
+                        run.Licenses.Count<before.Count ? "sell" :
+                        run.Bag.Count<before.Articles ? "card-discard" :
+                        run.Licenses.Count>before.Count || run.Bag.Count>before.Articles ? "purchase" :
+                        key==Keys.R && run.State==Phase.Shop ? "market-refresh" :
+                        key==Keys.Tab ? "card-flip" :
+                        run.Position!=from ? (animate ? $"dice-variant-{Random.Shared.Next(1,4)}" : "dice-roll") :
+                        key==Keys.F8 || IsShift && key>=Keys.F1 && key<=Keys.F5 ? "card-upgrade" :
+                        run.Money<previousMoney ? "money-spent" : "button";
+                    Cue(cue);
+                    if(progress.Pending!=before.Pending) Cue("unlock");
+                    if(built)
+                    {
+                        Cue("build-complete");
+                        if(before.Level==0 && run.DistrictAt(from)>0 && Enumerable.Range(0,20).Count(
+                            t=>run.DistrictAt(t)==run.DistrictAt(from) && run.Level(t)>0)==4) Cue("district-complete");
+                    }
+                    if(oldRun==run && run.EventCount!=events) Cue(run.LastEvent is 1 or 3 ? "event-negative" : "event-positive");
+                    else if(oldRun==run && run.Position!=from && run.Money>previousMoney)
+                        Cue(run.Level(run.Position)>0 ? "rent-income" : "money");
                 }
                 break;
             }
@@ -118,7 +162,8 @@ sealed partial class City : Game
             gain = run.Money - previousMoney;
             payout = 32;
         }
-        if (oldRun != run) { motion = payout = 0; overlay = 0; distance = run.Position; }
+        if(oldRun==run && events!=run.EventCount && run.State==Phase.Play) eventOpen=true;
+        if (oldRun != run) { auction=run.Lot is {Started:true,Closed:false}; eventOpen=shopMap=false; raise=1; motion = payout = 0; overlay = 0; distance = run.Position; }
         else if (run.Position != from)
         {
             travel = (run.Position - from + 20) % 20;
@@ -350,9 +395,12 @@ sealed partial class City : Game
             return run.SchedulePrototype(prototypeSide, key == Keys.OemPlus ? 1 : -1);
         if (run.State == Phase.Shop)
         {
+            if(key==Keys.M) { shopMap=true; return true; }
+            if(key==Keys.A && (run.CanBid || run.Lot?.Closed==true)) { auction=true; raise=1; return true; }
+            if(key==Keys.Back) { marketFocus=tapped=-1; return true; }
             if (key==Keys.Tab && StockCount>0)
             {
-                marketFocus=(marketFocus+1)%StockCount;
+                marketFocus=(marketFocus+1)%(StockCount+8);
                 return true;
             }
             if (key == Keys.Enter) { marketFocus=-1; run.Leave(); shopPage = 0; return true; }
@@ -372,7 +420,7 @@ sealed partial class City : Game
                 return false;
             }
             if (key == Keys.F8) return run.UpgradeSite(5 + siteChoice * 5);
-            if (key == Keys.R) return run.Refresh();
+            if (key == Keys.R) { tapped=marketFocus=-1; return run.Refresh(); }
             if (key >= Keys.F1 && key <= Keys.F5)
             {
                 int slot = key - Keys.F1;
@@ -646,9 +694,11 @@ sealed partial class City : Game
             return;
         }
         if (run.State != Phase.Shop) { HarborBoard(); FinishFrame(); return; }
-        Center(600,32,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7   Runde {run.Round}",white,3);
-        Label(936,26,$"${run.Money}",gold,4);
-        Shop();
+        Center(508,32,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7   Runde {run.Round}",white,3);
+        Label(936,26,$"${run.Money}",gold,run.Money>999999 ? 3 : 4);
+        if(auction) AuctionView();
+        else if(shopMap) FullMap();
+        else { Shop(); if(!run.AwaitingTrade) MarketDetail(); }
         FinishFrame();
     }
 
@@ -763,6 +813,13 @@ sealed partial class City : Game
             Paragraph(x+84,y+32,open ? entry.Description : $"Gesperrt. {entry.Description}",white,39,5);
         }
 
+        for(int i=0;i<count;i++)
+        {
+            var r=new Rectangle(24+i%2*580,226+i/2*134,572,130);
+            var entry=entries[first+i];
+            if(r.Contains(pointerX,pointerY) && ShopCatalog.Items.FirstOrDefault(it=>entry.Name.StartsWith(it.Code+" ")) is {} item)
+                ItemInfo(item,r);
+        }
         if (entries.Length > CatalogPageSize)
         {
             int pages = (entries.Length + CatalogPageSize - 1) / CatalogPageSize;
@@ -887,12 +944,12 @@ sealed partial class City : Game
             return;
         }
         Market();
-        if (run.OfferCount > 9) Label(850, 444, $"[PFEILE] Seite {shopPage + 1}/{(run.OfferCount + 8) / 9}", mint, 1);
+        if (run.OfferCount > 9) Label(976, 96, $"[PFEILE] Seite {shopPage + 1}/{(run.OfferCount + 8) / 9}", mint, 1);
         if (run.CreativeCount > 0)
         {
             string choices = string.Join("   ", Enumerable.Range(0, run.CreativeCount)
                 .Select(i => $"[STRG+{i + 1}] {run.CreativeItem(i).Name}"));
-            Label(260, 598, $"Gratiswahl  {choices}", gold, 1);
+            Label(260, 601, $"Gratiswahl  {choices}", gold, 1);
         }
         if (articleChoice >= 0 && run.ArticleTargetKind(articleChoice) == "Neues Zielfeld")
             Label(260, 611, $"[  ] Ziel {ArticleTarget:00}   [ENTER] Tauschen   [BACKSPACE] Zurück", gold, 1);

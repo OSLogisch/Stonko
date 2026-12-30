@@ -40,12 +40,14 @@ public sealed partial class Run
         if (!rules.CatalogShop) return;
         var board = boardState!;
         board.Refreshed = false;
+        board.Lot = null;
         board.Offers = new int[Complete(5) ? 9 : 8];
         board.OfferKinds = new bool[board.Offers.Length];
         Array.Fill(board.OfferKinds, true, 4, board.Offers.Length - 4);
         Array.Fill(board.Offers, -1);
         DrawOffers();
         board.CreativeOptions = Round == 1 && Complete(4) ? RandomArticles(3) : [];
+        PrepareAuction();
     }
 
     void DrawOffers()

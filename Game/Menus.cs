@@ -23,6 +23,8 @@ sealed partial class City
         if (showingCatalog) return Act(key);
         if (screen == Screen.Game)
         {
+            if(eventOpen) { eventOpen=false; if(key is Keys.Enter or Keys.Escape or Keys.Back) return true; }
+            if(shopMap || auction) return MarketAction(key);
             if (key != Keys.Escape) return Act(key);
             if (choosingBoard || setupPage != 0 || choosingReward) return Act(Keys.Back);
             screen = choosingCity ? Screen.Home : Screen.Pause;
@@ -36,6 +38,7 @@ sealed partial class City
         if (screen is Screen.Stats or Screen.Options or Screen.Awards)
         {
             if (key is Keys.Escape or Keys.Back) screen = parent;
+            else if(screen==Screen.Options && key is Keys.M or Keys.S or Keys.L) Volume(key);
             else if (screen == Screen.Options && key == Keys.C) crt = (crt+1)%3;
             else if (screen == Screen.Options && key is Keys.Enter or Keys.Space)
             {
@@ -156,6 +159,8 @@ sealed partial class City
                 Label(104, 344, "[Enter] Bewegung umschalten", white);
                 Label(104, 454, $"[C] CRT   {DisplayModes[crt]}", gold, 3);
                 Label(104, 396, "Kamera / Ertrag / Menüwechsel", gray);
+                Label(104,516,$"[L] Musik {music*10}%   [S] Effekte {sfx*10}%",white);
+                Label(104,558,$"[M] Stumm   {(muted ? "An" : "Aus")}",mint);
             }
             if (screen == Screen.Boss)
             {

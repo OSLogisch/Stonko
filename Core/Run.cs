@@ -121,6 +121,7 @@ public sealed partial class Run(Rules rules, int seed)
             + Bonus(Effect.Flat, i) + (level - 1) * modifiers.Sum(Effect.Building, context);
         long percent = 100L + modifiers.Sum(Effect.Boost, context) + 10L * (holdings[group] - 1);
         if (boardState is null) return modifiers.RentPayment(context, rent, percent, share);
+        percent += boardState.Traffic;
         Span<int> factors = stackalloc int[32];
         int count = StreetRent(i, landing, ref rent, ref percent, factors);
         count += LicenseRent(i, landing, ref rent, ref percent, factors[count..]);
@@ -221,8 +222,15 @@ public sealed partial class Run(Rules rules, int seed)
         var slots = item.Single ? bag : licenses;
         int price = OfferPrice(i);
         if (slots.Count >= (item.Single ? 3 : 5) || !Pay(price)) return false;
-        slots.Add(item);
         sold[i] = true;
+        Receive(item,price);
+        return true;
+    }
+
+    void Receive(Item item,int price)
+    {
+        var slots = item.Single ? bag : licenses;
+        slots.Add(item);
         if (boardState is { } board)
         {
             board.ShopPurchased = true;
@@ -241,7 +249,6 @@ public sealed partial class Run(Rules rules, int seed)
             }
         }
         if (!item.Single) modifiers.Add(item);
-        return true;
     }
 
     public bool MoveLicense(int slot, int step)
@@ -348,6 +355,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             board.BasarActive = !board.ShopPurchased;
             LeaveAdvancedShop();
+            board.Lot = null;
         }
         Round++;
         Profit = 0;
@@ -481,6 +489,7 @@ public sealed partial class Run(Rules rules, int seed)
             CloseAdvancedLicenses();
             CloseLicenses();
             CloseBoardRound();
+            if (boardState != null) boardState.Traffic = 0;
             RestoreTemporarySwap();
             Finish();
         }
@@ -488,6 +497,7 @@ public sealed partial class Run(Rules rules, int seed)
         {
             end = destination;
             Position = end;
+            if (EventField(end)) ResolveEvent(EventDraw());
             if (rules.Figure == 6 && boardState?.FigureArrival == end && SiteType(end) == 1) Earn(30);
             if (boardState is { NightBus: true } && OwnsSite(end))
             {
@@ -551,7 +561,8 @@ public sealed partial class Run(Rules rules, int seed)
                 board.ShopPurchased = false;
                 board.BoughtArticle = false;
                 board.RefinedThisShop = board.FigureOfferUsed = board.LiquidatorUsed = false;
-                board.LicenseCoupon = 0;
+                board.LicenseCoupon = board.NextCoupon;
+                board.NextCoupon = 0;
                 OpenShop();
             }
         }
