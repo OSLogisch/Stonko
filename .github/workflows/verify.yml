@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Install desktop test dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1 imagemagick
       - run: dotnet build Stonko.sln -c Release
       - name: Regression tests and city simulations
         shell: bash
@@ -31,11 +36,6 @@ jobs:
           python3 Art/matrix.py
           git diff --exit-code -- Art/Matrix.csv
           python3 -c "from PIL import Image; assert Image.open('/tmp/original.png').tobytes() == Image.open('Game/Harbor.png').tobytes()"
-      - name: Install desktop test dependencies
-        shell: bash
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb xdotool openbox libopenal1 imagemagick
       - name: Desktop smoke test
         env:
           ALSOFT_DRIVERS: "null"
