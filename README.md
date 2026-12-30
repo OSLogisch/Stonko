@@ -15,7 +15,7 @@ Unter Optionen schaltet C zwischen CRT aus, sanft und stark. Enter pausiert die 
 | Hauptmenü und Pause | 1 oder Enter startet die Auswahl bzw. setzt den Run fort. 3–6 öffnen Katalog, Erfolge, Statistik und Optionen. Esc pausiert im Run und geht in Untermenüs zurück. 7 speichert in der Pause und beendet das Spiel. |
 | Im Run | Leertaste würfelt. Tab zeigt den Wurf vor der Bewegung und erlaubt bei komplettem Campus einen Neuwurf. B kauft oder baut die aktuelle Straße. Auf einem Bauplatz wählst du mit 1–3 den Anlagentyp. |
 | Artikel und Ziele | F1–F3 verbrauchen Artikel. Die eckigen Klammern wählen ein Zielfeld. M und danach 1–5 weisen dieses Ziel einer geeigneten Lizenz zu. Weitere Optionen stehen am Brett. |
-| Shop | 1–9 kaufen. Pfeiltasten blättern bei weiteren Angeboten. R zieht offene Angebote für 20 neu. F1–F5 legen Lizenzen ab. Shift+F1–F5 veredelt. Strg+F1–F5 verschiebt Lizenzen nach links, mit zusätzlicher Shift-Taste nach rechts. |
+| Shop | Tab zeigt die Details des nächsten Angebots. 1–9 kaufen. Pfeiltasten blättern bei weiteren Angeboten. R zieht offene Angebote für 20 neu. F1–F5 legen Lizenzen ab. Shift+F1–F5 veredelt. Strg+F1–F5 verschiebt Lizenzen nach links, mit zusätzlicher Shift-Taste nach rechts. |
 | Anlagenausbau | F7 wählt eine eigene Anlage im Shop. F8 baut sie für 80 aus. |
 | Sammlung und Spielstand | K öffnet den Katalog. Zifferntasten wechseln die Kategorie, Pfeiltasten die Seite. Schrägstrich aktiviert die Suche nach Namen, IDs, Effekten und Partnern. F6 speichert, F9 lädt. |
 | Nach dem Run | M öffnet die Stadtwahl. R wiederholt den Seed, N startet einen neuen. Offene Siegesprämien lassen sich mit P in der Stadtwahl einlösen. |

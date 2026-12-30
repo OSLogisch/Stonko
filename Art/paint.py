@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 from math import sin,pi
 import json
-sheet=Image.new('RGBA',(1024,2628))
+sheet=Image.new('RGBA',(1024,3100))
 ink='#151627'; cream='#ffedcd'; snow='#fff9eb'; sun='#ffc047'; red='#ff494e'; rose='#a82d52'; sea='#308cf5'; navy='#25425a'; mint='#32dfac'; plum='#9951c5'
 colors=[red,sea,mint,plum,sun,'#f48251','#42becd','#8589de','#f76fa4','#efaa4e','#98c94c','#df5854']
 def start(w=32,h=32):
@@ -30,53 +30,14 @@ for n in range(5):
  ('#79cbd4','#b9e8e1','#fff0ae','#60bbad','#22657a','#417575','#9dbe78'),
  ('#4d427f','#9964a4','#ffac91','#7959a2','#24284e','#312d60','#75558e'),
  ('#bd4971','#fd897b','#ffda88','#ce6072','#483566','#5e325d','#c16974')][n]
- # Screen-printed sunset, stepped silhouettes and blocks of reflected light.
- for y,c in enumerate([shadow,sky,mid,haze,water,deep]):
-  r(0,[0,10,24,42,74,145][y],400,120,c)
- cx=[282,126,312,90,230][n]
- ball(cx,39,28,sun);ball(cx,38,24,haze)
- for k in range(16):
-  x=(71*k+n*21)%400;y=4+k*13%35
-  r(x,y,14+4*(k%5),3,mid if k%2 else haze)
-  r(x+6,y-3,9,3,mid if k%2 else haze)
- for k in range(20):
-  x=k*20;y=31+(k*13+n*7)%33
-  r(x,y,18,74-y,lit)
-  r(x+4,y-5,10,6,lit)
- for k in range(16):
-  x=k*25;y=48+(k*17+n*5)%17
-  r(x,y,25,75-y,shadow)
-  if n==0:
-   p(shadow,x,y,x+12,y-10-k%3*4,x+24,y)
-   if k%5==2:
-    r(x+6,y-25,12,26,shadow);p(shadow,x+4,y-25,x+12,y-40,x+20,y-25)
-    ball(x+12,y-19,3,haze)
-  if n==1:r(x+4,y-10,15,12,shadow);r(x+9,y-20,3,14,shadow)
-  if n==2:ball(x+10,y,10,shadow)
-  if n==3:
-   for t in range(3):r(x+3*t,y-7*t,24-6*t,8,shadow)
-  if n==4:p(shadow,x-4,y,x+12,y-9,x+29,y);r(x+9,y-16,6,12,shadow)
-  for u in range(3):r(x+4+6*u,y+4,3,5,haze if (k+u)%3 else lit)
- if n==1:
-  for x in [60,245]:
-   r(x,22,5,48,shadow);r(x-9,22,48,4,shadow)
-   line(shadow,x,22,x+6,12,x+36,22,w=2);r(x+28,25,2,11,shadow)
- if n==2:
-  for x in [63,254]:
-   p(shadow,x-8,70,x,30,x+8,70)
-   for dx,dy in [(8,17),(-17,8),(-8,-17),(17,-8)]:line(shadow,x,35,x+dx,35+dy,w=4)
- if n==3:
-  for x in [175,320]:
-   r(x,20,21,48,shadow);r(x+5,13,11,12,shadow);r(x+9,4,3,11,haze)
-   for u in range(3):r(x+3+6*u,24,3,30,lit)
- if n==4:
-  for x in [94,338]:
-   for t in range(3):
-    y=56-t*17
-    r(x-10,y,20,18,shadow);p(shadow,x-19,y,x,y-12,x+19,y)
-    r(x-12,y,24,2,haze)
- for i in range(58):r(i*67%400,77+i*19%170,7+i%24,3,[mid,deep,water][i%3])
- for i in range(9):r(cx-23+i*17%29,75+6*i,38-3*i,3,haze)
+ # Grade the water from the painted reflection into the local harbour colour.
+ bay=Image.open('Art/Bays.png').convert('RGBA').crop((0,n*80+1,400,n*80+79))
+ a.paste(bay,(0,0))
+ for y in range(78,260):
+  base=Image.new('RGBA',(400,1),water if y<150 else deep)
+  row=bay.crop((0,76-y%5,400,77-y%5))
+  a.paste(Image.blend(row,base,min(.94,(y-76)/49)),(0,y))
+ for i in range(145):r((i*67)%400,81+i*19%174,2+i%11,1,[mid,deep,water][i%3])
  preview=a.copy()
  def layer(j):
   # Stack city, trees and pier beside the sky. Ignore only fully transparent rows.
@@ -443,6 +404,46 @@ for i,item in enumerate(json.load(open('Core/shop.json'))):
  if emblem=='key':ball(26,21,3,sun);ball(26,21,1,ink);line(sun,21,26,25,22,w=2)
  slot=int(code[1:])-1+(40 if code.startswith('L') else 0)
  icon=a
+ if code.startswith('L'):
+  index=slot-40
+  start(48,72)
+  example={'L01':1,'L02':2,'L16':3,'L03':4}.get(code)
+  if example:
+   a=Image.open(f'Art/native/license-example-{example}.png').convert('RGBA')
+  else:
+   # Printed district scenery under the item's own illustration.
+   district=index%5
+   left=(index*53)%352
+   scene=sheet.crop((left,1088+260*district,left+48,1160+260*district))
+   a=Image.blend(scene,Image.new('RGBA',a.size,c),.42)
+   d=ImageDraw.Draw(a)
+   for row in range(48,72):
+    r(0,row,48,1,navy if row%5 else ink)
+   # Street frontage behind the seal. Property cards foreground the
+   # facade, other licenses foreground their individual object.
+   building=(index*7)%48
+   u,v=400+building%9*64,520+building//9*64
+   facade=sheet.crop((u,v,u+64,v+64))
+   property_card=index<12 or 50<=index<60 or index in (71,80,81,82,86,87,89,95,96)
+   if property_card:
+    a.alpha_composite(facade,(-8,0))
+    art=icon.resize((22,22),0)
+    a.alpha_composite(art,(23,48))
+   else:
+    a.alpha_composite(facade.resize((33,33),0),(-5,25))
+    art=icon.resize((40,40),0)
+    a.paste(ink,(6,28,46,68),art.getchannel('A'))
+    a.alpha_composite(art,(4,25))
+   a=Image.blend(a,Image.new('RGBA',a.size,'#6c3937'),.11)
+  save(index%20*48,2628+index//20*72)
+ else:
+  kind={'C14':'ticket','C24':'clock','C30':'coin','C01':'die'}.get(code)
+  if kind:
+   icon=Image.open('Art/native/'+('die-example' if kind=='die' else 'consumable-'+kind)+'.png').convert('RGBA')
+   icon.thumbnail((32,32),0)
+  start()
+  a.alpha_composite(icon,((32-icon.width)//2,(32-icon.height)//2))
+  save((slot%20)*32,2988+slot//20*32)
  start()
  # Foil borders, halftone field and offset print shadow.
  license=code.startswith('L')
@@ -510,28 +511,76 @@ for rect in [(400,520,976,904),(0,780,384,844),(800,1088,1024,1344),(800,0,896,2
  printart=art.convert('RGB').quantize(palette=palette,dither=0).convert('RGBA')
  printart.putalpha(art.getchannel('A'))
  sheet.paste(printart,rect)
-# Tileable city plan. Parcel edges, transit lines, river and bridges.
-from random import Random
-rng=Random(42)
+# A slanted, seamless plan in parcel coordinates. The transform repeats
+# every 320 x 240 pixels and keeps both edges aligned during panning.
 start(320,240)
-r(0,0,320,240,'#14203e')
-for x in range(0,320,40):
- for y in range(0,240,30):
-  c=rng.choice(['#214260','#333564','#195167','#493660','#26545b'])
-  r(x+2,y+2,36,26,c)
-  for j in range(4):
-   r(x+4+j%2*17,y+4+j//2*12,14,9,'#162d4b' if rng.random()<.85 else '#277467')
-for x in range(320):
- y=120+int(40*sin(x*pi/160))
- r(x,y-15,1,31,'#287999')
- r(x,y-12,1,25,'#174776')
-for y,c in [(30,'#b34266'),(180,'#257b82')]:
- line(c,0,y,60,y,90,y+30,200,y+30,230,y,319,y,w=3)
- for x in (100,160,195):ball(x,y+30,3,cream,c)
-for x in (40,240):
- line('#ad734d',x,0,x,239,w=3)
- for y in (30,90,180):ball(x,y,4,sun,ink)
+for y in range(240):
+ for x in range(320):
+  u,v=(3*x-y)%120,(x+3*y)%80
+  col=('#152d3e','#193644','#18313f','#19313a')[(u//60+2*(v//40))%4]
+  if u<7 or v<7:col='#224153'
+  elif u<10 or v<10:col='#284657'
+  elif u%30<3 or v%20<3:col='#1d3947'
+  elif u%30>24:col='#142c3b'
+  if (x+3*y)%80<3:col='#2a4959'
+  if (3*x-y)%240<4:col='#295053'
+  a.putpixel((x,y),ImageColor.getrgb(col)+(255,))
 save(0,2388)
+
+# Approved portrait cards, occupation backgrounds and full-height figures.
+import math
+def tint(c,f):
+ return tuple(int(v*(1+f)) for v in ImageColor.getrgb(c))
+palettes=[('#dc9b4c','#935332','#f1c96f'),('#67c3db','#285874','#a9e7e6'),('#e27657','#8b373c','#ffad86'),('#d3ab64','#80523b','#f2d79d'),('#9c8ad2','#514475','#d3b9f9'),('#54b6a2','#25635f','#a6ded3'),('#548bc7','#334b82','#a2c5f2'),('#b494cb','#623e80','#e4b5ef'),('#c7a14f','#6c602e','#f6e29d'),('#64a78b','#345c54','#b4dec1'),('#e788a0','#853e68','#ffc4d2'),('#7592ca','#3e4b78','#c6d6f5')]
+for i in range(12):
+    base,deep,hi=palettes[i]
+    # Individual backdrop design: building silhouettes, architectural marks, motion bands, coin ripples,
+    # columns, rails, water, clouds, schematic circuitry, ledger lines, stars, brickwork.
+    area=Image.new('RGB',(66,51),deep);q=ImageDraw.Draw(area);accent=tint(base,-.25);light=tint(base,.16)
+    if i==0:
+      for k in range(7):
+       sx=k*11;h=[14,21,12,29,24,18,27][k];q.rectangle((sx,45-h,sx+8,50),fill=tint(base,-.38));q.line((sx,45-h,sx+8,45-h),fill=accent)
+      q.ellipse((17,3,49,35),fill=accent)
+    elif i==1:
+      for u in range(0,66,8):q.line((u,0,u,50),fill=accent)
+      for v in range(0,51,8):q.line((0,v,65,v),fill=accent)
+      q.rectangle((9,9,56,41),outline=light)
+    elif i==2:
+      for k in range(-2,6):q.polygon([(k*19,0),(k*19+8,0),(k*19-31,51),(k*19-40,51)],fill=accent)
+    elif i==3:
+      for u,v,r in [(10,10,11),(53,15,10),(17,42,11),(48,41,12)]:q.ellipse((u-r,v-r,u+r,v+r),outline=accent,width=2);q.ellipse((u-r+4,v-r+4,u+r-4,v+r-4),outline=light)
+    elif i==4:
+      for u in (5,16,47,58):q.rectangle((u,0,u+4,50),fill=accent)
+      q.rectangle((7,5,58,45),outline=light)
+    elif i==5:
+      for u in (7,55):q.line((u,0,u,50),fill=accent,width=3)
+      for v in range(3,51,8):q.line((4,v,61,v),fill=accent,width=2)
+    elif i==6:
+      for v in range(5,51,8):q.line([(u,v+round(2*math.sin(u*.2))) for u in range(66)],fill=accent,width=2)
+    elif i==7:
+      for u,v in [(10,11),(47,7),(54,34),(7,40)]:q.ellipse((u,v,u+15,v+7),fill=accent)
+      q.line((0,46,65,12),fill=light)
+    elif i==8:
+      for k in range(8):
+       u=(k*13)%66;v=(k*17)%51;q.line((u,0,u,v,65,v),fill=accent);q.rectangle((u-1,v-1,u+1,v+1),fill=light)
+    elif i==9:
+      for v in range(6,50,7):q.line((0,v,65,v),fill=accent)
+      for u in (9,32,52):q.line((u,0,u,50),fill=accent)
+    elif i==10:
+      for u,v in [(7,8),(50,8),(13,38),(58,29),(36,4),(55,46)]:q.line((u-3,v,u+3,v),fill=light);q.line((u,v-3,u,v+3),fill=light)
+    else:
+      for v in range(0,51,9):
+       q.line((0,v,65,v),fill=accent)
+       for u in range((v//9%2)*9,66,18):q.line((u,v,u,v+9),fill=accent)
+    sheet.paste(area,(320+i%10*66,2388+i//10*51))
+    sp=Image.open(f'Art/native/figure-{i+1:02}.png').convert('RGBA')
+    start(34,46)
+    a.alpha_composite(sp,((34-sp.width)//2,46-sp.height))
+    save(320+i*34,2490)
+    sp.thumbnail((32,32),0)
+    start()
+    a.alpha_composite(sp,((32-sp.width)//2,32-sp.height))
+    save(i*32,780)
 for row in range(3,720,4):sheet.putpixel((980,row),(0,0,0,39))
 sheet.save('Game/Harbor.png')
 
@@ -551,3 +600,6 @@ verify(0,780,32,32,12,12)
 verify(0,812,32,32,8,8)
 verify(400,520,64,64,9,52)
 verify(0,0,400,260,2,5)
+
+verify(0,2628,48,72,20,100)
+verify(320,2490,34,46,12,12)

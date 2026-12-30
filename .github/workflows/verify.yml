@@ -113,7 +113,7 @@ jobs:
                   image.verify()
           for base, variant in [('Home-crt-0','Home-crt-1'), ('Home-crt-1','Home-crt-2'),
                                 ('district-1','plan-pan'), ('menu-Home','menu-hover'), ('menu-Home','menu-transition'),
-                                ('market','market-hover'), ('inventory','license-hover'), ('inventory','article-hover')]:
+                                ('market','market-focus'), ('market','market-hover'), ('inventory','license-hover'), ('inventory','article-hover')]:
               a, b = [Image.open(name+'.png').convert('RGB') for name in (base,variant)]
               assert ImageChops.difference(a,b).getbbox(), variant
           for i in range(1, 6):

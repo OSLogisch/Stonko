@@ -27,9 +27,16 @@ for i, item in enumerate(boards['Streets']+[{'Name':'Start'}]+load('rules')['Sit
 for key,y in [('Figures',780),('Dice',812)]:
     for i,item in enumerate(gear[key]):
         add(key,item['Name'],i*32,y,32,32,'Auswahl / Brett / Sammlung')
+for i,item in enumerate(gear['Figures']):
+    add('Porträt',item['Name'],320+i*34,2490,34,46,'Figurenwahl / Brett')
+    add('Beruf',item['Appearance'],320+i%10*66,2388+i//10*51,66,51,'Figurenwahl')
 for item in load('shop'):
     code = item['Code']
     i = int(code[1:])-1+(40 if code.startswith('L') else 0)
+    if i>=40:
+        add(code,item['Name'],(i-40)%20*48,2628+(i-40)//20*72,48,72,'Lizenzkarte')
+    else:
+        add(code,item['Name'],i%20*32,2988+i//20*32,32,32,'Artikel')
     add(code,item['Name'],i%32*32,928+i//32*32,32,32,'Markt / Inventar / Sammlung')
 for i,key in enumerate('Info Buch Regler Haus Start Speicher Katalog Pokal Kurs Optionen Ende Hinweis Heim Geld'.split()):
     add('Icon',key,i%12*32,844+i//12*32,32,32,'Menü / HUD')

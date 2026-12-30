@@ -6,7 +6,7 @@ using Stonko;
 sealed partial class City
 {
     Texture2D harbor = null!;
-    readonly Color ruby = new(212, 44, 72), blue = new(42, 104, 179);
+    readonly Color ruby = new(195, 74, 82), blue = new(48, 91, 127);
     int distance, gain, payout, motion, travel, overlay, hover = -1;
     bool animate = true, pressed, closing;
     bool Playing => !showingCatalog && !choosingCity && !choosingBoard && setupPage == 0 && run.State != Phase.Shop;
@@ -101,11 +101,14 @@ sealed partial class City
         if (motion > 0) { motion--; dirty = true; }
     }
 
-    int LoadoutRows => setupPage == 1 ? 3 : 2;
-    int LoadoutHeight => 276 / LoadoutRows;
-    int LoadoutIndex(int x, int y) => (x-24)/282 + 4*((y-198)/LoadoutHeight);
-
-    static int OfferSlot(int x, int y) => (x-24)/264 + 3*((y-145)/135);
+    const int LoadoutHeight = 138;
+    int LoadoutIndex(int x, int y)
+    {
+        if (setupPage==1)
+            return x>=20 && x<700 && y>=106 && y<634 && (x-20)%170<154 && (y-106)%176<156
+                ? (x-20)/170+4*((y-106)/176) : -1;
+        return x>=24 && x<1152 && y>=198 && y<474 ? (x-24)/282+4*((y-198)/LoadoutHeight) : -1;
+    }
 
     void UpdateHud(ref KeyboardState keys)
     {
@@ -121,6 +124,9 @@ sealed partial class City
         }
         float scale = Math.Min(GraphicsDevice.Viewport.Width / 1200f, GraphicsDevice.Viewport.Height / 720f);
         int x = (int)(mouse.X / scale), y = (int)(mouse.Y / scale);
+        float v=(y-360)/360f;
+        int inset=(int)Math.Round(v*v*4*crt);
+        x=(x-inset)*1200/(1200-2*inset);
         // Track hit regions, never invalidate an idle screen for movement inside one.
         int Region(int px, int py)
         {
@@ -131,12 +137,13 @@ sealed partial class City
             if (screen != Screen.Game) return -1;
             if (choosingCity) return px >= 0 && px < 760 && py >= 198 && py < 348 ? (py-198)/50 : -1;
             if (choosingBoard) return py >= 202 && py < 562 ? (py-202)/72 : -1;
-            if (setupPage != 0) return px >= 24 && px < 1152 && py >= 198 && py < 474 ? LoadoutIndex(px,py) : -1;
-            if (run.State == Phase.Shop && py >= 90 && py < 132 && px >= 420 && px < 830) return px < 592 ? 10 : 11;
-            if (run.State == Phase.Shop && px >= 24 && px < 814 && py >= 145 && py < 550) return OfferSlot(px,py);
+            if (setupPage != 0) return LoadoutIndex(px,py);
+            if (run.State==Phase.Shop)
+                return px<240 && py>=460 && py<570 ? 10+px/10+30*(py/10) : OfferSlot(px,py);
             return -1;
         }
         if (Region(x,y) != Region(pointerX,pointerY)) { dirty = true; pulse = animate ? 8 : 0; }
+        if (marketFocus>=0 && (x!=pointerX || y!=pointerY || click)) { marketFocus=-1; dirty=true; }
         pointerX = x;
         pointerY = y;
         if (click && showingCatalog)
@@ -165,7 +172,7 @@ sealed partial class City
                 keys = new((Keys)((int)Keys.D1 + (y-198)/50));
             else if (choosingBoard && y >= 202 && y < 562)
                 keys = new((Keys)((int)Keys.D1 + (y-202)/72));
-            else if (setupPage != 0 && y >= 198 && y < 474 && x >= 24 && x < 1152)
+            else if (setupPage != 0 && LoadoutIndex(x,y)>=0)
             {
                 int index = LoadoutIndex(x,y);
                 if (index < (setupPage == 1 ? loadouts.Figures.Length : loadouts.Dice.Length))
@@ -175,17 +182,19 @@ sealed partial class City
                     dirty = true;
                 }
             }
-            else if ((setupPage != 0 || choosingBoard) && y >= 600) keys = new(Keys.Back);
+            else if (setupPage==1 && y>=634 && x>=712 && x<1176) keys=new(Keys.Enter);
+            else if (setupPage==1 && y>=648 && x<218) keys=new(Keys.Back);
+            else if ((setupPage == 2 || choosingBoard) && y >= 600) keys = new(Keys.Back);
             else if (!choosingCity && !choosingBoard && setupPage == 0 && run.State == Phase.Shop && !run.AwaitingTrade)
             {
-                if (x >= 420 && x < 592 && y >= 90 && y < 132) keys = new(Keys.Enter);
-                if (run.CanRefresh && x >= 602 && x < 832 && y >= 90 && y < 132) keys = new(Keys.R);
-                if (x >= 24 && x < 814 && y >= 145 && y < 550)
-                    keys = new((Keys)((int)Keys.D1 + OfferSlot(x,y)));
+                if (x>=16 && x<231 && y>=646 && y<703) keys=new(Keys.Enter);
+                if (run.CanRefresh && x>=16 && x<231 && y>=314 && y<372) keys=new(Keys.R);
+                int index=OfferSlot(x,y);
+                if (index>=0) keys=new((Keys)((int)Keys.D1+index));
             }
         }
         if (!Playing || Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1) { hover = -1; overlay = 0; return; }
-        int slot = y >= 570 && y < 686 && x >= 450 && x < 1020 ? (x - 450) / 114 :
+        int slot = y >= 538 && y < 692 && x >= 450 && x < 1020 ? (x - 450) / 114 :
             x >= 1040 && y >= 368 && y < 668 ? 5 + (y - 368) / 100 : -1;
         if (slot != hover) { hover = slot; pulse = animate ? 8 : 0; dirty = true; }
         if (overlay != 0 && (click || keys.IsKeyDown(Keys.Escape)))
@@ -197,7 +206,7 @@ sealed partial class City
         if (keys != default && keys != previous) overlay = 0;
         if (!click) return;
         dirty = true;
-        if (x < 230 && y >= 390)
+        if (x < 230 && y >= 375)
         {
             if (y < 522) overlay = 1;
             else if (y < 610) { if (x < 115) overlay = 2; else keys = new(Keys.K); }
@@ -205,7 +214,7 @@ sealed partial class City
         }
         else if (slot >= 5 && slot - 5 < run.Bag.Count) keys = new((Keys)((int)Keys.F1 + slot - 5));
         else if (slot >= 0 && slot < run.Licenses.Count) overlay = 10 + slot;
-        else if (x >= 230 && x < 440 && y >= 530) keys = new(Keys.Space);
+        else if (x >= 230 && x < 440 && y >= 492) keys = new(Keys.Space);
         else if (x >= 1030 && y < 315) keys = new(Keys.B);
     }
 
@@ -238,8 +247,8 @@ sealed partial class City
         void Coast(int x, int start, int width, bool flip)
         {
             if (width == 0) return;
-            batch.Draw(harbor, new Rectangle(x,0,width*2,520),
-                new Rectangle(flip ? 400-start-width : start,sky,width,260), Color.White,
+            batch.Draw(harbor, new Rectangle(x,24,width*2,394),
+                new Rectangle(flip ? 400-start-width : start,sky,width,207), Color.White,
                 0, Vector2.Zero, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
         }
         Coast(230, split, 400-split, phase >= 400);
@@ -271,10 +280,10 @@ sealed partial class City
             if (x >= 230 && x + 136 <= 1030 && Math.Abs(j + offset - center) > .47)
                 Label(x + 38, y + 40, i == 0 ? "START" : run.DistrictAt(i) < 0 ? "INFRA" : level == 0 ? $"${run.Price(i)}" : $"+{run.Rent(i)}", ink);
         }
-        Strip(82, 400, sky + 180, 400, 60);
+        Strip(82, 400, sky + 180, 400, 9);
         int lift = (int)(26 * Math.Abs(Math.Sin(offset * Math.PI)));
         Box(590 + lift/2, 352, 60-lift, 6, new Color(181, 112, 100));
-        Sprite(Math.Max(0, rules.Figure - 1) * 32, 780, 32, 32, 572, 264 - lift, 3);
+        Sprite(320+Math.Max(0,rules.Figure-1)*34,2490,34,46,586,264-lift,2);
     }
 
     void Map(int x, int y, int z)
@@ -295,7 +304,7 @@ sealed partial class City
     }
 
     static readonly string[] HudButtons = ["Info", "Katalog", "Option", "Menue"];
-    static readonly string[] SlotLabels = ["01", "02", "03", "04", "05", "F1", "F2", "F3"];
+
 
     void HarborBoard()
     {
@@ -314,22 +323,25 @@ sealed partial class City
             Frame(572, y, 22 + amount.Length * 18, 40, ink, mint);
             Label(584, y + 10, amount, mint, 3);
         }
-        Logo(24, 36);
-        Frame(8, 110, 214, 112, panel, white);
-        Label(28, 124, run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante} / {(run.Round == 3 ? "Boss" : "Equip " + run.Round)}", white);
-        Label(28, 153, $"Ziel ${run.Target}", gold);
-        Frame(15, 176, 200, 40, ruby, white);
-        Sprite(32, 876, 32, 32, 20, 178, 1);
-        Label(56, 186, $"${run.Money}", white, 3);
-        Frame(8, 234, 214, 145, panel, white);
-        Label(22, 250, "Einnahmen", gold, 3);
-        Label(22, 284, $"Zug +{run.LastIncome}", white);
-        Label(22, 312, $"Runde {run.Profit}", mint);
-        Box(22, 345, 184, 8, ink);
-        Box(22, 345, (int)Math.Clamp(184L * run.Profit / run.Target, 0, 184), 8, mint);
-        Frame(8, 390, 214, 127, ink, white);
-        Map(18, 400, 22);
-        Label(178, 445, "Map", white);
+        Logo(24, 20);
+        Box(230,0,800,46,ink*.87f);
+        Label(248,15,boards.Boards[Math.Max(0,rules.Board-1)].Name,mint);
+        Label(902,15,$"Feld {run.Position:00}",white);
+        Frame(10,84,208,60,ruby,Color.Lerp(ruby,parchment,.3f));
+        Center(114,102,run.Endless ? $"Endless {run.Ante}" : $"Ante {run.Ante}/7",white,run.Endless ? 2 : 3);
+        Label(18,163,run.Round==3 ? "Boss" : $"Runde {run.Round}",gray);
+        Label(18,196,$"${run.Money}",gold,run.Money>999999 ? 3 : 4);
+        Frame(8,248,214,115,panel,petrol);
+        Label(20,264,"Ziel",gray);
+        Label(130,264,"Plus",mint);
+        Label(20,299,$"${run.Target}",parchment,run.Target>999999 ? 1 : 2);
+        Label(130,299,$"${run.Profit}",mint,run.Profit>99999 ? 1 : 2);
+        Box(22,335,184,8,ink);
+        Box(22,335,(int)Math.Clamp(184L*run.Profit/run.Target,0,184),8,jade);
+        Frame(8,375,214,141,ink,petrol);
+        Map(59,383,16);
+        Frame(28,467,174,38,petrol,blue);
+        Center(115,478,"Karte",white);
         for (int i = 0; i < 4; i++)
         {
             int x = 8 + i % 2 * 110, y = 530 + i / 2 * 90;
@@ -360,12 +372,13 @@ sealed partial class City
             for (int i = 0; i < rules.Sites.Length; i++)
                 Label(1046, 222 + i * 28, $"[{i + 1}] {rules.Sites[i].Name} ${run.SitePrice(i)}", ink, 1);
         else Label(1046, 226, id == 0 ? "Los gehts!" : "Anlage", ruby);
-        Frame(1036, 322, 158, 378, ink, white);
+        Box(1036,322,158,378,ink*.46f);
         Label(1046, 340, $"Artikel {run.Bag.Count}/3", white);
-        Box(236,530,788,170,ink*.34f);
-        Frame(246, 542, 190, 146, ruby, gold);
-        Frame(254,550,174,98,new Color(155,29,56),ruby);
-        Sprite(Math.Max(0, rules.Die - 1) * 32, 812, 32, 32, 292, 548, 3);
+        Box(448,492,578,214,ink*.35f);
+        Frame(246, 492, 190, 158, new Color(106,40,56), gold);
+        Frame(254,500,174,142,new Color(83,32,52),ruby);
+        Label(267,512,"Würfel",parchment);
+        Sprite(Math.Max(0, rules.Die - 1) * 32, 812, 32, 32, 292, 534, 3);
         int face = motion > 0 ? motion % 6 + 1 : run.PendingFace > 0 ? run.PendingFace : run.LastRoll;
         if (face is >= 1 and <= 6)
         {
@@ -373,67 +386,38 @@ sealed partial class City
             {
                 int dx = k == face - 1 && face % 2 == 1 ? 0 : (k % 2 == 0 ? -1 : 1);
                 int dy = dx == 0 ? 0 : face <= 3 ? dx : (k / 2 - 1) * (face == 4 ? 2 : 1) + (face == 4 ? 1 : 0);
-                Box(337 + dx * 11 - dy * 10, 571 + dx * 5 + dy * 5, 7, 7, ink);
+                Box(337 + dx * 11 - dy * 10, 557 + dx * 5 + dy * 5, 7, 7, ink);
             }
         }
-        Label(259, 655, $"[Leer] Wurf {face}", white);
-        Label(454, 545, $"Lizenzen {run.Licenses.Count}/5", white);
+        Frame(246,662,190,40,ruby,gold);
+        Label(259, 676, $"[Leer] Wurf {face}", white);
+        Label(458, 506, $"Lizenzen {run.Licenses.Count}/5", white);
         for (int i = 0; i < 8; i++)
         {
             bool bag = i >= 5;
-            int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 570;
+            int j = bag ? i - 5 : i, x = bag ? 1044 : 450 + j * 114, y = bag ? 368 + j * 100 : 543;
             if (hover == i) y -= 7 - pulse*pulse/10;
             int width = bag ? 142 : 106;
             var item = bag ? run.Bag.ElementAtOrDefault(j) : run.Licenses.ElementAtOrDefault(j);
-            Color background = item?.Rarity switch
+            if (item==null)
             {
-                "G" => blue,
-                "U" => new Color(28, 123, 93),
-                "S" => new Color(107, 64, 158),
-                _ => ruby
-            };
-            if (!bag && item == null)
-            {
-                Box(x,y,width,116,ink*.52f);
-                for (int k=0;k<width-6;k+=10)
-                {
-                    Box(x+k,y,6,2,gray*.55f);
-                    Box(x+k,y+114,6,2,gray*.55f);
-                }
+                Box(x+5,y,width-10,bag ? 88 : 144,petrol*.45f);
+                Center(x+width/2,y+42,"+",gray);
             }
-            else Frame(x, y, width, bag ? 92 : 116, item == null ? panel : background, hover == i ? gold : item == null ? gray : white);
-            if (item == null)
+            else if (bag)
             {
-                int cx = x + width / 2;
-                batch.Draw(harbor, new Rectangle(cx-16,y+14,32,32),
-                    new Rectangle(bag ? 32 : 192,844,32,32), Color.White * .38f);
-                Label(cx - 12, y + 56, SlotLabels[i], gray);
+                Frame(x+6,y,130,88,Color.Lerp(panel,Covers[j+7],.45f),hover==i ? gold : petrol);
+                Illustration(item,new(x+39,y+10,64,64));
+                Label(x+14,y+66,$"F{j+1}",white,1);
             }
-            else
-            {
-                Card(item, x + width / 2 - (bag ? 32 : 48), y + 3, bag ? 2 : 3);
-                if (bag)
-                {
-                    Box(x + 3, y + 64, width - 6, 25, ink);
-                    Label(x + 10, y + 70, $"F{j + 1}", gold);
-                    Label(x + 86, y + 70, item.Code ?? "", white);
-                }
-                else
-                {
-                    Box(x + 2, y + 94, width - 4, 19, white);
-                    Label(x + 7, y + 97, item.Code ?? "", ink);
-                    int rank = item.Rarity switch { "G" => 1, "U" => 2, "S" => 3, _ => 4 };
-                    for (int mark = 0; mark < rank; mark++)
-                        Box(x + 50 + mark * 12, y + 99, 8, 8, background);
-                }
-            }
+            else Illustration(item,new(x+5,y,96,144));
         }
-        Frame(242, 442, 775, 70, ink, white);
-        Label(256, 453, notice != "" ? notice : run.BossRestriction.Length > 0 ? run.BossRestriction :
-            $"{boards.Boards[Math.Max(0, rules.Board - 1)].Name} / {name}   {run.Next}", gold, 1);
-        Label(256, 471, $"[Tab] Vorschau   [D] Perk   [  ] Ziel {ArticleTarget:00}   [M] Marke   [K] Katalog   [F6/F9] Speichern/Laden", gray, 1);
-        Label(256, 488, run.PendingFace > 0 ? $"Vorschau {run.PendingFace}  {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}" :
-            run.StreetAt(pos)?.Description ?? "Info zeigt alle Aktionen und Sonderregeln.", white, 1);
+        Box(230,418,800,66,ink);
+        string status=notice!="" ? notice : run.BossRestriction.Length>0 ? run.BossRestriction :
+            run.PendingFace>0 ? $"Vorschau {run.PendingFace}  {(run.CanUseCampus ? "[TAB] Neuwurf" : "")}" :
+            $"{name}   Zug +${run.LastIncome}   {run.Next}";
+        Center(630,436,status,mint,status.Length>62 ? 1 : 2);
+        Center(630,462,run.StreetAt(pos)?.Description ?? "[Tab] Vorschau   [D] Perk   [K] Katalog   [F6/F9] Speichern/Laden",gray,1);
         if (Decision || swapping || marking || articleChoice >= 0 || run.NeedsDieSetup || moldSide != -1 || overlay == 2)
             Instructions();
         else if (overlay == 1)

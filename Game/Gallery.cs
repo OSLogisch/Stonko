@@ -33,7 +33,7 @@ sealed partial class City
         var end = GraphicsDevice.Metrics;
         GraphicsDevice.SetRenderTarget(null);
         TickAnimation();
-        if (dirty || motion != 0 || end.DrawCount - idle.DrawCount != 18 * (crt == 0 ? 1 : 5))
+        if (dirty || motion != 0 || end.DrawCount - idle.DrawCount != 18 * (crt == 0 ? 1 : 6))
             throw new InvalidOperationException("Camera did not settle in 18 frames");
         Console.WriteLine($"Board {rules.Board}: 300 idle camera ticks with plan frozen, 0 redraws; 18 frames, " +
             $"{end.DrawCount - idle.DrawCount} draw calls, {end.PrimitiveCount - idle.PrimitiveCount} primitives, " +
@@ -98,9 +98,7 @@ sealed partial class City
         Navigate(Keys.D1);
         if (setupPage != 1) throw new InvalidOperationException("Figure selection");
         for (int i = 0; i < 12; i++)
-            if (LoadoutIndex(32+i%4*282,210+i/4*92) != i) throw new InvalidOperationException("Figure hit area");
-        for (int i = 0; i < 9; i++)
-            if (OfferSlot(30+i%3*264,150+i/3*135) != i) throw new InvalidOperationException("Market hit area");
+            if (LoadoutIndex(92+i%4*170,180+i/4*176) != i) throw new InvalidOperationException("Figure hit area");
         for (choice = 0; choice < loadouts.Figures.Length; choice++) Capture($"setup-figure-{choice}");
         choice = 0;
         Navigate(Keys.Enter);
@@ -171,8 +169,17 @@ sealed partial class City
                     if (win && run.Ante == 1 && run.Round == 1)
                     {
                         Capture("market");
-                        pointerX = 100;
-                        pointerY = 210;
+                        for(int i=0;i<StockCount;i++)
+                        {
+                            var hit=Rack(i).Center;
+                            if (OfferSlot(hit.X,hit.Y)!=i) throw new InvalidOperationException("Market hit area");
+                        }
+                        Navigate(Keys.Tab);
+                        if (marketFocus!=0) throw new InvalidOperationException("Keyboard offer focus");
+                        Capture("market-focus");
+                        marketFocus=-1;
+                        pointerX=Rack(0).Center.X;
+                        pointerY=Rack(0).Center.Y;
                         Capture("market-hover");
                         pointerX = pointerY = -1;
                         for (int i = 0; i < run.OfferCount; i++) run.Buy(i);
